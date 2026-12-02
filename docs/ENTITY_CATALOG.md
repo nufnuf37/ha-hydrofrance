@@ -1,0 +1,83 @@
+# Catalogue des entités Home Assistant
+Statut : catalogue cible, non implémenté. Chaque ligne représente un type d'entité, instancié selon les ressources et paramètres sélectionnés. Les classes et unités HA doivent être validées sur la version minimale retenue (#16 #28 #93). Aucun identifiant ne dépend d'un nom affiché.
+
+## Conventions
+Unique ID : namespace fournisseur + identifiant officiel + grandeur + contexte seulement si nécessaire ; encodage non ambigu, stable et testé. Device par ressource/station/UDI, regroupement logique par lieu. Les appareils virtuels ne doivent pas être présentés comme du matériel physique. has_entity_name et traductions selon HA cible. Entités diagnostiques classées diagnostic ; paramètres secondaires désactivés par défaut si pertinents. Les suffixes ci-dessous sont indicatifs.
+M = state_class measurement si statistique pertinente ; T = total/total_increasing selon contrat du compteur ; — = aucune state_class. Les seuils de fraîcheur sont configurables par module.
+## Resources — v0.2
+| Suffixe | Type | Unité/classe proposée | Source |
+|---|---|---|---|
+| commune | sensor | texte | API Géo |
+| distribution_unit | sensor | texte | UDI |
+| water_origin | sensor | enum/texte | relation documentée |
+| aquifer | sensor | texte | BDLISA/ADES |
+| relationship_confidence | sensor | enum | provenance |
+| relationship_verified_at | sensor | timestamp | registre |
+| resource_discovery_problem | binary_sensor | problem | diagnostic |
+## Monitoring — v0.1/v0.4/v0.6
+| Suffixe | Type | Unité | Classe / statistique |
+|---|---|---|---|
+| groundwater_depth | sensor | m | distance/M à valider pour valeurs négatives |
+| groundwater_elevation | sensor | m | distance/M ; référentiel en métadonnée |
+| water_level | sensor | m | distance/M |
+| discharge | sensor | m³/s | volume_flow_rate/M si supporté |
+| rainfall_24h | sensor | mm | precipitation/M si compatible |
+| rainfall_7d | sensor | mm | precipitation/M |
+| rainfall_30d | sensor | mm | precipitation/M |
+| rainfall_90d | sensor | mm | precipitation/M |
+| rainfall_coverage | sensor | % | M facultatif |
+| last_observation | sensor | — | timestamp si instant connu |
+| observation_age | sensor | h | duration/— |
+| stale_data | binary_sensor | — | problem |
+| source_unavailable | binary_sensor | — | problem |
+Les cumuls glissants ne sont pas des compteurs croissants ; ne jamais utiliser total_increasing pour une fenêtre glissante. Les variations et tendances (v0.7) sont instanciées par grandeur et fenêtre 24 h/7 j/30 j, unité de la grandeur, M si pertinent ; signe et convention documentés. Normales descriptives, percentile et IPS éventuel : entités séparées, méthode et période explicites ; aucun IPS avant validation #71.
+## Quality — v0.3/v0.8
+| Suffixe | Unité proposée | Type / statistique |
+|---|---|---|
+| official_conclusion | texte | sensor/— |
+| microbiological_compliance | enum | sensor/— |
+| physicochemical_compliance | enum | sensor/— |
+| latest_sample | date ou timestamp | sensor/— selon précision source |
+| hardness | °f | sensor/M après validation |
+| alkalinity | unité source normalisée | sensor/M |
+| calcium, magnesium, sodium, potassium | mg/L | sensor/M |
+| ph | sans unité | sensor/M |
+| conductivity | µS/cm | sensor/M |
+| turbidity | unité source | sensor/M |
+| free_chlorine, total_chlorine | mg/L | sensor/M |
+| nitrate, nitrite | mg/L | sensor/M |
+| pesticide_total, pesticide_by_code | µg/L | sensor/M |
+| pfas_sum, pfas_by_code | µg/L | sensor/M |
+| lead, arsenic, mercury, copper, nickel | unité canonique validée par code | sensor/M |
+| e_coli, enterococci, coliforms | unité et volume source | sensor/M si pertinent |
+| water_temperature | °C | temperature/M |
+| dissolved_oxygen | mg/L | sensor/M |
+| phosphate | mg/L | sensor/M |
+| biological_index_by_code | unité source | sensor/— ou M selon méthode |
+Chaque paramètre sélectionné utilise le code officiel, pas seulement le libellé. Les sommes PFAS/pesticides ne sont pas interchangeables avec leurs composants. Pour un résultat censuré, l'entité numérique est inconnue si aucun chiffre exact ; attributs censor_operator, censor_threshold, unit et date disponibles, et texte de résultat distinct si nécessaire. Pour une date seule, utiliser date plutôt qu'inventer minuit. Les statistiques ne comptent pas deux fois les mêmes prélèvements. Pour chaque paramètre : last_sample_date, age, qualification, source et seuils si publiés ; attributs compacts, pas de réponse JSON entière. Un diagnostic de fraîcheur par module et détail par paramètre ; aucune obligation de créer un capteur par attribut.
+## Vigilance — v0.5
+| Suffixe | Type | États |
+|---|---|---|
+| restriction_level | sensor | enum source normalisée + inconnu |
+| usage_permission_by_code | sensor | allowed/prohibited/conditional/unknown |
+| applicable_decree | sensor | identifiant/texte court |
+| restriction_valid_until | sensor | date/timestamp selon source |
+| flood_vigilance | sensor | enum officiel + inconnu |
+| bulletin_published_at | sensor | timestamp si disponible |
+| official_alert_problem | binary_sensor | problem pour anomalie de collecte uniquement |
+Conserver exceptions et liens officiels. Aucun interrupteur, action automatique ou binary_sensor d'autorisation simplifiant les conditions.
+## Consumption — v0.9
+| Suffixe | Unité | Classe/statistique |
+|---|---|---|
+| drinking_water_price | EUR/m³ | sensor/— |
+| sanitation_price | EUR/m³ | sensor/— |
+| total_water_price | EUR/m³ | sensor/— |
+| network_efficiency | % | sensor/— |
+| network_losses | unité source | sensor/— |
+| annual_withdrawal | m³ | sensor/— |
+| tariff_year | année | sensor/— |
+| domestic_consumption | m³ | water/T si sémantique compteur validée |
+| consumption_window | m³ | water/M ou aucune selon usage |
+| estimated_bill | EUR | monetary/—, hypothèses explicites |
+## Règles d'exposition
+Ne pas créer d'entités pour modules non configurés. Ne pas supprimer l'historique lors d'un renommage. Pour une station remplacée, une nouvelle identité est requise. L'état HA unknown/unavailable suit les conventions de la version cible ; ne pas exposer NaN, infinity, zéro fictif. La disponibilité des diagnostics ne doit pas dépendre du succès de la mesure qu'ils diagnostiquent. Les attributs restent petits pour limiter Recorder. Toute nouvelle entité doit documenter sa source, cadence, unité, identité, politique stale, traductions et tests.
