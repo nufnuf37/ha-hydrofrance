@@ -39,7 +39,7 @@ class Session:
     def get(self, url, **kwargs):
         self.calls.append((url, kwargs))
         result = next(self.responses)
-        if isinstance(result, Exception):
+        if isinstance(result, BaseException):
             raise result
         return result
 
