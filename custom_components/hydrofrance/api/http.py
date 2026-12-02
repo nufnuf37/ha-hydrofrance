@@ -1,0 +1,105 @@
+"""Bounded asynchronous JSON transport using an injected aiohttp-compatible session."""
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Awaitable, Callable, Mapping
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+import json
+from typing import Any
+from urllib.parse import urlsplit
+
+
+class ApiError(Exception):
+    """Base transport error."""
+
+
+class ApiUnavailable(ApiError):
+    """Transient upstream failure."""
+
+
+class RateLimited(ApiUnavailable):
+    """Upstream rate limit."""
+
+    def __init__(self, retry_after: float | None = None):
+        super().__init__("Upstream rate limited")
+        self.retry_after = retry_after
+
+
+class ApiResponseError(ApiError):
+    """Unexpected status or response schema."""
+
+
+def retry_delay(value: str | None) -> float | None:
+    if not value:
+        return None
+    try:
+        seconds = float(value)
+        if 0 <= seconds < float("inf"):
+            return seconds
+        return None
+    except ValueError:
+        try:
+            date = parsedate_to_datetime(value)
+            if date.tzinfo is None:
+                return None
+            return max(0.0, (date - datetime.now(timezone.utc)).total_seconds())
+        except (ValueError, TypeError, OverflowError):
+            return None
+
+
+class JsonClient:
+    """Never owns or closes the supplied shared HTTP session."""
+
+    def __init__(self, session: Any, *, allowed_hosts: frozenset[str],
+                 timeout: float = 25.0, max_bytes: int = 2_000_000,
+                 attempts: int = 3, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep):
+        if not (0 < timeout <= 120 and 0 < max_bytes <= 10_000_000 and 1 <= attempts <= 3):
+            raise ValueError("Invalid transport bounds")
+        self._session = session
+        self._hosts = allowed_hosts
+        self._timeout = timeout
+        self._max_bytes = max_bytes
+        self._attempts = attempts
+        self._sleep = sleep
+
+    def _validate_url(self, url: str) -> None:
+        parsed = urlsplit(url)
+        if (parsed.scheme != "https" or parsed.hostname not in self._hosts
+                or parsed.username or parsed.password or parsed.port not in (None, 443)
+                or parsed.fragment):
+            raise ValueError("Unapproved upstream URL")
+
+    async def get(self, url: str, params: Mapping[str, str | int | float] | None = None) -> Any:
+        self._validate_url(url)
+        for attempt in range(self._attempts):
+            try:
+                async with asyncio.timeout(self._timeout):
+                    async with self._session.get(url, params=params, allow_redirects=False,
+                                                 headers={"Accept": "application/json"}) as response:
+                        if response.status == 429:
+                            raise RateLimited(retry_delay(response.headers.get("Retry-After")))
+                        if response.status >= 500 or response.status == 408:
+                            raise ApiUnavailable("Transient upstream HTTP error")
+                        if response.status not in (200, 206):
+                            raise ApiResponseError(f"Unexpected HTTP status {response.status}")
+                        media = response.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                        if media != "application/json" and not media.endswith("+json"):
+                            raise ApiResponseError("Expected JSON response")
+                        body = bytearray()
+                        async for chunk in response.content.iter_chunked(65536):
+                            body.extend(chunk)
+                            if len(body) > self._max_bytes:
+                                raise ApiResponseError("Response exceeds size limit")
+                        try:
+                            return json.loads(body)
+                        except (ValueError, UnicodeError) as exc:
+                            raise ApiResponseError("Invalid JSON response") from exc
+            except RateLimited:
+                # The coordinator must honor Retry-After; no immediate retry storm.
+                raise
+            except (TimeoutError, OSError, ApiUnavailable) as exc:
+                if attempt + 1 == self._attempts:
+                    raise ApiUnavailable("Upstream request failed") from exc
+                await self._sleep(float(2 ** attempt))
+        raise AssertionError("Unreachable retry state")
