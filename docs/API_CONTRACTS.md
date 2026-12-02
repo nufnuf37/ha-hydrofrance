@@ -1,0 +1,48 @@
+# Contrats des sources externes
+Statut : plan de qualification, aucun appel HTTP live ni schéma JSON validé dans ce document. Voir #19 #30 #38 #47 #53 #57 #61 #74 #75 #79. Ce document définit les preuves à collecter avant le développement des adaptateurs, non des garanties sur les endpoints.
+
+## Registre de qualification
+| Source | Opération candidate | Champs ou propriétés à vérifier | Ticket |
+|---|---|---|---|
+| API Géo | communes par coordonnées | code INSEE, couverture, ambiguïtés, paramètres lat/lon, communes déléguées | #19 #25 |
+| BDLISA | service log hydrogéologique / référentiel | identifiants, niveaux d'entités, projection, couverture, nature aquifère, disponibilité du service | #19 #25 |
+| Hub'Eau Piézométrie | stations, chroniques_tr, chroniques | code_bss/bss_id, coordonnées, dates, profondeur d'investigation, profondeur_nappe, niveau_nappe_eau, qualification si présente, heure/fuseau, pagination et tri | #19 #26 #27 #67 |
+| Hub'Eau Eau potable | communes_udi, resultats_dis | code commune/réseau, identifiant prélèvement, paramètres, résultats texte/nombre, unités, seuils, conclusions officielles, dates et filtres | #30 #38 |
+| SISE-Eaux | fichiers nationaux PLV et référentiels associés | liens amont, contribution, dates, couverture et conditions de diffusion | #30 #32 |
+| BNPE | ouvrages, points de prélèvement, chroniques | identifiants et rapprochements explicites, usages, volumes, millésimes | #33 #79 |
+| Hub'Eau Hydrométrie | référentiels sites/stations et observations | identifiants, grandeurs H/Q, unités, qualification, horodatage et cadence | #47 |
+| VigiEau | restrictions localisées | profil, origine, usage, zones, conditions, arrêté, dates, données personnelles nécessaires | #53 |
+| Vigicrues | flux vigilance et référentiel tronçons | identifiant, niveau officiel, heure de publication, bulletin, couverture | #57 |
+| Météo-France | observations pluviométriques facultatives | accès, authentification, quotas, cumul et période, unités, couverture | #61 |
+| Hub'Eau Qualité nappes | stations et analyses | identifiants, paramètres, résultats censurés, unité, qualification, date | #74 |
+| Hub'Eau / Naïades | physico-chimie et biologie | référentiels, paramètres, température, indices, unités et dates | #75 |
+| SISPEA | fichiers open data actuels | service, communes, tarifs, rendement, millésime et périmètre | #79 |
+
+Les noms de champs et opérations ci-dessus sont des candidats de qualification ; ils ne doivent pas être codés sur la seule foi de cette liste. Documentation officielle : [DATA_SOURCES](DATA_SOURCES.md). Ne pas réutiliser une ancienne version d'API sans vérifier son support.
+
+## Protocole de validation par source
+1. Identifier documentation officielle, version, base URL HTTPS, licence, attribution, limites d'accès et date de consultation.
+2. Exécuter requête nominale sur station ou commune publique de test, sans adresse privée. Consigner URL expurgée, statut, date, encodage, taille, en-têtes utiles et réponse anonymisée.
+3. Vérifier filtres, pagination (liens suivants, nombre maximal, ordre), tri et doublons. Ne pas suivre un lien de pagination vers un hôte arbitraire.
+4. Capturer cas vide, champ absent, null, valeur censurée, erreur connue ; simuler 429 et timeout sans provoquer de surcharge.
+5. Déterminer sémantique de chaque champ, unité, fuseau, précision temporelle, corrections, fraîcheur et fréquence de publication. Comparer à une source officielle indépendante si possible.
+6. Rédiger mapping vers DATA_MODEL et règles de disponibilité ; ajouter fixtures et tests de contrat hors ligne.
+7. Marquer statut : unverified / documentation_reviewed / live_verified / adapter_tested ; noter versions et preuves. Si contrat indisponible, bloquer seulement le module concerné.
+
+## MVP : séquence de validation
+- Découverte géographique par coordonnées publiques et rayon 20 km (si API ne fournit pas rayon, emprise et Haversine).
+- Contrôler pagination de stations, identifier formats BSS et vérifier le champ de dernière mesure.
+- Pour chaque candidat retenu, récupérer une observation récente via chroniques_tr et vérifier au moins une fenêtre de sept jours si accessible ; ne pas se fier seulement à date_fin_mesure du référentiel.
+- Vérifier tri décroissant, date/heure réelle et cohérence des unités de profondeur/altitude. L'exemple de requête code_bss + size=1 + sort=desc est une hypothèse à tester.
+- Qualifier une station d'essai et documenter aquifère, distance, fraîcheur, référence verticale, limites ; ne pas figer une station personnelle.
+- Documenter alternatives si chroniques_tr ou BDLISA indisponible ; pas de repli silencieux vers un autre aquifère ou une série historique.
+
+## Politique de collecte
+Session HTTP HA partagée, délai proposé 30 s à ajuster, limite de taille/pagination explicite, backoff borné et Retry-After ; pas de boucle agressive. Cadences proposées dans CONFIG_FLOW, sous réserve des limites. Pas d'API appelée pour module désactivé. Les erreurs d'authentification, limites, absence de données et erreurs de schéma restent distinctes.
+## Fiche de preuve (à créer par source)
+- Fournisseur / opération / statut de qualification
+- Documentation et date de consultation ; licence et attribution
+- URL expurgée et paramètres ; méthode ; authentification
+- Réponse nominale et cas dégradés, chemins de fixtures
+- Schéma vérifié, unités, dates, pagination, erreurs, quotas
+- Mapping métier, tests, limitations, décision go/no-go
