@@ -1,0 +1,33 @@
+# Parcours de configuration
+Statut : spécification UX ; implémentation #23 #24 #36 #44 #51. [Documentation développeur HA](https://developers.home-assistant.io/docs/config_entries_config_flow_handler/).
+
+## Parcours initial
+1. Ajouter HydroFrance dans Paramètres > Appareils et services. Choisir langue via HA, pas un réglage spécifique.
+2. Choisir domicile HA, coordonnées personnalisées ou commune (si les modules sélectionnés le permettent). Nom du lieu facultatif. Informer des services externes recevant les coordonnées. Valider latitude [-90,90], longitude [-180,180], commune et couverture.
+3. Choisir modules disponibles dans la version installée : aucun module non implémenté présenté comme fonctionnel.
+4. Découverte asynchrone avec progression et annulation. Aucun téléchargement massif durant la validation initiale. En cas d'échec, réessayer ou choisir manuellement si possible.
+5. Pour chaque module, présenter candidats : nom, identifiant, distance, aquifère/river/UDI, dernière observation, confiance, source. Aucun choix automatique définitif. Tri explicable ; afficher candidats non qualifiés séparément.
+6. Sélection d'une ou plusieurs stations ; réseaux multiples nécessitent confirmation. Pour VigiEau, profil, origine et usages ; pour pluie/consommation, entité HA compatible.
+7. Options avancées facultatives ; résumé des modules, stations et flux de données ; confirmation.
+8. Création config entry après validation. Première collecte ; échec transitoire géré par mécanismes HA de retry, sans créer de doublon.
+
+## Paramètres proposés
+| Option | Défaut | Bornes proposées à valider |
+|---|---|---|
+| Rayon stations | 20 km | 1–100 km ; extension explicite |
+| Piézométrie polling | 180 min | 60–1440 min |
+| Piézométrie fraîcheur | 48 h | 6–168 h |
+| Hydrométrie polling | 30 min | 15–1440 min |
+| VigiEau polling | 360 min | 60–1440 min |
+| Vigicrues polling | 15 min | 15–1440 min |
+| Qualité potable polling | 1440 min | 360–10080 min |
+| Pluie distante | 60 min | selon source |
+| Historique | désactivé | 30 j, 90 j, 1 an, 5 ans selon couverture |
+Les limites fournisseur priment ; afficher intervalle effectif si adaptation. Fraîcheur par module/grandeur ; pas de seuil 48 h imposé aux analyses sanitaires.
+
+## OptionsFlow / reconfiguration
+Ajouter ou retirer modules et stations, modifier fréquences, seuils, paramètres d'analyse et entités locales. Changer les coordonnées déclenche une nouvelle découverte uniquement après confirmation ; ne pas remplacer silencieusement les séries existantes. Renommer conserve les IDs. Retirer un module arrête les tâches ; pas de purge silencieuse d'historique. Réauthentification distincte pour source météo avec clé si applicable.
+## Erreurs et traductions
+Clés FR/EN pour invalid_coordinates, unsupported_area, cannot_connect, rate_limited, no_candidates, stale_candidates, invalid_station, multiple_udi, duplicate_entry, invalid_entity, invalid_auth. Ne pas afficher données personnelles ni corps d'erreur fournisseur. Un module indisponible ne bloque pas la configuration des autres si choix explicite possible.
+## Décisions ouvertes
+Config entry par lieu avec subentries par station/module si support et UX validés ; sinon architecture alternative documentée en ADR. Doublons par identité de configuration, pas par libellé. Partage de collecte entre lieux surveillant la même station à étudier sans collision du registre d'entités.
