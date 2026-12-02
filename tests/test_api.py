@@ -1,0 +1,139 @@
+"""Offline adapter and transport checks; synthetic responses."""
+import asyncio
+from datetime import datetime, timezone
+import json
+import unittest
+from unittest.mock import AsyncMock
+
+from custom_components.hydrofrance.api.geo import communes_at
+from custom_components.hydrofrance.api.http import (
+    ApiResponseError, ApiUnavailable, JsonClient, RateLimited,
+)
+from custom_components.hydrofrance.api.piezometry import (
+    PiezometryClient, parse_observation,
+)
+
+
+class Response:
+    def __init__(self, status=200, data=None, headers=None, raw=None):
+        self.status = status
+        self.headers = headers or {"Content-Type": "application/json"}
+        self.raw = raw if raw is not None else json.dumps(data).encode()
+        self.content = self
+
+    async def iter_chunked(self, size):
+        yield self.raw
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        return False
+
+
+class Session:
+    def __init__(self, *responses):
+        self.responses = iter(responses)
+        self.calls = []
+
+    def get(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        result = next(self.responses)
+        if isinstance(result, BaseException):
+            raise result
+        return result
+
+
+class TransportTests(unittest.IsolatedAsyncioTestCase):
+    def client(self, session, **kwargs):
+        return JsonClient(session, allowed_hosts=frozenset({"example.org"}), **kwargs)
+
+    async def test_partial_json(self):
+        session = Session(Response(206, {"data": []}))
+        self.assertEqual(await self.client(session).get("https://example.org/data"), {"data": []})
+        self.assertFalse(session.calls[0][1]["allow_redirects"])
+
+    async def test_retry(self):
+        sleep = AsyncMock()
+        session = Session(Response(503), TimeoutError(), Response(200, []))
+        self.assertEqual(await self.client(session, sleep=sleep).get("https://example.org"), [])
+        self.assertEqual(sleep.await_count, 2)
+
+    async def test_rate_limit(self):
+        session = Session(Response(429, headers={"Retry-After": "120"}))
+        with self.assertRaises(RateLimited) as caught:
+            await self.client(session).get("https://example.org")
+        self.assertEqual(caught.exception.retry_after, 120)
+        self.assertEqual(len(session.calls), 1)
+
+    async def test_bad_responses(self):
+        for response in (Response(302), Response(200, raw=b"not json"),
+                         Response(200, headers={"Content-Type": "text/html"}),
+                         Response(200, raw=b"123456789")):
+            with self.subTest(status=response.status), self.assertRaises(ApiResponseError):
+                await self.client(Session(response), max_bytes=8).get("https://example.org")
+
+    async def test_unapproved_url(self):
+        for url in ("http://example.org", "https://evil.example", "https://example.org:8080"):
+            with self.assertRaises(ValueError):
+                await self.client(Session()).get(url)
+
+    async def test_failure_after_retries(self):
+        with self.assertRaises(ApiUnavailable):
+            await self.client(Session(Response(503)), attempts=1).get("https://example.org")
+
+    async def test_cancellation(self):
+        with self.assertRaises(asyncio.CancelledError):
+            await self.client(Session(asyncio.CancelledError())).get("https://example.org")
+
+
+def observation(station="BSS001FHPZ", date="2026-12-01T23:00:00Z", depth=60.595):
+    return {"bss_id": station, "code_bss": "04578X0102/FAEP",
+            "date_mesure": date, "profondeur_nappe": depth, "niveau_eau_ngf": None}
+
+
+class AdapterTests(unittest.IsolatedAsyncioTestCase):
+    async def test_geo(self):
+        http = AsyncMock()
+        http.get.return_value = [{"code": "37261", "nom": "Tours"}]
+        result = await communes_at(http, 47.394, 0.684)
+        self.assertEqual(result[0].code, "37261")
+
+    async def test_latest_and_empty(self):
+        http = AsyncMock()
+        http.get.return_value = {"data": [observation(), observation(date="2026-12-02T06:00:00Z", depth=15.197)]}
+        client = PiezometryClient(http)
+        self.assertEqual((await client.latest("BSS001FHPZ")).depth_m, 15.197)
+        http.get.return_value = {"data": []}
+        self.assertIsNone(await client.latest("BSS001FHPZ"))
+
+    async def test_wrong_station(self):
+        http = AsyncMock()
+        http.get.return_value = {"data": [observation(station="other")]}
+        with self.assertRaises(ApiResponseError):
+            await PiezometryClient(http).latest("BSS001FHPZ")
+
+    def test_bad_observations(self):
+        for row in (observation(depth=True), observation(date="2026-12-01"), observation(depth=float("nan"))):
+            with self.assertRaises(ApiResponseError):
+                parse_observation(row, datetime.now(timezone.utc))
+
+    async def test_discovery(self):
+        http = AsyncMock()
+        def station(identity, x, y):
+            return {"bss_id": identity, "code_bss": identity + "/P",
+                    "geometry": {"type": "Point", "coordinates": [x, y]},
+                    "codes_bdlisa": ["123AE05"]}
+        http.get.side_effect = [
+            {"data": [station("near", 0.684, 47.394), station("far", 2, 48)], "next": "ignored"},
+            {"data": [station("second", 0.7, 47.4)], "next": None},
+        ]
+        result = await PiezometryClient(http).discover(47.394, 0.684)
+        self.assertEqual([s.bss_id for s in result], ["near", "second"])
+        self.assertEqual(result[0].aquifer_codes, ("123AE05",))
+
+    async def test_pagination_bound(self):
+        http = AsyncMock()
+        http.get.return_value = {"data": [], "next": "ignored"}
+        with self.assertRaises(ApiResponseError):
+            await PiezometryClient(http).discover(47.394, 0.684, max_pages=1)
