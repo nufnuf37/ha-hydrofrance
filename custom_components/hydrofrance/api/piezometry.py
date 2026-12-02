@@ -1,0 +1,116 @@
+"""Hub'Eau adapters for the qualified subset of the piezometry API."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import math
+from typing import Any
+
+from ..models import GroundwaterObservation
+from .http import ApiResponseError, JsonClient
+
+BASE = "https://hubeau.eaufrance.fr/api/v1/niveaux_nappes"
+
+
+@dataclass(frozen=True, slots=True)
+class Station:
+    bss_id: str
+    code_bss: str
+    longitude: float
+    latitude: float
+    aquifer_codes: tuple[str, ...]
+    distance_km: float
+
+
+def distance_km(lat: float, lon: float, lat2: float, lon2: float) -> float:
+    a = (math.sin(math.radians(lat2 - lat) / 2) ** 2
+         + math.cos(math.radians(lat)) * math.cos(math.radians(lat2))
+         * math.sin(math.radians(lon2 - lon) / 2) ** 2)
+    return 6371.0 * 2 * math.asin(math.sqrt(max(0.0, min(1.0, a))))
+
+
+def rows(payload: Any) -> list[dict[str, Any]]:
+    if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+        raise ApiResponseError("Expected Hub'Eau data envelope")
+    if any(not isinstance(row, dict) for row in payload["data"]):
+        raise ApiResponseError("Invalid Hub'Eau row")
+    return payload["data"]
+
+
+def number(value: Any) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value):
+        raise ApiResponseError("Invalid measurement")
+    return float(value)
+
+
+def parse_observation(row: dict[str, Any], retrieved_at: datetime) -> GroundwaterObservation:
+    try:
+        bss_id, code = row["bss_id"], row["code_bss"]
+        if not isinstance(bss_id, str) or not isinstance(code, str):
+            raise ValueError("Invalid station identity")
+        measured_at = datetime.fromisoformat(row["date_mesure"])
+        if measured_at.utcoffset() is None:
+            raise ValueError("Missing timezone")
+        return GroundwaterObservation(
+            bss_id, code, measured_at.astimezone(timezone.utc), retrieved_at,
+            number(row.get("profondeur_nappe")), number(row.get("niveau_eau_ngf")),
+        )
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        raise ApiResponseError("Invalid groundwater observation") from exc
+
+
+class PiezometryClient:
+    def __init__(self, http: JsonClient):
+        self._http = http
+
+    async def latest(self, bss_id: str) -> GroundwaterObservation | None:
+        if not isinstance(bss_id, str) or not bss_id.strip():
+            raise ValueError("Station identifier required")
+        payload = await self._http.get(BASE + "/chroniques_tr", {
+            "bss_id": bss_id, "size": 3, "sort": "desc", "format": "json",
+        })
+        retrieved_at = datetime.now(timezone.utc)
+        observations = [parse_observation(row, retrieved_at) for row in rows(payload)]
+        if any(obs.bss_id != bss_id for obs in observations):
+            raise ApiResponseError("Upstream returned another station")
+        return max(observations, key=lambda obs: obs.measured_at, default=None)
+
+    async def discover(self, lat: float, lon: float, radius_km: float = 20,
+                       max_pages: int = 10) -> list[Station]:
+        if not (-89 <= lat <= 89 and -180 <= lon <= 180 and 1 <= radius_km <= 100
+                and 1 <= max_pages <= 20):
+            raise ValueError("Invalid search bounds")
+        dy = radius_km / 110.5
+        dx = radius_km / (110.5 * math.cos(math.radians(lat)))
+        if lat-dy < -90 or lat+dy > 90 or lon-dx < -180 or lon+dx > 180:
+            raise ValueError("Search crosses unsupported geographic boundary")
+        bbox = ",".join(str(round(v, 6)) for v in (lon-dx, lat-dy, lon+dx, lat+dy))
+        found: dict[str, Station] = {}
+        for page in range(1, max_pages + 1):
+            payload = await self._http.get(BASE + "/stations", {
+                "bbox": bbox, "size": 100, "page": page, "format": "json",
+            })
+            for row in rows(payload):
+                try:
+                    geometry = row["geometry"]
+                    if geometry["type"] != "Point":
+                        continue
+                    x, y = geometry["coordinates"][:2]
+                    bss_id, code = row["bss_id"], row["code_bss"]
+                    if not (isinstance(bss_id, str) and bss_id and isinstance(code, str) and code
+                            and isinstance(x, (int, float)) and isinstance(y, (int, float))
+                            and -180 <= x <= 180 and -90 <= y <= 90):
+                        continue
+                    codes = row.get("codes_bdlisa") or []
+                    if not isinstance(codes, list) or not all(isinstance(c, str) for c in codes):
+                        continue
+                    distance = distance_km(lat, lon, y, x)
+                    if distance <= radius_km:
+                        found[bss_id] = Station(bss_id, code, x, y, tuple(codes), distance)
+                except (KeyError, ValueError, TypeError, IndexError):
+                    continue
+            if not payload.get("next"):
+                return sorted(found.values(), key=lambda s: (s.distance_km, s.bss_id))
+        raise ApiResponseError("Station pagination limit reached")
