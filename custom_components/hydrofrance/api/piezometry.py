@@ -168,11 +168,11 @@ class PiezometryClient:
     async def historical_window(
         self, bss_id: str, start: date, end: date, *, page_size: int = 100, max_pages: int = 10
     ) -> list[HistoricalObservation]:
-        """Read a complete bounded ADES window, independently of live telemetry."""
+        """Read an ADES window with an inclusive start and exclusive end date."""
         if not isinstance(bss_id, str) or not bss_id.strip():
             raise ValueError("Station identifier required")
-        if not (type(start) is date and type(end) is date and 0 <= (end - start).days < 31):
-            raise ValueError("History window must cover at most 31 calendar days")
+        if not (type(start) is date and type(end) is date and 1 <= (end - start).days <= 31):
+            raise ValueError("History window must cover between 1 and 31 calendar days")
         if not (1 <= page_size <= 100 and 1 <= max_pages <= 10):
             raise ValueError("Invalid history pagination bounds")
         found: dict[datetime, HistoricalObservation] = {}
@@ -188,6 +188,8 @@ class PiezometryClient:
             count = payload.get("count")
             if type(count) is not int or count < 0 or len(records) > page_size:
                 raise ApiResponseError("Invalid history page size or count")
+            if count > page_size * max_pages:
+                raise ApiResponseError("History pagination limit reached")
             if expected_count is not None and count != expected_count:
                 raise ApiResponseError("History count changed during pagination")
             expected_count = count
@@ -196,7 +198,7 @@ class PiezometryClient:
             for raw in records:
                 item = parse_historical_observation(raw, retrieved_at)
                 observation = item.observation
-                if observation.bss_id != bss_id or not start <= item.source_date <= end:
+                if observation.bss_id != bss_id or not start <= item.source_date < end:
                     raise ApiResponseError("History row outside the requested station or dates")
                 previous = found.get(observation.measured_at)
                 if previous is not None:

@@ -59,7 +59,7 @@ class HistoricalWindowTests(unittest.IsolatedAsyncioTestCase):
         http = AsyncMock()
         client = PiezometryClient(http)
         for selection in (
-            [{**OBSERVATION, "bss_id": "BSS001FHPZ"}],
+            [{**OBSERVATION, "date_mesure": END.isoformat(), "timestamp_mesure": 1764712800000}],            [{**OBSERVATION, "bss_id": "BSS001FHPZ"}],
             [{**OBSERVATION, "timestamp_mesure": 1764450000}],
             [{**OBSERVATION, "date_mesure": "2024-11-29", "timestamp_mesure": 1732914000000}],
             [OBSERVATION, {**OBSERVATION, "profondeur_nappe": 8.0}],
@@ -73,6 +73,8 @@ class HistoricalWindowTests(unittest.IsolatedAsyncioTestCase):
         client = PiezometryClient(http)
         with self.assertRaises(ValueError):
             await client.historical_window(STATION, START, date(2026, 1, 1))
+        with self.assertRaises(ValueError):
+            await client.historical_window(STATION, START, START)
         http.get.assert_not_awaited()
 
         for next_page in (None, "another page"):
@@ -81,7 +83,8 @@ class HistoricalWindowTests(unittest.IsolatedAsyncioTestCase):
                 await client.historical_window(STATION, START, END, max_pages=1)
 
     async def test_rate_limit_propagates_for_a_later_retry(self):
-        http = AsyncMock(side_effect=RateLimited(120))
+        http = AsyncMock()
+        http.get.side_effect = RateLimited(120)
         with self.assertRaises(RateLimited) as raised:
             await PiezometryClient(http).historical_window(STATION, START, END)
         self.assertEqual(raised.exception.retry_after, 120)
