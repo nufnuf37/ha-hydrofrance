@@ -16,6 +16,7 @@ from custom_components.hydrofrance.api.http import ApiUnavailable, RateLimited
 from custom_components.hydrofrance.api.piezometry import Station, StationReference
 from custom_components.hydrofrance.const import CONF_SCAN_INTERVAL_MINUTES, CONF_STALE_HOURS
 from custom_components.hydrofrance.models import GroundwaterObservation
+from custom_components.hydrofrance.polling import SharedPolling
 
 DOMAIN = "hydrofrance"
 STATION = Station("BSS001FHPZ", "04578X0102/FAEP", 0.684, 47.394, ("123AE05",), 0.35)
@@ -365,3 +366,86 @@ async def test_station_options_apply_without_reload_or_refetch(hass):
         assert hass.states.get(depth).state == "12.5"
         assert hass.states.get(stale).state == "off"
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_two_entries_isolate_failure_and_recover(hass):
+    second_station = replace(STATION, bss_id="BSS001HMAP", code_bss="04865X0075/P")
+    first = observation()
+    second = replace(first, bss_id=second_station.bss_id, code_bss=second_station.code_bss, depth_m=3.0)
+    recovered = replace(first, depth_m=13.0)
+    client = AsyncMock()
+    client.latest.side_effect = [first, second, ApiUnavailable("Simulated outage"), recovered]
+    client.station_by_id.return_value = None
+    clock = 0.0
+    entries = [
+        MockConfigEntry(domain=DOMAIN, unique_id=station.bss_id, data={
+            "bss_id": station.bss_id, "code_bss": station.code_bss,
+        }, options={CONF_SCAN_INTERVAL_MINUTES: minutes})
+        for station, minutes in ((STATION, 60), (second_station, 180))
+    ]
+    for entry in entries:
+        entry.add_to_hass(hass)
+
+    with (
+        patch("custom_components.hydrofrance.runtime.create_client", return_value=client) as factory,
+        patch("custom_components.hydrofrance.runtime.SharedPolling",
+              side_effect=lambda fetch: SharedPolling(fetch, clock=lambda: clock)),
+    ):
+        for entry in entries:
+            assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        factory.assert_called_once_with(hass)
+        first_entry, second_entry = entries
+        first_coordinator = first_entry.runtime_data
+        second_coordinator = second_entry.runtime_data
+        assert first_coordinator.polling is second_coordinator.polling
+
+        registry = er.async_get(hass)
+        def entity_id(station, platform, key):
+            result = registry.async_get_entity_id(platform, DOMAIN, f"{station.bss_id}_{key}")
+            assert result
+            return result
+
+        first_depth = entity_id(STATION, "sensor", "groundwater_depth")
+        second_depth = entity_id(second_station, "sensor", "groundwater_depth")
+        source_problem = entity_id(STATION, "binary_sensor", "source_unavailable")
+        timestamp = entity_id(STATION, "sensor", "last_observation")
+        last_measurement = hass.states.get(timestamp).state
+        assert first_depth != second_depth
+        assert hass.states.get(first_depth).state == "12.5"
+        assert hass.states.get(second_depth).state == "3.0"
+
+        clock = 3600
+        await first_coordinator.async_refresh()
+        await second_coordinator.async_refresh()
+        assert hass.states.get(first_depth).state == "unavailable"
+        assert hass.states.get(second_depth).state == "3.0"
+        assert hass.states.get(source_problem).state == "on"
+        assert hass.states.get(timestamp).state == last_measurement
+
+        clock = 3899
+        await first_coordinator.async_refresh()
+        assert client.latest.await_count == 3
+
+        clock = 3900
+        await first_coordinator.async_refresh()
+        assert hass.states.get(first_depth).state == "13.0"
+        assert hass.states.get(source_problem).state == "off"
+
+        assert await hass.config_entries.async_unload(first_entry.entry_id)
+        assert hass.states.get(second_depth).state == "3.0"
+        assert hass.data[DOMAIN].entries == {second_entry.entry_id}
+        assert await hass.config_entries.async_setup(first_entry.entry_id)
+        await hass.async_block_till_done()
+        assert entity_id(STATION, "sensor", "groundwater_depth") == first_depth
+        assert hass.states.get(first_depth).state == "13.0"
+        assert [args.args for args in client.latest.await_args_list] == [
+            (STATION.bss_id, STATION.code_bss),
+            (second_station.bss_id, second_station.code_bss),
+            (STATION.bss_id, STATION.code_bss),
+            (STATION.bss_id, STATION.code_bss),
+        ]
+        for entry in entries:
+            assert await hass.config_entries.async_unload(entry.entry_id)
+        assert DOMAIN not in hass.data
