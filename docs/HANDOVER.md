@@ -20,6 +20,10 @@ La visibilité privée, l'absence de release externe et la séparation de la pro
 - Données réelles : consulter docs/api/PIEZOMETRY_EVIDENCE.md et les runs dans PROJECT_STATUS.md. Utiliser uniquement des coordonnées de référence publiques et des identifiants publics, jamais les coordonnées du domicile dans les fixtures/logs.
 - Recette HA DEV : conserver BSS003FVEA et les cinq entités ; vérifier mise à jour, redémarrage, IDs stables, Recorder, états en cas de panne, récupération, nouvelle configuration sans stations inactives. Demander des logs expurgés si nécessaire. Depuis un poste autorisé sur le LAN, vérifier l'accès SSH au LXC DEV et le workflow de déploiement GitHub avant toute mise à jour. Le workflow **HA DEV sandbox** redéploie sur les push concernés vers main et dev/**. Pour une installation manuelle, sauvegarder l'intégration, garder le volume de configuration et redémarrer uniquement le conteneur DEV. L'API HA authentifiée permet de vérifier les états, l'historique et les formulaires temporaires de recherche. Annuler les formulaires après le test.
 
+## Import historique ADES
+
+Voir [le guide FR/EN](HISTORICAL_IMPORT.md) pour les actions d’import et d’annulation. Le démarrage et le redémarrage de l’intégration ne déclenchent pas de collecte historique. En recette, relever les cinq identifiants de BSS003FVEA et des points Recorder natifs avant et après le déploiement. Pour vérifier le chemin d’import sans toucher à ces séries, utiliser un Recorder de test isolé. Le test natif de reprise recrée le moteur et relit le checkpoint écrit sur disque.
+
 ## Contrats de sécurité et de données
 Voir AGENTS.md. L'intégration utilise la session HA partagée, async I/O, HTTPS vérifié, limites de réponse, cache borné, Retry-After. Aucune valeur fictive à zéro, aucun accès SQL Recorder direct. Distinguer profondeur de la nappe, altitude NGF, profondeur du forage, date de mesure, date de collecte et fraîcheur. Une proximité géographique n'établit pas l'origine de l'eau distribuée. Ne jamais remplacer automatiquement une station et fusionner ses séries. Les capteurs distants ne suffisent pas à établir une décision de santé ou de sécurité.
 

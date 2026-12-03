@@ -13,6 +13,7 @@ from .api.http import JsonClient
 from .api.piezometry import PiezometryClient
 from .const import DOMAIN
 from .coordinator import PiezometryCoordinator
+from .history_ha import HistoryJobs
 from .polling import SharedPolling
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
@@ -40,13 +41,16 @@ def create_geo_client(hass: HomeAssistant) -> JsonClient:
 class Runtime:
     polling: SharedPolling
     client: PiezometryClient
+    history: HistoryJobs
     entries: set[str] = field(default_factory=set)
     station_codes: dict[str, str] = field(default_factory=dict)
 
 
 async def _release(hass: HomeAssistant, entry: ConfigEntry, runtime: Runtime) -> None:
     runtime.entries.discard(entry.entry_id)
-    runtime.station_codes.pop(entry.data["bss_id"], None)
+    station = entry.data["bss_id"]
+    runtime.station_codes.pop(station, None)
+    await runtime.history.cancel(station)
     if not runtime.entries and hass.data.get(DOMAIN) is runtime:
         hass.data.pop(DOMAIN)
         await runtime.polling.close()
@@ -67,7 +71,7 @@ async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async def fetch(station: str):
             return await client.latest(station, codes.get(station))
 
-        runtime = Runtime(SharedPolling(fetch), client, station_codes=codes)
+        runtime = Runtime(SharedPolling(fetch), client, HistoryJobs(hass, client), station_codes=codes)
         hass.data[DOMAIN] = runtime
     runtime.entries.add(entry.entry_id)
     if code_bss := entry.data.get("code_bss"):

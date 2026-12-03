@@ -1,0 +1,207 @@
+"""Home Assistant adapters for the explicit ADES import."""
+from __future__ import annotations
+
+import asyncio
+from datetime import date, timedelta
+from math import isclose
+
+import probatio
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.service import async_register_admin_service
+from homeassistant.helpers.storage import Store
+from homeassistant.util.unit_conversion import DistanceConverter
+
+from .api.http import ApiError
+from .api.piezometry import PiezometryClient
+from .const import DOMAIN
+from .historical_import import HistoricalImporter, ImportRange
+from .historical_statistics import HistoricalStatistics
+
+
+class HistoryCheckpoints:
+    """Store one versioned checkpoint per station and exact UTC range."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self._hass = hass
+
+    def _store(self, request: ImportRange) -> Store[dict[str, str]]:
+        key = f"{DOMAIN}.history.{request.station}.{request.start}.{request.end}"
+        return Store(self._hass, 1, key, atomic_writes=True)
+
+    async def load(self, request: ImportRange) -> date | None:
+        value = await self._store(request).async_load()
+        if value is None:
+            return None
+        if not isinstance(value, dict) or not isinstance(value.get("next_date"), str):
+            raise ValueError("Invalid history checkpoint data")
+        return date.fromisoformat(value["next_date"])
+
+    async def save(self, request: ImportRange, next_date: date) -> None:
+        # Keep the station locked until the atomic Store write settles, even on cancel.
+        async def persist() -> None:
+            await self._store(request).async_save({"next_date": next_date.isoformat()})
+            if await self.load(request) != next_date:
+                raise OSError("History checkpoint could not be read back")
+
+        save = self._hass.async_create_task(
+            persist(),
+            "Save HydroFrance history checkpoint",
+        )
+        try:
+            await asyncio.shield(save)
+        except asyncio.CancelledError:
+            await save
+            raise
+
+
+async def write_statistics(
+    hass: HomeAssistant, station: str, statistics: HistoricalStatistics
+) -> None:
+    """Write and confirm both external series before allowing a checkpoint."""
+    from homeassistant.components.recorder import get_instance
+    from homeassistant.components.recorder.models import StatisticData, StatisticMeanType
+    from homeassistant.components.recorder.statistics import (
+        async_add_external_statistics,
+        statistics_during_period,
+    )
+
+    recorder = get_instance(hass)
+    expected: dict[str, list[StatisticData]] = {}
+    for quantity, rows in (
+        ("groundwater_depth", statistics.depth),
+        ("groundwater_elevation", statistics.elevation),
+    ):
+        if not rows:
+            continue
+        statistic_id = f"{DOMAIN}:{station.lower()}_{quantity}"
+        points: list[StatisticData] = [
+            {"start": row.start, "mean": row.mean, "min": row.minimum, "max": row.maximum}
+            for row in rows
+        ]
+        expected[statistic_id] = points
+        async_add_external_statistics(hass, {
+            "statistic_id": statistic_id,
+            "source": DOMAIN,
+            "name": f"ADES {station} {quantity.replace('_', ' ')}",
+            "unit_class": DistanceConverter.UNIT_CLASS,
+            "unit_of_measurement": "m",
+            "mean_type": StatisticMeanType.ARITHMETIC,
+            "has_sum": False,
+        }, points)
+
+    if not expected:
+        return
+    async with asyncio.timeout(30):
+        await recorder.async_block_till_done()
+        actual = await recorder.async_add_executor_job(
+            statistics_during_period,
+            hass,
+            min(points[0]["start"] for points in expected.values()),
+            max(points[-1]["start"] for points in expected.values()) + timedelta(hours=1),
+            set(expected),
+            "hour",
+            None,
+            {"mean", "min", "max"},
+        )
+    for statistic_id, points in expected.items():
+        by_time = {row["start"]: row for row in actual.get(statistic_id, [])}
+        for point in points:
+            stored = by_time.get(point["start"].timestamp(), {})
+            if any(
+                stored.get(key) is None or not isclose(stored[key], point[key], rel_tol=1e-12, abs_tol=1e-12)
+                for key in ("mean", "min", "max")
+            ):
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="history_unconfirmed"
+                )
+
+
+class HistoryJobs:
+    """Own service jobs independently of the live polling tasks."""
+
+    def __init__(self, hass: HomeAssistant, client: PiezometryClient) -> None:
+        self._hass = hass
+        self._jobs: dict[str, asyncio.Task[None]] = {}
+
+        async def write(station: str, statistics: HistoricalStatistics) -> None:
+            await write_statistics(hass, station, statistics)
+
+        self._importer = HistoricalImporter(client, HistoryCheckpoints(hass), write)
+
+    async def run(self, request: ImportRange) -> None:
+        station = request.station
+        if station in self._jobs:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="history_busy"
+            )
+        task = self._hass.async_create_background_task(
+            self._importer.run(request), "Import HydroFrance history"
+        )
+        self._jobs[station] = task
+        try:
+            await task
+        except asyncio.CancelledError:
+            caller = asyncio.current_task()
+            if caller is not None and caller.cancelling():
+                raise
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="history_cancelled"
+            ) from None
+        except (ApiError, OSError, TimeoutError, ValueError) as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="history_failed"
+            ) from err
+        finally:
+            self._jobs.pop(station, None)
+
+    async def cancel(self, station: str) -> None:
+        if (task := self._jobs.get(station)) is not None:
+            if not task.cancelling():
+                task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+
+def register_actions(hass: HomeAssistant) -> None:
+    """Register actions without performing any historical work at startup."""
+    def resolve(call: ServiceCall) -> tuple[HistoryJobs, str]:
+        station = call.data["station"].strip().upper()
+        runtime = hass.data.get(DOMAIN)
+        if runtime is not None:
+            for entry in hass.config_entries.async_entries(DOMAIN):
+                if (
+                    entry.entry_id in runtime.entries
+                    and entry.state is ConfigEntryState.LOADED
+                    and entry.data["bss_id"] == station
+                ):
+                    return runtime.history, station
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="history_station_not_loaded"
+        )
+
+    async def import_history(call: ServiceCall) -> None:
+        jobs, station = resolve(call)
+        if "recorder" not in hass.config.components:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="history_recorder_required"
+            )
+        await jobs.run(ImportRange(station, call.data["start"], call.data["end"]))
+
+    async def cancel_history(call: ServiceCall) -> None:
+        jobs, station = resolve(call)
+        await jobs.cancel(station)
+
+    station_field = {probatio.Required("station"): cv.string}
+    async_register_admin_service(
+        hass, DOMAIN, "import_history", import_history,
+        schema=probatio.Schema({
+            **station_field,
+            probatio.Required("start"): cv.date,
+            probatio.Required("end"): cv.date,
+        }),
+    )
+    async_register_admin_service(
+        hass, DOMAIN, "cancel_history", cancel_history, schema=probatio.Schema(station_field)
+    )

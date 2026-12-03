@@ -80,6 +80,8 @@ La PR #116 est fusionnée dans `dceab1faec0d3bc32712c591ab2bf7ebcfc39422`. Aprè
 
 Le prototype #66 exerce Recorder en CI sur des données synthétiques. La [proposition sur les séries externes](adr/HISTORICAL_STATISTICS.md) définit leur coexistence avec les séries natives. La [qualification #67](api/PIEZOMETRY_EVIDENCE.md#chroniques-historiques-ades--3-décembre-2026) couvre une fenêtre historique paginée de Bourgueil, un cas vide et le chevauchement possible à minuit UTC. Le [lecteur borné #118](https://github.com/nufnuf37/ha-hydrofrance/pull/118) a été vérifié sur l’API réelle depuis DEV dans un processus distinct. Le [prototype de tendances #119](https://github.com/nufnuf37/ha-hydrofrance/pull/119) a été exercé sur deux chroniques publiques. La [revue de distribution #120](https://github.com/nufnuf37/ha-hydrofrance/pull/120) documente la procédure privée, la compatibilité observée et les limites HACS. Ces travaux sont proposés en PR. Aucun import de données historiques n’a été activé.
 
+Les PR #117 à #120 sont fusionnées. Les chroniques restent séparées du temps réel et le calcul des tendances reste hors de l’interface Home Assistant. La [préparation des agrégats horaires](HISTORICAL_IMPORT.md) couvre la première étape du #68.
+
 ## Prochaines priorités
 1. Contrôler les prochains déploiements DEV et valider un changement de version lors d’une mise à niveau planifiée.
 2. Vérifier les icônes, l’export de diagnostic, les identifiants de BSS003FVEA et son historique Recorder après déploiement DEV.
@@ -90,3 +92,7 @@ Découpage v0.0.2 (sélection), v0.0.3 (localisation), v0.0.4 (ergonomie), v0.0.
 
 ## Environnement de test
 Instance HA DEV distincte de la production, créée par l'utilisateur. Accès LAN uniquement, non accessible depuis l'environnement distant de l'agent. Adresse et paramètres personnels hors Git. L'accès SSH a été vérifié depuis le poste autorisé. Voir docs/HA_TEST_ENVIRONMENT.md et dev/compose.yaml (bind loopback par défaut ; le déploiement utilisateur peut différer). Vérifier le chemin du clone et le nom du conteneur auprès de l'utilisateur si nécessaire. Ne pas modifier le serveur, ouvrir de port ou demander de secret sans nécessité et autorisation. 
+
+## Import historique à la demande (#68)
+
+La PR #121 ajoute deux actions administrateur pour lancer et annuler un import, un checkpoint versionné dans le stockage HA, et une écriture dans des séries Recorder externes distinctes. Chaque lot non vide est relu avant d’avancer le checkpoint. Voir [le guide FR/EN](HISTORICAL_IMPORT.md). Les tests natifs couvrent un Recorder isolé avec observations simulées, l’annulation, la recréation du moteur, la reprise et la coexistence avec une série native. La recette de BSS003FVEA sur l’instance DEV et la qualification de la couverture ADES au-delà des fenêtres documentées restent à confirmer.

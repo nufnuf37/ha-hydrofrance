@@ -8,6 +8,7 @@
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/nufnuf37/ha-hydrofrance/issues",
+  "after_dependencies": ["recorder"],
   "requirements": [],
   "version": "0.0.1",
   "config_flow": true

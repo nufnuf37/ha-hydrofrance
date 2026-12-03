@@ -132,5 +132,55 @@
         "name": "Données obsolètes"
       }
     }
+  },
+  "services": {
+    "import_history": {
+      "name": "Importer l’historique ADES",
+      "description": "Importer les observations horaires qualifiées d’une station chargée dans les statistiques externes de Recorder.",
+      "fields": {
+        "station": {
+          "name": "Station",
+          "description": "Identifiant BSS de la station configurée."
+        },
+        "start": {
+          "name": "Date de début",
+          "description": "Date UTC incluse."
+        },
+        "end": {
+          "name": "Date de fin",
+          "description": "Date UTC exclue, au plus 366 jours après le début."
+        }
+      }
+    },
+    "cancel_history": {
+      "name": "Annuler l’import ADES",
+      "description": "Arrêter l’import de cette station. Les statistiques confirmées sont conservées.",
+      "fields": {
+        "station": {
+          "name": "Station",
+          "description": "Identifiant BSS de la station configurée."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "history_unconfirmed": {
+      "message": "Recorder n’a pas confirmé le lot complet."
+    },
+    "history_busy": {
+      "message": "Un import est déjà en cours pour cette station."
+    },
+    "history_cancelled": {
+      "message": "L’import a été annulé."
+    },
+    "history_failed": {
+      "message": "L’import a échoué. Vérifiez les dates et les journaux avant de relancer la même période."
+    },
+    "history_station_not_loaded": {
+      "message": "Choisissez l’identifiant BSS d’une station HydroFrance chargée."
+    },
+    "history_recorder_required": {
+      "message": "Activez Recorder pour importer l’historique ADES."
+    }
   }
 }

@@ -1,0 +1,20 @@
+import_history:
+  fields:
+    station:
+      required: true
+      selector:
+        text:
+    start:
+      required: true
+      selector:
+        date:
+    end:
+      required: true
+      selector:
+        date:
+cancel_history:
+  fields:
+    station:
+      required: true
+      selector:
+        text:

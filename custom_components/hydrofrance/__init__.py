@@ -8,6 +8,13 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    from .history_ha import register_actions
+
+    register_actions(hass)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from .runtime import setup_entry
 
