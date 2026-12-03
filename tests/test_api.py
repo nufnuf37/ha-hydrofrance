@@ -200,3 +200,23 @@ class StationLookupTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(await client.station_by_id("BSS001HMAP"))
         with self.assertRaises(ApiResponseError):
             await client.station_by_id("BSS001HMAP")
+
+
+    async def test_optional_station_metadata_ignores_invalid_depth(self):
+        http = AsyncMock()
+        row = {
+            "bss_id": "BSS003FVEA",
+            "code_bss": "BSS003FVEA/X",
+            "nom_commune": "Ballan-Miré",
+            "code_commune_insee": "37018",
+            "libelle_pe": "BALLAN-MIRE (37) LA COMMANDERIE PIEZO",
+            "codes_bdlisa": ["121AB01"],
+        }
+        client = PiezometryClient(http)
+        for raw_depth, expected in ((41.0, 41.0), (None, None), (-999, None), (True, None)):
+            with self.subTest(depth=raw_depth):
+                http.get.return_value = {"data": [{**row, "profondeur_investigation": raw_depth}]}
+                metadata = await client.station_by_id("BSS003FVEA")
+                self.assertEqual(metadata.name, row["libelle_pe"])
+                self.assertEqual(metadata.commune_insee, "37018")
+                self.assertEqual(metadata.investigation_depth_m, expected)

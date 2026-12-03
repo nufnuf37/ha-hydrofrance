@@ -50,3 +50,18 @@ class ObservationDateSensor(StationEntity, SensorEntity):
     def native_value(self):
         observation = self.coordinator.data.observation if self.coordinator.data else None
         return observation.measured_at if observation else None
+
+
+    @property
+    def extra_state_attributes(self):
+        metadata = self.coordinator.station_metadata
+        if metadata is None:
+            return None
+        attributes = {
+            "station_name": metadata.name,
+            "station_commune": metadata.commune or None,
+            "station_commune_insee": metadata.commune_insee,
+            "aquifer_codes": list(metadata.aquifer_codes) or None,
+            "investigation_depth_m": metadata.investigation_depth_m,
+        }
+        return {key: value for key, value in attributes.items() if value is not None}

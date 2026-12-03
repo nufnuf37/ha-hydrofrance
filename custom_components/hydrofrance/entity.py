@@ -1,4 +1,6 @@
 """Shared station device identity."""
+from urllib.parse import urlencode
+
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -20,3 +22,6 @@ class StationEntity(CoordinatorEntity[PiezometryCoordinator]):
             model="Piezometric station",
             entry_type=DeviceEntryType.SERVICE,
         )
+        if metadata := coordinator.station_metadata:
+            query = urlencode({"Code": metadata.code_bss})
+            self._attr_device_info["configuration_url"] = f"https://ades.eaufrance.fr/Fiche/PtEau?{query}"

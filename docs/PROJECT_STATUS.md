@@ -15,6 +15,7 @@ Dépôt privé nufnuf37/ha-hydrofrance, domaine hydrofrance, Apache-2.0. Pas de 
 - #106 : préqualification des stations et conservation des résultats partiels. Fusion `3f458400ce6d95037940d7137c4176d8f5c5ebf3`.
 - #107 : choix explicite domicile ou coordonnées. Fusion `286425b41ba905793e2fa529aac294deb5a02a43`.
 - #108 : recherche par commune ou code postal. Fusion `f236f9eeb08719ca216cc53228b1df048dd854a6`.
+- #109 : sélection par identifiant BSS. Fusion `d096cfac178e5ecf92bbee8524c86c7dad29ea1a`.
 
 ## Validation automatisée
 PR #104 : 26 tests unittest et 5 tests HA réussis. CI de référence : HA Core 2026.10.4, Python 3.14, pytest-homeassistant-custom-component 0.13.375 ; tests Python indépendants sur 3.12. La version minimale HA supportée n'est pas définie. Les tests natifs utilisent des API simulées. Les contrôles Ruff/mypy, matrice de compatibilité et validation de distribution restent à compléter.
@@ -44,11 +45,13 @@ La PR #108 ajoute la recherche par nom/code postal (API Géo). [Scaffold](https:
 
 La PR #109 ajoute la saisie directe d’un identifiant BSS. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47086510171) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47086510385) réussis sur le code `fc394b9bbf622f94ba540077c709086a1e3382e4`. Recette DEV après redémarrage : erreurs distinctes pour le format invalide et l’identifiant absent. Une saisie de BSS001HMAP en minuscules et entourée d’espaces a proposé la station de Bourgueil à confirmer. Formulaires annulés sans création d’entrée. Le contrôle de doublon est couvert par le test automatisé. Les cinq entités existantes et les points Recorder vérifiés sont conservés.
 
+La PR #110 ajoute les métadonnées publiques de station et le lien ADES. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47089650485) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47089650604) réussis sur `aea82d8e18a028405fd0d9126e0610991b4d4da1`. Après redémarrage DEV, BSS003FVEA affiche Ballan-Miré, le nom officiel, le code INSEE 37018, quatre codes BDLISA et une profondeur d’investigation de 41 m. L’API du registre confirme le lien ADES de l’appareil. Les cinq identifiants d’entités et les trois points Recorder vérifiés pour chacun des capteurs de mesures sont conservés. Une indisponibilité du référentiel sans perte des mesures est couverte par un test simulé.
+
 ## Prochaines priorités
-1. Enrichir les métadonnées des stations à partir de champs Hub’Eau vérifiés.
+1. Ajouter des options de rafraîchissement et de fraîcheur en conservant les valeurs par défaut et les identifiants.
 2. Vérifier séparément le workflow de déploiement automatique DEV.
 3. Compléter les icônes et les diagnostics de fraîcheur et de collecte. Préserver IDs, unités et historiques.
-4. OptionsFlow, intervalle et seuil configurables, cycle de vie et isolation multi-entrées ; tests de redémarrage, panne et Recorder.
+4. Valider le cycle de vie multi-entrées et la récupération après une panne réelle, puis vérifier Recorder.
 5. Tendances 24 h/7 j/30 j, import historique opt-in via interfaces publiques HA après ADR et vérification de couverture. Pas d'IPS inventé.
 6. Stabiliser le MVP avant modules suivants : origine eau potable, qualité ARS, hydrométrie, restrictions/vigilance, pluviométrie, qualité environnementale, consommation, dashboards.
 Découpage v0.0.2 (sélection), v0.0.3 (localisation), v0.0.4 (ergonomie), v0.0.5 (options), v0.0.6 (historique/tendances), v0.1.0 (MVP) proposé et non contractuel. Aucune publication sans accord explicite.

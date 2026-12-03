@@ -89,7 +89,24 @@
         "name": "Altitude de la nappe (NGF)"
       },
       "last_observation": {
-        "name": "Dernière mesure"
+        "name": "Dernière mesure",
+        "state_attributes": {
+          "station_name": {
+            "name": "Nom officiel de la station"
+          },
+          "station_commune": {
+            "name": "Commune de la station"
+          },
+          "station_commune_insee": {
+            "name": "Code INSEE"
+          },
+          "aquifer_codes": {
+            "name": "Codes aquifères BDLISA"
+          },
+          "investigation_depth_m": {
+            "name": "Profondeur d’investigation (m)"
+          }
+        }
       }
     },
     "binary_sensor": {

@@ -89,7 +89,24 @@
         "name": "Groundwater elevation (NGF)"
       },
       "last_observation": {
-        "name": "Last observation"
+        "name": "Last observation",
+        "state_attributes": {
+          "station_name": {
+            "name": "Official station name"
+          },
+          "station_commune": {
+            "name": "Station town"
+          },
+          "station_commune_insee": {
+            "name": "INSEE code"
+          },
+          "aquifer_codes": {
+            "name": "BDLISA aquifer codes"
+          },
+          "investigation_depth_m": {
+            "name": "Investigation depth (m)"
+          }
+        }
       }
     },
     "binary_sensor": {
