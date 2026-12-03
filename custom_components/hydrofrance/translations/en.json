@@ -14,7 +14,7 @@
         "title": "Choose a groundwater station",
         "description": "Select a station. Proximity does not establish a connection to your aquifer or drinking water supply.",
         "data": {
-          "bss_id": "Station (BSS · distance · aquifers)"
+          "bss_id": "Station (town · distance · BSS · measurement age · aquifers)"
         }
       }
     },
@@ -23,7 +23,8 @@
       "no_stations": "No stations found within this radius.",
       "invalid_station": "Invalid station.",
       "no_measurements": "No usable measurements for this station.",
-      "stale_station": "Latest measurement is not recent (48 h maximum). Choose another station."
+      "stale_station": "Latest measurement is not recent (48 h maximum). Choose another station.",
+      "no_recent_stations": "No recent measurements found among up to 24 checked stations. Increase the radius or retry later."
     },
     "abort": {
       "already_configured": "This station is already configured."

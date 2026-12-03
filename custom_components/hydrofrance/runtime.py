@@ -30,10 +30,12 @@ def create_client(hass: HomeAssistant) -> PiezometryClient:
 class Runtime:
     polling: SharedPolling
     entries: set[str] = field(default_factory=set)
+    station_codes: dict[str, str] = field(default_factory=dict)
 
 
 async def _release(hass: HomeAssistant, entry: ConfigEntry, runtime: Runtime) -> None:
     runtime.entries.discard(entry.entry_id)
+    runtime.station_codes.pop(entry.data["bss_id"], None)
     if not runtime.entries and hass.data.get(DOMAIN) is runtime:
         hass.data.pop(DOMAIN)
         await runtime.polling.close()
@@ -42,9 +44,17 @@ async def _release(hass: HomeAssistant, entry: ConfigEntry, runtime: Runtime) ->
 async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime = hass.data.get(DOMAIN)
     if runtime is None:
-        runtime = Runtime(SharedPolling(create_client(hass).latest))
+        client = create_client(hass)
+        codes: dict[str, str] = {}
+
+        async def fetch(station: str):
+            return await client.latest(station, codes.get(station))
+
+        runtime = Runtime(SharedPolling(fetch), station_codes=codes)
         hass.data[DOMAIN] = runtime
     runtime.entries.add(entry.entry_id)
+    if code_bss := entry.data.get("code_bss"):
+        runtime.station_codes[entry.data["bss_id"]] = code_bss
     coordinator = PiezometryCoordinator(hass, entry, runtime.polling)
     entry.runtime_data = coordinator
     try:
