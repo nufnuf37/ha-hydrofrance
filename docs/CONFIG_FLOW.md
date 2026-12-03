@@ -1,6 +1,10 @@
 # Parcours de configuration
 Statut : spécification UX ; implémentation #23 #24 #36 #44 #51. [Documentation développeur HA](https://developers.home-assistant.io/docs/config_entries_config_flow_handler/).
 
+## Piézométrie — choix du point de recherche
+
+Le formulaire propose le domicile configuré dans Home Assistant et la saisie manuelle de coordonnées. Confirmer le rayon lance la découverte Hub’Eau. La recherche n’enregistre pas les coordonnées dans l’entrée. Le choix du piézomètre reste explicite. La recherche par commune ou code postal fait l’objet d’un chantier séparé.
+
 ## Parcours initial
 1. Ajouter HydroFrance dans Paramètres > Appareils et services. Choisir langue via HA, pas un réglage spécifique.
 2. Choisir domicile HA, coordonnées personnalisées ou commune (si les modules sélectionnés le permettent). Nom du lieu facultatif. Informer des services externes recevant les coordonnées. Valider latitude [-90,90], longitude [-180,180], commune et couverture.

@@ -34,7 +34,12 @@ async def test_config_flow(hass):
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
-        assert result["type"] == FlowResultType.FORM
+        assert result["type"] == FlowResultType.MENU
+        assert result["menu_options"] == ["home", "coordinates"]
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "next_step_id": "coordinates",
+        })
+        assert result["step_id"] == "coordinates"
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {
             "latitude": 47.394, "longitude": 0.684, "radius_km": 20,
         })
@@ -85,9 +90,13 @@ async def test_no_recent_stations(hass):
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "next_step_id": "coordinates",
+        })
+        assert result["step_id"] == "coordinates"
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
             "latitude": 47.394, "longitude": 0.684, "radius_km": 20,
         })
-        assert result["step_id"] == "user"
+        assert result["step_id"] == "coordinates"
         assert result["errors"]["base"] == "no_recent_stations"
 
 
@@ -104,6 +113,10 @@ async def test_partial_discovery_keeps_confirmed_station(hass, error):
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "next_step_id": "coordinates",
+        })
+        assert result["step_id"] == "coordinates"
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {
             "latitude": 47.394, "longitude": 0.684, "radius_km": 20,
         })
@@ -131,8 +144,35 @@ async def test_discovery_deadline_covers_station_lookup(hass):
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "next_step_id": "coordinates",
+        })
+        assert result["step_id"] == "coordinates"
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
             "latitude": 47.394, "longitude": 0.684, "radius_km": 20,
         })
-        assert result["step_id"] == "user"
+        assert result["step_id"] == "coordinates"
         assert result["errors"]["base"] == "cannot_connect"
         client.latest.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_home_location_waits_for_confirmation(hass):
+    hass.config.latitude = 47.394
+    hass.config.longitude = 0.684
+    client = AsyncMock()
+    client.discover.return_value = []
+    with patch("custom_components.hydrofrance.config_flow.create_client", return_value=client):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "next_step_id": "home",
+        })
+        assert result["step_id"] == "home"
+        assert {field.schema for field in result["data_schema"].schema} == {"radius_km"}
+        client.discover.assert_not_awaited()
+
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"radius_km": 35})
+        assert result["step_id"] == "home"
+        assert result["errors"]["base"] == "no_stations"
+        client.discover.assert_awaited_once_with(47.394, 0.684, 35)

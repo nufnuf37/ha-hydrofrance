@@ -12,7 +12,7 @@ Dépôt privé nufnuf37/ha-hydrofrance, domaine hydrofrance, Apache-2.0. Pas de 
 - #102 : collecte mutualisée, cache et gestion de Retry-After.
 - #103 : CI native HA et sandbox Docker.
 - #104 : ConfigFlow, coordinator, cycle de vie, capteurs, diagnostics, FR/EN.
-- Dernière fusion fonctionnelle connue : ef532d5274d004986ebb192d20c62d0ad577366c.
+- #106 : préqualification des stations et conservation des résultats partiels. Fusion `3f458400ce6d95037940d7137c4176d8f5c5ebf3`.
 
 ## Validation automatisée
 PR #104 : 26 tests unittest et 5 tests HA réussis. CI de référence : HA Core 2026.10.4, Python 3.14, pytest-homeassistant-custom-component 0.13.375 ; tests Python indépendants sur 3.12. La version minimale HA supportée n'est pas définie. Les tests natifs utilisent des API simulées. Les contrôles Ruff/mypy, matrice de compatibilité et validation de distribution restent à compléter.
@@ -33,12 +33,12 @@ Une liste de 16 stations a d'abord entraîné de nombreux échecs de configurati
 - communes_udi : timeout 25 s ; resultats_dis non qualifié. Les autres sources et licences restent à qualifier selon docs/API_CONTRACTS.md.
 - Aucun historique importé, aucune carte personnalisée, aucun calcul IPS validé.
 
-## Travail en cours
+## Dernier jalon
 PR #106 https://github.com/nufnuf37/ha-hydrofrance/pull/106, dev/station-discovery-fix. Préqualification des mesures avant choix, limite 24 candidats et budget 90 s, commune/âge, fallback code_bss si réponse vide, diagnostics sans coordonnées, conservation des candidats validés sur timeout. La revue a étendu le budget de 90 s à la découverte initiale et borné la durée de vie des alias BSS à celle des entrées chargées. Des tests HA simulés couvrent le délai de découverte et la conservation des résultats partiels sur timeout ou HTTP 429. CI et recette DEV réussies sur le code indiqué ci-dessus. Le déploiement DEV a été effectué via SSH avec une sauvegarde de l'intégration. Le runner était actif, mais le workflow HA DEV sandbox était absent de main et de la branche de la PR lors de la vérification.
 
 ## Prochaines priorités
-1. Finaliser #106 après la CI de la mise à jour documentaire. Vérifier séparément le workflow de déploiement automatique DEV.
-2. ConfigFlow : choix domicile HA, commune/code postal (API Géo), GPS, identifiant BSS direct ; confirmation et distinction des sources géographiques. Recherche assistée et liste de stations récentes, sans remplacement automatique.
+1. ConfigFlow #23 : choix explicite domicile Home Assistant ou coordonnées personnalisées, avec confirmation avant requête Hub’Eau. Vérifier le parcours sur DEV.
+2. Ajouter la recherche par commune/code postal (API Géo) et la saisie d’un identifiant BSS direct. Vérifier séparément le workflow de déploiement automatique DEV.
 3. Métadonnées vérifiées (commune, nom officiel, aquifères, profondeur du forage, repère, lien officiel), icônes et diagnostics de fraîcheur/collecte. Préserver IDs, unités et historiques.
 4. OptionsFlow, intervalle et seuil configurables, cycle de vie et isolation multi-entrées ; tests de redémarrage, panne et Recorder.
 5. Tendances 24 h/7 j/30 j, import historique opt-in via interfaces publiques HA après ADR et vérification de couverture. Pas d'IPS inventé.

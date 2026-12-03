@@ -27,17 +27,30 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._labels: dict[str, str] = {}
 
     async def async_step_user(self, user_input=None):
+        return self.async_show_menu(step_id="user", menu_options=["home", "coordinates"])
+
+    async def async_step_home(self, user_input=None):
+        return await self._async_step_location("home", user_input)
+
+    async def async_step_coordinates(self, user_input=None):
+        return await self._async_step_location("coordinates", user_input)
+
+    async def _async_step_location(self, step_id, user_input):
         errors = {}
+        home = step_id == "home"
         if user_input is not None:
             self._stations.clear()
             self._labels.clear()
             try:
                 async with asyncio.timeout(DISCOVERY_TIMEOUT):
                     client = create_client(self.hass)
-                    stations = await client.discover(
-                        user_input[CONF_LATITUDE], user_input[CONF_LONGITUDE],
-                        user_input["radius_km"],
-                    )
+                    if home:
+                        latitude = self.hass.config.latitude
+                        longitude = self.hass.config.longitude
+                    else:
+                        latitude = user_input[CONF_LATITUDE]
+                        longitude = user_input[CONF_LONGITUDE]
+                    stations = await client.discover(latitude, longitude, user_input["radius_km"])
                     # Recent reference dates help prioritize, but cannot prove telemetry.
                     ranked = sorted(stations, key=lambda s: s.last_reference_date or "", reverse=True)
                     failed = False
@@ -87,12 +100,17 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     "no_stations" if not stations else "no_recent_stations"
                 )
         values = user_input or {}
-        schema = vol.Schema({
-            vol.Required(CONF_LATITUDE, default=values.get(CONF_LATITUDE, self.hass.config.latitude)): vol.All(vol.Coerce(float), vol.Range(min=-89, max=89)),
-            vol.Required(CONF_LONGITUDE, default=values.get(CONF_LONGITUDE, self.hass.config.longitude)): vol.All(vol.Coerce(float), vol.Range(min=-180, max=180)),
-            vol.Required("radius_km", default=values.get("radius_km", 20)): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
-        })
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+        fields = {}
+        if not home:
+            fields.update({
+                vol.Required(CONF_LATITUDE): vol.All(vol.Coerce(float), vol.Range(min=-89, max=89)),
+                vol.Required(CONF_LONGITUDE): vol.All(vol.Coerce(float), vol.Range(min=-180, max=180)),
+            })
+        fields[vol.Required("radius_km", default=values.get("radius_km", 20))] = (
+            vol.All(vol.Coerce(int), vol.Range(min=1, max=100))
+        )
+        schema = self.add_suggested_values_to_schema(vol.Schema(fields), values)
+        return self.async_show_form(step_id=step_id, data_schema=schema, errors=errors)
 
     async def async_step_station(self, user_input=None):
         errors = {}
