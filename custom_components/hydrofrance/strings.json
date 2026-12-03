@@ -3,6 +3,20 @@
     "step": {
       "user": {
         "title": "Location",
+        "menu_options": {
+          "home": "Use the Home Assistant home location",
+          "coordinates": "Enter coordinates"
+        }
+      },
+      "home": {
+        "title": "Search around home",
+        "description": "Continuing uses the Home Assistant home coordinates to query Hub’Eau. HydroFrance does not store them.",
+        "data": {
+          "radius_km": "Search radius (km)"
+        }
+      },
+      "coordinates": {
+        "title": "Custom coordinates",
         "description": "Coordinates are sent to Hub’Eau to discover monitoring stations. They are not stored in this configuration.",
         "data": {
           "latitude": "Latitude",

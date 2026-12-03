@@ -3,6 +3,20 @@
     "step": {
       "user": {
         "title": "Localisation",
+        "menu_options": {
+          "home": "Utiliser le domicile Home Assistant",
+          "coordinates": "Saisir des coordonnées"
+        }
+      },
+      "home": {
+        "title": "Rechercher autour du domicile",
+        "description": "En continuant, Home Assistant utilise les coordonnées de son domicile pour interroger Hub’Eau. HydroFrance ne les conserve pas.",
+        "data": {
+          "radius_km": "Rayon de recherche (km)"
+        }
+      },
+      "coordinates": {
+        "title": "Coordonnées personnalisées",
         "description": "Les coordonnées sont envoyées à Hub’Eau pour rechercher les piézomètres. Elles ne sont pas conservées dans cette configuration.",
         "data": {
           "latitude": "Latitude",
