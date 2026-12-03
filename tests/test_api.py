@@ -137,3 +137,10 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         http.get.return_value = {"data": [], "next": "ignored"}
         with self.assertRaises(ApiResponseError):
             await PiezometryClient(http).discover(47.394, 0.684, max_pages=1)
+
+    async def test_historical_code_fallback(self):
+        http = AsyncMock()
+        http.get.side_effect = [{"data": []}, {"data": [observation()]}]
+        result = await PiezometryClient(http).latest("BSS001FHPZ", "04578X0102/FAEP")
+        self.assertEqual(result.depth_m, 60.595)
+        self.assertEqual(http.get.await_args_list[1].args[1]["code_bss"], "04578X0102/FAEP")
