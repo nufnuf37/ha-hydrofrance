@@ -80,6 +80,21 @@
       "already_configured": "This station is already configured."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Groundwater station settings",
+        "data": {
+          "scan_interval_minutes": "Collection interval (min)",
+          "stale_hours": "Freshness threshold (h)"
+        },
+        "data_description": {
+          "scan_interval_minutes": "From 60 to 1,440 minutes. Hub’Eau may require a longer wait.",
+          "stale_hours": "From 6 to 168 hours after the measurement time."
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "groundwater_depth": {

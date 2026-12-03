@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from datetime import timedelta
 import logging
 
@@ -11,6 +12,12 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .api.http import ApiError
 from .api.piezometry import PiezometryClient, StationReference
+from .const import (
+    CONF_SCAN_INTERVAL_MINUTES,
+    CONF_STALE_HOURS,
+    DEFAULT_GROUNDWATER_STALE_HOURS,
+    DEFAULT_SCAN_INTERVAL_MINUTES,
+)
 from .polling import PollResult, SharedPolling
 
 _LOGGER = logging.getLogger(__name__)
@@ -30,6 +37,13 @@ class PiezometryCoordinator(DataUpdateCoordinator[PollResult]):
         self.aquifer_codes = tuple(entry.data.get("aquifer_codes", []))
         self.polling = polling
         self.station_metadata: StationReference | None = None
+        self.apply_options(entry.options)
+
+    def apply_options(self, options: Mapping[str, int]) -> None:
+        self.polling_interval = options.get(CONF_SCAN_INTERVAL_MINUTES, DEFAULT_SCAN_INTERVAL_MINUTES) * 60
+        self.freshness_limit = timedelta(
+            hours=options.get(CONF_STALE_HOURS, DEFAULT_GROUNDWATER_STALE_HOURS)
+        )
 
     async def async_load_station_metadata(self, client: PiezometryClient) -> None:
         """Load optional reference data once, independently of measurement health."""
@@ -40,7 +54,7 @@ class PiezometryCoordinator(DataUpdateCoordinator[PollResult]):
             _LOGGER.debug("Station reference metadata is temporarily unavailable")
 
     async def _async_update_data(self) -> PollResult:
-        result = await self.polling.get(self.station)
+        result = await self.polling.get(self.station, interval=self.polling_interval)
         if result.status not in ("ok", "empty"):
             raise UpdateFailed("Groundwater data source temporarily unavailable")
         return result

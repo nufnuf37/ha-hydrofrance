@@ -1,7 +1,7 @@
 """Native HA configuration and setup/unload tests with mocked upstream."""
 import asyncio
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -14,6 +14,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.hydrofrance.api.geo import CommuneCentre
 from custom_components.hydrofrance.api.http import ApiUnavailable, RateLimited
 from custom_components.hydrofrance.api.piezometry import Station, StationReference
+from custom_components.hydrofrance.const import CONF_SCAN_INTERVAL_MINUTES, CONF_STALE_HOURS
 from custom_components.hydrofrance.models import GroundwaterObservation
 
 DOMAIN = "hydrofrance"
@@ -318,3 +319,49 @@ async def test_direct_bss_rejects_bad_input_and_unknown_station(hass):
         assert result["errors"] == {"base": "bss_not_found"}
         client.latest.assert_not_awaited()
         hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+@pytest.mark.asyncio
+async def test_station_options_apply_without_reload_or_refetch(hass):
+    client = AsyncMock()
+    now = datetime.now(timezone.utc)
+    client.latest.return_value = replace(observation(), measured_at=now - timedelta(hours=12))
+    client.station_by_id.return_value = None
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=STATION.bss_id, data={
+        "bss_id": STATION.bss_id, "code_bss": STATION.code_bss,
+    })
+    entry.add_to_hass(hass)
+    with patch("custom_components.hydrofrance.runtime.create_client", return_value=client):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        coordinator = entry.runtime_data
+        registry = er.async_get(hass)
+        depth = registry.async_get_entity_id("sensor", DOMAIN, f"{STATION.bss_id}_groundwater_depth")
+        stale = registry.async_get_entity_id("binary_sensor", DOMAIN, f"{STATION.bss_id}_stale_data")
+        assert coordinator.polling_interval == 180 * 60
+        assert hass.states.get(depth).state == "12.5"
+        assert hass.states.get(stale).state == "off"
+
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        assert result["step_id"] == "init"
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {
+            CONF_SCAN_INTERVAL_MINUTES: 60, CONF_STALE_HOURS: 6,
+        })
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        assert entry.runtime_data is coordinator
+        assert coordinator.polling_interval == 60 * 60
+        assert hass.states.get(depth).state == "unavailable"
+        assert hass.states.get(stale).state == "on"
+        assert client.latest.await_count == 1
+
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        await hass.config_entries.options.async_configure(result["flow_id"], {
+            CONF_SCAN_INTERVAL_MINUTES: 180, CONF_STALE_HOURS: 48,
+        })
+        await hass.async_block_till_done()
+        assert not entry.options
+        assert coordinator.polling_interval == 180 * 60
+        assert hass.states.get(depth).state == "12.5"
+        assert hass.states.get(stale).state == "off"
+        assert await hass.config_entries.async_unload(entry.entry_id)

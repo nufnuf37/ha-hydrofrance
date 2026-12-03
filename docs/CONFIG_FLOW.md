@@ -32,6 +32,8 @@ Le mode identifiant accepte les identifiants nationaux de forme `BSS001HMAP`. Il
 Les limites fournisseur priment ; afficher intervalle effectif si adaptation. Fraîcheur par module/grandeur ; pas de seuil 48 h imposé aux analyses sanitaires.
 
 ## OptionsFlow / reconfiguration
+
+Dans les options de chaque piézomètre, choisir un intervalle de collecte de 60 à 1 440 minutes et un seuil de fraîcheur de 6 à 168 heures. Les défauts restent 180 minutes et 48 heures. Le seuil s’applique immédiatement aux capteurs. La collecte tient compte du nouvel intervalle lors de la prochaine vérification, toutes les cinq minutes, ainsi que des délais de reprise imposés par Hub’Eau. Le changement d’options ne recharge pas l’entrée. La validation initiale d’une nouvelle station garde son seuil de 48 heures.
 Ajouter ou retirer modules et stations, modifier fréquences, seuils, paramètres d'analyse et entités locales. Changer les coordonnées déclenche une nouvelle découverte uniquement après confirmation ; ne pas remplacer silencieusement les séries existantes. Renommer conserve les IDs. Retirer un module arrête les tâches ; pas de purge silencieuse d'historique. Réauthentification distincte pour source météo avec clé si applicable.
 ## Erreurs et traductions
 Clés FR/EN pour invalid_coordinates, unsupported_area, cannot_connect, rate_limited, no_candidates, stale_candidates, invalid_station, multiple_udi, duplicate_entry, invalid_entity, invalid_auth. Ne pas afficher données personnelles ni corps d'erreur fournisseur. Un module indisponible ne bloque pas la configuration des autres si choix explicite possible.

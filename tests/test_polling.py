@@ -106,3 +106,25 @@ class PollingTests(unittest.IsolatedAsyncioTestCase):
             await consumer
         with self.assertRaises(RuntimeError):
             await self.polling.get("a")
+
+
+    async def test_option_uses_station_specific_cadences_and_recalculates_cache(self):
+        await self.polling.get("a", interval=60)
+        await self.polling.get("b", interval=180)
+        self.now = 90
+        await self.polling.get("a", interval=120)
+        await self.polling.get("b", interval=180)
+        self.assertEqual(self.fetch.await_count, 2)
+        await self.polling.get("a", interval=60)
+        self.assertEqual(self.fetch.await_count, 3)
+        self.now = 180
+        await self.polling.get("b", interval=180)
+        self.assertEqual([call.args[0] for call in self.fetch.await_args_list], ["a", "b", "a", "b"])
+
+    async def test_option_change_keeps_provider_retry_after(self):
+        self.fetch.side_effect = RateLimited(120)
+        await self.polling.get("a", interval=180)
+        self.now = 60
+        self.assertEqual((await self.polling.get("a", interval=30)).retry_in, 60)
+        self.assertEqual((await self.polling.get("b", interval=30)).retry_in, 60)
+        self.assertEqual(self.fetch.await_count, 1)

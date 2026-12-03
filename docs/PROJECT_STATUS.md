@@ -16,6 +16,7 @@ Dépôt privé nufnuf37/ha-hydrofrance, domaine hydrofrance, Apache-2.0. Pas de 
 - #107 : choix explicite domicile ou coordonnées. Fusion `286425b41ba905793e2fa529aac294deb5a02a43`.
 - #108 : recherche par commune ou code postal. Fusion `f236f9eeb08719ca216cc53228b1df048dd854a6`.
 - #109 : sélection par identifiant BSS. Fusion `d096cfac178e5ecf92bbee8524c86c7dad29ea1a`.
+- #110 : métadonnées publiques et lien ADES. Fusion `313c58fcea62d3b275af0f124e9593bfd26802b4`.
 
 ## Validation automatisée
 PR #104 : 26 tests unittest et 5 tests HA réussis. CI de référence : HA Core 2026.10.4, Python 3.14, pytest-homeassistant-custom-component 0.13.375 ; tests Python indépendants sur 3.12. La version minimale HA supportée n'est pas définie. Les tests natifs utilisent des API simulées. Les contrôles Ruff/mypy, matrice de compatibilité et validation de distribution restent à compléter.
@@ -48,7 +49,7 @@ La PR #109 ajoute la saisie directe d’un identifiant BSS. [Scaffold](https://g
 La PR #110 ajoute les métadonnées publiques de station et le lien ADES. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47089650485) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47089650604) réussis sur `aea82d8e18a028405fd0d9126e0610991b4d4da1`. Après redémarrage DEV, BSS003FVEA affiche Ballan-Miré, le nom officiel, le code INSEE 37018, quatre codes BDLISA et une profondeur d’investigation de 41 m. L’API du registre confirme le lien ADES de l’appareil. Les cinq identifiants d’entités et les trois points Recorder vérifiés pour chacun des capteurs de mesures sont conservés. Une indisponibilité du référentiel sans perte des mesures est couverte par un test simulé.
 
 ## Prochaines priorités
-1. Ajouter des options de rafraîchissement et de fraîcheur en conservant les valeurs par défaut et les identifiants.
+1. Valider les options de collecte et de fraîcheur par station, puis compléter la recette multi-entrées et panne/rétablissement.
 2. Vérifier séparément le workflow de déploiement automatique DEV.
 3. Compléter les icônes et les diagnostics de fraîcheur et de collecte. Préserver IDs, unités et historiques.
 4. Valider le cycle de vie multi-entrées et la récupération après une panne réelle, puis vérifier Recorder.

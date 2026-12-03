@@ -80,6 +80,21 @@
       "already_configured": "Cette station est déjà configurée."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Réglages du piézomètre",
+        "data": {
+          "scan_interval_minutes": "Intervalle de collecte (min)",
+          "stale_hours": "Seuil de fraîcheur (h)"
+        },
+        "data_description": {
+          "scan_interval_minutes": "De 60 à 1 440 minutes. Hub’Eau peut imposer un délai plus long.",
+          "stale_hours": "De 6 à 168 heures à compter de la date de mesure."
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "groundwater_depth": {

@@ -9,11 +9,22 @@ from datetime import datetime, timedelta, timezone
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
+from homeassistant.core import callback
 
 from .api.geo import CommuneCentre, search_communes
 from .api.http import ApiError, RateLimited
 from .api.piezometry import Station, StationReference
-from .const import DOMAIN
+from .const import (
+    CONF_SCAN_INTERVAL_MINUTES,
+    CONF_STALE_HOURS,
+    DEFAULT_GROUNDWATER_STALE_HOURS,
+    DEFAULT_SCAN_INTERVAL_MINUTES,
+    DOMAIN,
+    MAX_SCAN_INTERVAL_MINUTES,
+    MAX_STALE_HOURS,
+    MIN_SCAN_INTERVAL_MINUTES,
+    MIN_STALE_HOURS,
+)
 from .runtime import create_client, create_geo_client
 
 MAX_PROBES = 24
@@ -23,6 +34,11 @@ _LOGGER = logging.getLogger(__name__)
 
 class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return HydroFranceOptionsFlow()
 
     def __init__(self):
         self._stations: dict[str, Station | StationReference] = {}
@@ -133,7 +149,7 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         ):
                             empty += 1
                             continue
-                        if observation.freshness(datetime.now(timezone.utc), timedelta(hours=48)) != "fresh":
+                        if observation.freshness(datetime.now(timezone.utc), timedelta(hours=DEFAULT_GROUNDWATER_STALE_HOURS)) != "fresh":
                             stale += 1
                             continue
                         self._stations[station.bss_id] = station
@@ -198,7 +214,7 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         observation.depth_m is None and observation.elevation_ngf_m is None
                     ):
                         errors["base"] = "no_measurements"
-                    elif observation.freshness(datetime.now(timezone.utc), timedelta(hours=48)) != "fresh":
+                    elif observation.freshness(datetime.now(timezone.utc), timedelta(hours=DEFAULT_GROUNDWATER_STALE_HOURS)) != "fresh":
                         errors["base"] = "stale_station"
                     else:
                         await self.async_set_unique_id(station.bss_id)
@@ -222,3 +238,29 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id=step_id, data_schema=vol.Schema({vol.Required("bss_id"): vol.In(choices)}),
             errors=errors,
         )
+
+
+class HydroFranceOptionsFlow(config_entries.OptionsFlow):
+    async def async_step_init(self, user_input=None):
+        defaults = {
+            CONF_SCAN_INTERVAL_MINUTES: DEFAULT_SCAN_INTERVAL_MINUTES,
+            CONF_STALE_HOURS: DEFAULT_GROUNDWATER_STALE_HOURS,
+        }
+        options = dict(self.config_entry.options)
+        if user_input is not None:
+            for key, default in defaults.items():
+                if user_input[key] == default:
+                    options.pop(key, None)
+                else:
+                    options[key] = user_input[key]
+            return self.async_create_entry(data=options)
+
+        schema = self.add_suggested_values_to_schema(vol.Schema({
+            vol.Required(CONF_SCAN_INTERVAL_MINUTES, default=DEFAULT_SCAN_INTERVAL_MINUTES): vol.All(
+                int, vol.Range(min=MIN_SCAN_INTERVAL_MINUTES, max=MAX_SCAN_INTERVAL_MINUTES)
+            ),
+            vol.Required(CONF_STALE_HOURS, default=DEFAULT_GROUNDWATER_STALE_HOURS): vol.All(
+                int, vol.Range(min=MIN_STALE_HOURS, max=MAX_STALE_HOURS)
+            ),
+        }), options)
+        return self.async_show_form(step_id="init", data_schema=schema)

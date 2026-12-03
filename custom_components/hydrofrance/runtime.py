@@ -52,6 +52,12 @@ async def _release(hass: HomeAssistant, entry: ConfigEntry, runtime: Runtime) ->
         await runtime.polling.close()
 
 
+async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    coordinator = entry.runtime_data
+    coordinator.apply_options(entry.options)
+    coordinator.async_update_listeners()
+
+
 async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime = hass.data.get(DOMAIN)
     if runtime is None:
@@ -72,6 +78,7 @@ async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await coordinator.async_config_entry_first_refresh()
         await coordinator.async_load_station_metadata(runtime.client)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     except BaseException:
         await coordinator.async_shutdown()
         await _release(hass, entry, runtime)
