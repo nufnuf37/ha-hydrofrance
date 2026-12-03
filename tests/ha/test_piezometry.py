@@ -1,4 +1,6 @@
 """Native HA configuration and setup/unload tests with mocked upstream."""
+import asyncio
+from dataclasses import replace
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, patch
 
@@ -8,6 +10,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.hydrofrance.api.http import RateLimited
 from custom_components.hydrofrance.api.piezometry import Station
 from custom_components.hydrofrance.models import GroundwaterObservation
 
@@ -71,6 +74,7 @@ async def test_setup_entities_and_unload(hass):
         await hass.async_block_till_done()
         assert DOMAIN not in hass.data
 
+
 @pytest.mark.asyncio
 async def test_no_recent_stations(hass):
     client = AsyncMock()
@@ -85,3 +89,50 @@ async def test_no_recent_stations(hass):
         })
         assert result["step_id"] == "user"
         assert result["errors"]["base"] == "no_recent_stations"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [TimeoutError(), RateLimited(60)])
+async def test_partial_discovery_keeps_confirmed_station(hass, error):
+    other = replace(STATION, bss_id="BSS001FJZJ")
+    client = AsyncMock()
+    client.discover.return_value = [STATION, other]
+    client.latest.side_effect = [observation(), error, observation()]
+    with patch("custom_components.hydrofrance.config_flow.create_client", return_value=client), patch(
+        "custom_components.hydrofrance.async_setup_entry", new=AsyncMock(return_value=True)
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "latitude": 47.394, "longitude": 0.684, "radius_km": 20,
+        })
+        assert result["step_id"] == "station"
+        assert client.latest.await_count == 2
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "bss_id": STATION.bss_id,
+        })
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+
+
+@pytest.mark.asyncio
+async def test_discovery_deadline_covers_station_lookup(hass):
+    client = AsyncMock()
+
+    async def delayed_discovery(*args):
+        await asyncio.sleep(10)
+
+    client.discover.side_effect = delayed_discovery
+    with patch("custom_components.hydrofrance.config_flow.create_client", return_value=client), patch(
+        "custom_components.hydrofrance.config_flow.DISCOVERY_TIMEOUT", 0
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "latitude": 47.394, "longitude": 0.684, "radius_km": 20,
+        })
+        assert result["step_id"] == "user"
+        assert result["errors"]["base"] == "cannot_connect"
+        client.latest.assert_not_awaited()

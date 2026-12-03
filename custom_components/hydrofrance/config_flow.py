@@ -15,6 +15,7 @@ from .const import DOMAIN
 from .runtime import create_client
 
 MAX_PROBES = 24
+DISCOVERY_TIMEOUT = 90
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -28,21 +29,21 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         errors = {}
         if user_input is not None:
+            self._stations.clear()
+            self._labels.clear()
             try:
-                client = create_client(self.hass)
-                stations = await client.discover(
-                    user_input[CONF_LATITUDE], user_input[CONF_LONGITUDE],
-                    user_input["radius_km"],
-                )
-                self._stations.clear()
-                self._labels.clear()
-                # Recent reference dates help prioritize, but cannot prove telemetry.
-                ranked = sorted(stations, key=lambda s: s.last_reference_date or "", reverse=True)
-                failed = False
-                checked = 0
-                empty = 0
-                stale = 0
-                async with asyncio.timeout(90):
+                async with asyncio.timeout(DISCOVERY_TIMEOUT):
+                    client = create_client(self.hass)
+                    stations = await client.discover(
+                        user_input[CONF_LATITUDE], user_input[CONF_LONGITUDE],
+                        user_input["radius_km"],
+                    )
+                    # Recent reference dates help prioritize, but cannot prove telemetry.
+                    ranked = sorted(stations, key=lambda s: s.last_reference_date or "", reverse=True)
+                    failed = False
+                    checked = 0
+                    empty = 0
+                    stale = 0
                     for station in ranked[:MAX_PROBES]:
                         try:
                             checked += 1
@@ -66,7 +67,7 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         self._stations[station.bss_id] = station
                         hours = (datetime.now(timezone.utc)-observation.measured_at).total_seconds()/3600
                         self._labels[station.bss_id] = (
-                            f"{station.commune or station.bss_id} · {station.distance_km:.1f} km · "
+                            f"{station.commune or '—'} · {station.distance_km:.1f} km · "
                             f"{station.bss_id} · {hours:.0f} h · "
                             f"{', '.join(station.aquifer_codes) or '—'}"
                         )
@@ -117,7 +118,7 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         await self.async_set_unique_id(station.bss_id)
                         self._abort_if_unique_id_configured()
                         return self.async_create_entry(
-                            title=f"Piézomètre {station.commune or station.bss_id} ({station.bss_id})",
+                            title=f"Piézomètre {station.bss_id}",
                             data={
                                 "bss_id": station.bss_id,
                                 "code_bss": station.code_bss,

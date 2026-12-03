@@ -35,6 +35,7 @@ class Runtime:
 
 async def _release(hass: HomeAssistant, entry: ConfigEntry, runtime: Runtime) -> None:
     runtime.entries.discard(entry.entry_id)
+    runtime.station_codes.pop(entry.data["bss_id"], None)
     if not runtime.entries and hass.data.get(DOMAIN) is runtime:
         hass.data.pop(DOMAIN)
         await runtime.polling.close()
@@ -52,7 +53,8 @@ async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         runtime = Runtime(SharedPolling(fetch), station_codes=codes)
         hass.data[DOMAIN] = runtime
     runtime.entries.add(entry.entry_id)
-    runtime.station_codes[entry.data['bss_id']] = entry.data['code_bss']
+    if code_bss := entry.data.get("code_bss"):
+        runtime.station_codes[entry.data["bss_id"]] = code_bss
     coordinator = PiezometryCoordinator(hass, entry, runtime.polling)
     entry.runtime_data = coordinator
     try:

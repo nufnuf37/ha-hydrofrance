@@ -114,8 +114,13 @@ class PiezometryClient:
                         continue
                     distance = distance_km(lat, lon, y, x)
                     if distance <= radius_km:
-                        found[bss_id] = Station(bss_id, code, x, y, tuple(codes), distance,
-                            str(row.get("nom_commune") or ""), row.get("date_fin_mesure"))
+                        commune = row.get("nom_commune")
+                        reference_date = row.get("date_fin_mesure")
+                        found[bss_id] = Station(
+                            bss_id, code, x, y, tuple(codes), distance,
+                            commune if isinstance(commune, str) else "",
+                            reference_date if isinstance(reference_date, str) else None,
+                        )
                 except (KeyError, ValueError, TypeError, IndexError):
                     continue
             if not payload.get("next"):
