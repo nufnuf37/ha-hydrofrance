@@ -20,6 +20,8 @@ class Station:
     latitude: float
     aquifer_codes: tuple[str, ...]
     distance_km: float
+    commune: str = ""
+    last_reference_date: str | None = None
 
 
 def distance_km(lat: float, lon: float, lat2: float, lon2: float) -> float:
@@ -65,12 +67,16 @@ class PiezometryClient:
     def __init__(self, http: JsonClient):
         self._http = http
 
-    async def latest(self, bss_id: str) -> GroundwaterObservation | None:
+    async def latest(self, bss_id: str, code_bss: str | None = None) -> GroundwaterObservation | None:
         if not isinstance(bss_id, str) or not bss_id.strip():
             raise ValueError("Station identifier required")
         payload = await self._http.get(BASE + "/chroniques_tr", {
             "bss_id": bss_id, "size": 3, "sort": "desc", "format": "json",
         })
+        if not rows(payload) and code_bss:
+            payload = await self._http.get(BASE + "/chroniques_tr", {
+                "code_bss": code_bss, "size": 3, "sort": "desc", "format": "json",
+            })
         retrieved_at = datetime.now(timezone.utc)
         observations = [parse_observation(row, retrieved_at) for row in rows(payload)]
         if any(obs.bss_id != bss_id for obs in observations):
@@ -108,7 +114,8 @@ class PiezometryClient:
                         continue
                     distance = distance_km(lat, lon, y, x)
                     if distance <= radius_km:
-                        found[bss_id] = Station(bss_id, code, x, y, tuple(codes), distance)
+                        found[bss_id] = Station(bss_id, code, x, y, tuple(codes), distance,
+                            str(row.get("nom_commune") or ""), row.get("date_fin_mesure"))
                 except (KeyError, ValueError, TypeError, IndexError):
                     continue
             if not payload.get("next"):
