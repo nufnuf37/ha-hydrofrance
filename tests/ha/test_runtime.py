@@ -1,5 +1,6 @@
 """Initial tests against the actual Home Assistant runtime."""
 import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -30,9 +31,11 @@ async def test_native_coordinator(hass):
     async def update():
         return {"test": 1}
 
+    entry = MockConfigEntry(domain="hydrofrance", title="Runtime test", data={})
+    entry.add_to_hass(hass)
     coordinator = DataUpdateCoordinator(
         hass, logging.getLogger(__name__), name="hydrofrance_test",
-        update_method=update,
+        update_method=update, config_entry=entry,
     )
     await coordinator.async_refresh()
     assert coordinator.last_update_success
