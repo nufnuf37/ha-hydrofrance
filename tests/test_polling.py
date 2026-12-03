@@ -42,6 +42,11 @@ class PollingTests(unittest.IsolatedAsyncioTestCase):
         self.now = 30
         result = await self.polling.get("b")
         self.assertEqual(result.retry_in, 90)
+        self.assertIsNone(result.last_attempt_at)
+        self.assertIsNone(result.last_success_at)
+        cached = await self.polling.get("a")
+        self.assertIsNotNone(cached.last_attempt_at)
+        self.assertIsNone(cached.last_success_at)
         self.assertEqual(self.fetch.await_count, 1)
         self.now = 120
         self.fetch.side_effect = observation
@@ -66,6 +71,8 @@ class PollingTests(unittest.IsolatedAsyncioTestCase):
         result = await self.polling.get("a")
         self.assertEqual(result.status, "empty")
         self.assertIsNone(result.observation)
+        self.assertIsNotNone(result.last_attempt_at)
+        self.assertIsNotNone(result.last_success_at)
 
     async def test_bounded_cache(self):
         await self.polling.get("a")

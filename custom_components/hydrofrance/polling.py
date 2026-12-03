@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import datetime, timezone
 import time
 
 from .api.http import ApiError, ApiUnavailable, RateLimited
@@ -16,6 +17,8 @@ class PollResult:
     observation: GroundwaterObservation | None
     status: str
     retry_in: float = 0
+    last_attempt_at: datetime | None = None
+    last_success_at: datetime | None = None
 
 
 @dataclass(slots=True)
@@ -73,8 +76,8 @@ class SharedPolling:
             if now < entry.next_at:
                 return self._remaining(entry, now)
         if now < self._rate_limit_until:
-            previous = entry.result.observation if entry and entry.result else None
-            return PollResult(previous, "rate_limited", self._rate_limit_until - now)
+            previous = entry.result if entry and entry.result else PollResult(None, "empty")
+            return replace(previous, status="rate_limited", retry_in=self._rate_limit_until - now)
         if entry is None:
             if len(self._entries) >= self._max_stations:
                 # Evict only idle, expired entries; never discard an active task.
@@ -91,19 +94,22 @@ class SharedPolling:
 
     def _remaining(self, entry: _Entry, now: float) -> PollResult:
         assert entry.result is not None
-        return PollResult(
-            entry.result.observation, entry.result.status,
-            max(0.0, entry.next_at - now) if entry.result.status != "ok" else 0,
+        return replace(
+            entry.result,
+            retry_in=max(0.0, entry.next_at - now) if entry.result.status != "ok" else 0,
         )
 
     async def _refresh(self, station: str, entry: _Entry, interval: float) -> PollResult:
         previous = entry.result.observation if entry.result else None
+        last_attempt_at = datetime.now(timezone.utc)
+        last_success_at = entry.result.last_success_at if entry.result else None
         try:
             observation = await self._fetch(station)
             if observation is not None and observation.bss_id != station:
                 raise ApiError("Unexpected station identity")
             # An empty successful response is not a current observation.
             result = PollResult(observation, "ok" if observation is not None else "empty")
+            last_success_at = datetime.now(timezone.utc)
             delay = interval
         except RateLimited as exc:
             delay = max(self._error_interval, exc.retry_after or 0)
@@ -114,10 +120,12 @@ class SharedPolling:
             result = PollResult(previous, "unavailable", delay)
         finally:
             entry.task = None
-        entry.result = result
+        entry.result = replace(
+            result, last_attempt_at=last_attempt_at, last_success_at=last_success_at
+        )
         entry.completed_at = self._clock()
         entry.next_at = entry.completed_at + delay
-        return result
+        return entry.result
 
     async def close(self) -> None:
         self._closed = True

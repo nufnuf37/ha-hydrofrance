@@ -1,0 +1,29 @@
+{
+  "entity": {
+    "sensor": {
+      "groundwater_depth": {
+        "default": "mdi:arrow-collapse-down"
+      },
+      "groundwater_elevation": {
+        "default": "mdi:elevation-rise"
+      },
+      "last_observation": {
+        "default": "mdi:clock-outline"
+      }
+    },
+    "binary_sensor": {
+      "source_unavailable": {
+        "default": "mdi:cloud-check-outline",
+        "state": {
+          "on": "mdi:cloud-off-outline"
+        }
+      },
+      "stale_data": {
+        "default": "mdi:timer-check-outline",
+        "state": {
+          "on": "mdi:timer-alert-outline"
+        }
+      }
+    }
+  }
+}
