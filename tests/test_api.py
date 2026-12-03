@@ -177,3 +177,26 @@ class CommuneSearchTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             await search_communes(http, "0100")
         http.get.assert_not_awaited()
+
+
+class StationLookupTests(unittest.IsolatedAsyncioTestCase):
+    async def test_exact_lookup_without_geometry(self):
+        http = AsyncMock()
+        http.get.return_value = {"data": [{
+            "bss_id": "BSS001HMAP",
+            "code_bss": "04862X0003/FAEP",
+            "nom_commune": "Bourgueil",
+            "codes_bdlisa": ["123AE05"],
+        }]}
+        station = await PiezometryClient(http).station_by_id("BSS001HMAP")
+        self.assertEqual(station.code_bss, "04862X0003/FAEP")
+        self.assertEqual(station.aquifer_codes, ("123AE05",))
+        self.assertEqual(http.get.await_args.args[1]["bss_id"], "BSS001HMAP")
+
+    async def test_missing_and_mismatched_station(self):
+        http = AsyncMock()
+        http.get.side_effect = [{"data": []}, {"data": [{"bss_id": "BSS003FVEA"}]}]
+        client = PiezometryClient(http)
+        self.assertIsNone(await client.station_by_id("BSS001HMAP"))
+        with self.assertRaises(ApiResponseError):
+            await client.station_by_id("BSS001HMAP")

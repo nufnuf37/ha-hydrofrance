@@ -24,6 +24,25 @@ class Station:
     last_reference_date: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class StationReference:
+    bss_id: str
+    code_bss: str
+    aquifer_codes: tuple[str, ...]
+    commune: str
+
+
+def station_reference(row: dict[str, Any]) -> StationReference:
+    bss_id, code = row.get("bss_id"), row.get("code_bss")
+    if not (isinstance(bss_id, str) and bss_id and isinstance(code, str) and code):
+        raise ApiResponseError("Invalid station identity")
+    codes = row.get("codes_bdlisa") or []
+    if not isinstance(codes, list) or not all(isinstance(item, str) for item in codes):
+        raise ApiResponseError("Invalid aquifer codes")
+    commune = row.get("nom_commune")
+    return StationReference(bss_id, code, tuple(codes), commune if isinstance(commune, str) else "")
+
+
 def distance_km(lat: float, lon: float, lat2: float, lon2: float) -> float:
     a = (math.sin(math.radians(lat2 - lat) / 2) ** 2
          + math.cos(math.radians(lat)) * math.cos(math.radians(lat2))
@@ -67,6 +86,17 @@ class PiezometryClient:
     def __init__(self, http: JsonClient):
         self._http = http
 
+    async def station_by_id(self, bss_id: str) -> StationReference | None:
+        payload = await self._http.get(BASE + "/stations", {
+            "bss_id": bss_id, "size": 2, "format": "json",
+        })
+        stations = rows(payload)
+        if not stations:
+            return None
+        if len(stations) != 1 or payload.get("next") or stations[0].get("bss_id") != bss_id:
+            raise ApiResponseError("Expected one station matching the identifier")
+        return station_reference(stations[0])
+
     async def latest(self, bss_id: str, code_bss: str | None = None) -> GroundwaterObservation | None:
         if not isinstance(bss_id, str) or not bss_id.strip():
             raise ValueError("Station identifier required")
@@ -104,24 +134,19 @@ class PiezometryClient:
                     if geometry["type"] != "Point":
                         continue
                     x, y = geometry["coordinates"][:2]
-                    bss_id, code = row["bss_id"], row["code_bss"]
-                    if not (isinstance(bss_id, str) and bss_id and isinstance(code, str) and code
-                            and isinstance(x, (int, float)) and isinstance(y, (int, float))
+                    if not (isinstance(x, (int, float)) and isinstance(y, (int, float))
                             and -180 <= x <= 180 and -90 <= y <= 90):
-                        continue
-                    codes = row.get("codes_bdlisa") or []
-                    if not isinstance(codes, list) or not all(isinstance(c, str) for c in codes):
                         continue
                     distance = distance_km(lat, lon, y, x)
                     if distance <= radius_km:
-                        commune = row.get("nom_commune")
+                        reference = station_reference(row)
                         reference_date = row.get("date_fin_mesure")
-                        found[bss_id] = Station(
-                            bss_id, code, x, y, tuple(codes), distance,
-                            commune if isinstance(commune, str) else "",
+                        found[reference.bss_id] = Station(
+                            reference.bss_id, reference.code_bss, x, y, reference.aquifer_codes,
+                            distance, reference.commune,
                             reference_date if isinstance(reference_date, str) else None,
                         )
-                except (KeyError, ValueError, TypeError, IndexError):
+                except (ApiResponseError, KeyError, ValueError, TypeError, IndexError):
                     continue
             if not payload.get("next"):
                 return sorted(found.values(), key=lambda s: (s.distance_km, s.bss_id))

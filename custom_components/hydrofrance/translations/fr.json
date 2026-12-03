@@ -6,7 +6,8 @@
         "menu_options": {
           "home": "Utiliser le domicile Home Assistant",
           "coordinates": "Saisir des coordonnées",
-          "commune": "Rechercher une commune ou un code postal"
+          "commune": "Rechercher une commune ou un code postal",
+          "bss": "Saisir un identifiant BSS"
         }
       },
       "home": {
@@ -46,6 +47,20 @@
           "commune_code": "Commune",
           "radius_km": "Rayon de recherche (km)"
         }
+      },
+      "bss": {
+        "title": "Rechercher un piézomètre par identifiant",
+        "description": "Saisissez un identifiant de la forme BSS001HMAP.",
+        "data": {
+          "bss_id": "Identifiant BSS"
+        }
+      },
+      "bss_confirmation": {
+        "title": "Confirmer le piézomètre",
+        "description": "Confirmez la station proposée. HydroFrance vérifiera la disponibilité d’une mesure récente.",
+        "data": {
+          "bss_id": "Piézomètre"
+        }
       }
     },
     "error": {
@@ -57,7 +72,9 @@
       "no_recent_stations": "Aucune mesure récente trouvée parmi les 24 stations vérifiées au maximum. Augmentez le rayon ou réessayez plus tard.",
       "geo_unavailable": "Impossible d’interroger API Géo.",
       "invalid_commune_query": "Saisissez un nom de commune ou un code postal à cinq chiffres.",
-      "no_communes": "Aucune commune utilisable trouvée. Vérifiez la saisie."
+      "no_communes": "Aucune commune utilisable trouvée. Vérifiez la saisie.",
+      "invalid_bss_id": "Saisissez un identifiant de type BSS001HMAP.",
+      "bss_not_found": "Aucun piézomètre trouvé pour cet identifiant."
     },
     "abort": {
       "already_configured": "Cette station est déjà configurée."

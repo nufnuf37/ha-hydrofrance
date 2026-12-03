@@ -12,7 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hydrofrance.api.geo import CommuneCentre
 from custom_components.hydrofrance.api.http import ApiUnavailable, RateLimited
-from custom_components.hydrofrance.api.piezometry import Station
+from custom_components.hydrofrance.api.piezometry import Station, StationReference
 from custom_components.hydrofrance.models import GroundwaterObservation
 
 DOMAIN = "hydrofrance"
@@ -36,7 +36,7 @@ async def test_config_flow(hass):
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
         assert result["type"] == FlowResultType.MENU
-        assert result["menu_options"] == ["home", "coordinates", "commune"]
+        assert result["menu_options"] == ["home", "coordinates", "commune", "bss"]
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {
             "next_step_id": "coordinates",
         })
@@ -225,4 +225,73 @@ async def test_commune_search_keeps_form_on_failure(hass, error, message):
         assert result["step_id"] == "commune"
         assert result["errors"] == {"base": message}
         create_piezometry_client.assert_not_called()
+        hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+async def open_bss_form(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    return await hass.config_entries.flow.async_configure(result["flow_id"], {
+        "next_step_id": "bss",
+    })
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("configured", [False, True])
+async def test_direct_bss_reuses_confirmation_and_identity(hass, configured):
+    if configured:
+        MockConfigEntry(domain=DOMAIN, unique_id=STATION.bss_id, data={
+            "bss_id": STATION.bss_id,
+            "code_bss": STATION.code_bss,
+        }).add_to_hass(hass)
+    client = AsyncMock()
+    client.station_by_id.return_value = StationReference(
+        STATION.bss_id, STATION.code_bss, STATION.aquifer_codes, "Tours"
+    )
+    client.latest.return_value = observation()
+    with (
+        patch("custom_components.hydrofrance.config_flow.create_client", return_value=client),
+        patch("custom_components.hydrofrance.async_setup_entry", new=AsyncMock(return_value=True)),
+    ):
+        result = await open_bss_form(hass)
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "bss_id": f"  {STATION.bss_id.lower()}  ",
+        })
+        assert result["step_id"] == "bss_confirmation"
+        client.station_by_id.assert_awaited_once_with(STATION.bss_id)
+        client.latest.assert_not_awaited()
+        client.discover.assert_not_awaited()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "bss_id": STATION.bss_id,
+        })
+        client.latest.assert_awaited_once_with(STATION.bss_id, STATION.code_bss)
+        if configured:
+            assert result["type"] == FlowResultType.ABORT
+            assert result["reason"] == "already_configured"
+        else:
+            assert result["type"] == FlowResultType.CREATE_ENTRY
+            assert result["data"] == {
+                "bss_id": STATION.bss_id,
+                "code_bss": STATION.code_bss,
+                "aquifer_codes": list(STATION.aquifer_codes),
+            }
+        await hass.async_block_till_done()
+
+
+@pytest.mark.asyncio
+async def test_direct_bss_rejects_bad_input_and_unknown_station(hass):
+    client = AsyncMock()
+    client.station_by_id.return_value = None
+    with patch("custom_components.hydrofrance.config_flow.create_client", return_value=client):
+        result = await open_bss_form(hass)
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"bss_id": "invalid"})
+        assert result["errors"] == {"bss_id": "invalid_bss_id"}
+        client.station_by_id.assert_not_awaited()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "bss_id": "BSS000ZZZZ",
+        })
+        assert result["step_id"] == "bss"
+        assert result["errors"] == {"base": "bss_not_found"}
+        client.latest.assert_not_awaited()
         hass.config_entries.flow.async_abort(result["flow_id"])

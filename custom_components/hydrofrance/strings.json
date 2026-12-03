@@ -6,7 +6,8 @@
         "menu_options": {
           "home": "Use the Home Assistant home location",
           "coordinates": "Enter coordinates",
-          "commune": "Search by town or postal code"
+          "commune": "Search by town or postal code",
+          "bss": "Enter a BSS identifier"
         }
       },
       "home": {
@@ -46,6 +47,20 @@
           "commune_code": "Town",
           "radius_km": "Search radius (km)"
         }
+      },
+      "bss": {
+        "title": "Find a groundwater station by identifier",
+        "description": "Enter an identifier such as BSS001HMAP.",
+        "data": {
+          "bss_id": "BSS identifier"
+        }
+      },
+      "bss_confirmation": {
+        "title": "Confirm the groundwater station",
+        "description": "Confirm the listed station. HydroFrance will check for a recent measurement.",
+        "data": {
+          "bss_id": "Groundwater station"
+        }
       }
     },
     "error": {
@@ -57,7 +72,9 @@
       "no_recent_stations": "No recent measurements found among up to 24 checked stations. Increase the radius or retry later.",
       "geo_unavailable": "Could not reach API Géo.",
       "invalid_commune_query": "Enter a town name or a five-digit postal code.",
-      "no_communes": "No usable town found. Check the search text."
+      "no_communes": "No usable town found. Check the search text.",
+      "invalid_bss_id": "Enter an identifier such as BSS001HMAP.",
+      "bss_not_found": "No groundwater station found for this identifier."
     },
     "abort": {
       "already_configured": "This station is already configured."

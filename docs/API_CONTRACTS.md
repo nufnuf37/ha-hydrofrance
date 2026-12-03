@@ -55,3 +55,8 @@ Qualification du 3 décembre 2026 depuis DEV avec des données publiques. [Docum
 - `GET https://geo.api.gouv.fr/communes?nom=Tours&fields=nom,code,centre,codeDepartement&limit=2` a renvoyé Tours (`37261`, département `37`) et Saint-Julien-de-Toursac. Extrait pour Tours : `{"type":"Point","coordinates":[0.6949,47.3943]}`. Ordre : longitude, latitude.
 - Avec `codePostal=37190` et une limite de trois, la réponse a listé Azay-le-Rideau (`37014`), Cheillé (`37067`) et Druye (`37099`). Le code postal public de test `00000` a renvoyé une liste vide.
 - Une recherche propose jusqu’à 20 communes avec centre valide. Le choix reste explicite, y compris si un seul résultat est proposé. Une requête, délai de dix secondes. Les cas HTTP 429 et timeout reposent sur le transport partagé.
+
+
+## Hub’Eau — recherche exacte par identifiant BSS
+
+Qualification du 3 décembre 2026 depuis DEV. `GET https://hubeau.eaufrance.fr/api/v1/niveaux_nappes/stations?bss_id=BSS001HMAP&size=2&format=json` a renvoyé un résultat. Extrait public : `{"bss_id":"BSS001HMAP","code_bss":"04862X0003/FAEP","nom_commune":"Bourgueil","codes_bdlisa":["123AE05"]}`. Le même filtre avec `BSS000ZZZZ` a renvoyé `count: 0` et `data: []`. Le parcours refuse un résultat ambigu ou un identifiant différent. La télémétrie reste vérifiée via `chroniques_tr` avant création.
