@@ -30,6 +30,9 @@ class StationReference:
     code_bss: str
     aquifer_codes: tuple[str, ...]
     commune: str
+    name: str | None = None
+    commune_insee: str | None = None
+    investigation_depth_m: float | None = None
 
 
 def station_reference(row: dict[str, Any]) -> StationReference:
@@ -40,7 +43,20 @@ def station_reference(row: dict[str, Any]) -> StationReference:
     if not isinstance(codes, list) or not all(isinstance(item, str) for item in codes):
         raise ApiResponseError("Invalid aquifer codes")
     commune = row.get("nom_commune")
-    return StationReference(bss_id, code, tuple(codes), commune if isinstance(commune, str) else "")
+    name = row.get("libelle_pe")
+    commune_insee = row.get("code_commune_insee")
+    depth = row.get("profondeur_investigation")
+    return StationReference(
+        bss_id=bss_id,
+        code_bss=code,
+        aquifer_codes=tuple(codes),
+        commune=commune if isinstance(commune, str) else "",
+        name=(name.strip() or None) if isinstance(name, str) else None,
+        commune_insee=(commune_insee or None) if isinstance(commune_insee, str) else None,
+        investigation_depth_m=(
+            float(depth) if type(depth) in (float, int) and math.isfinite(depth) and depth >= 0 else None
+        ),
+    )
 
 
 def distance_km(lat: float, lon: float, lat2: float, lon2: float) -> float:

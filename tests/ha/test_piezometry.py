@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -55,9 +56,17 @@ async def test_config_flow(hass):
 
 
 @pytest.mark.asyncio
-async def test_setup_entities_and_unload(hass):
+@pytest.mark.parametrize("with_metadata", [False, True])
+async def test_setup_entities_and_unload(hass, with_metadata):
     client = AsyncMock()
     client.latest.return_value = observation()
+    if with_metadata:
+        client.station_by_id.return_value = StationReference(
+            STATION.bss_id, STATION.code_bss, STATION.aquifer_codes, "Tours",
+            name="Station de test", commune_insee="37261", investigation_depth_m=41,
+        )
+    else:
+        client.station_by_id.side_effect = ApiUnavailable("Reference data unavailable")
     entry = MockConfigEntry(domain=DOMAIN, title="Test station", unique_id=STATION.bss_id, data={
         "bss_id": STATION.bss_id, "code_bss": STATION.code_bss, "aquifer_codes": ["123AE05"],
     })
@@ -75,6 +84,20 @@ async def test_setup_entities_and_unload(hass):
             entity_id = registry.async_get_entity_id(platform, DOMAIN, f"{STATION.bss_id}_{key}")
             assert entity_id
             assert hass.states.get(entity_id).state == expected
+        timestamp_id = registry.async_get_entity_id("sensor", DOMAIN, f"{STATION.bss_id}_last_observation")
+        attributes = hass.states.get(timestamp_id).attributes
+        device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, STATION.bss_id)})
+        if with_metadata:
+            assert attributes["station_name"] == "Station de test"
+            assert attributes["station_commune"] == "Tours"
+            assert attributes["station_commune_insee"] == "37261"
+            assert attributes["investigation_depth_m"] == 41
+            assert list(attributes["aquifer_codes"]) == ["123AE05"]
+            assert device.configuration_url == "https://ades.eaufrance.fr/Fiche/PtEau?Code=04578X0102%2FFAEP"
+        else:
+            assert "station_name" not in attributes
+            assert device.configuration_url is None
+        client.station_by_id.assert_awaited_once_with(STATION.bss_id)
         assert client.latest.await_count == 1
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()

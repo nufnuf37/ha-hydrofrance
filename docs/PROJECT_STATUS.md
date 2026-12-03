@@ -15,6 +15,7 @@ Dépôt privé nufnuf37/ha-hydrofrance, domaine hydrofrance, Apache-2.0. Pas de 
 - #106 : préqualification des stations et conservation des résultats partiels. Fusion `3f458400ce6d95037940d7137c4176d8f5c5ebf3`.
 - #107 : choix explicite domicile ou coordonnées. Fusion `286425b41ba905793e2fa529aac294deb5a02a43`.
 - #108 : recherche par commune ou code postal. Fusion `f236f9eeb08719ca216cc53228b1df048dd854a6`.
+- #109 : sélection par identifiant BSS. Fusion `d096cfac178e5ecf92bbee8524c86c7dad29ea1a`.
 
 ## Validation automatisée
 PR #104 : 26 tests unittest et 5 tests HA réussis. CI de référence : HA Core 2026.10.4, Python 3.14, pytest-homeassistant-custom-component 0.13.375 ; tests Python indépendants sur 3.12. La version minimale HA supportée n'est pas définie. Les tests natifs utilisent des API simulées. Les contrôles Ruff/mypy, matrice de compatibilité et validation de distribution restent à compléter.
@@ -45,7 +46,7 @@ La PR #108 ajoute la recherche par nom/code postal (API Géo). [Scaffold](https:
 La PR #109 ajoute la saisie directe d’un identifiant BSS. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47086510171) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47086510385) réussis sur le code `fc394b9bbf622f94ba540077c709086a1e3382e4`. Recette DEV après redémarrage : erreurs distinctes pour le format invalide et l’identifiant absent. Une saisie de BSS001HMAP en minuscules et entourée d’espaces a proposé la station de Bourgueil à confirmer. Formulaires annulés sans création d’entrée. Le contrôle de doublon est couvert par le test automatisé. Les cinq entités existantes et les points Recorder vérifiés sont conservés.
 
 ## Prochaines priorités
-1. Enrichir les métadonnées des stations à partir de champs Hub’Eau vérifiés.
+1. Vérifier les métadonnées Hub’Eau dans les attributs de la dernière mesure et le lien ADES sur l’appareil.
 2. Vérifier séparément le workflow de déploiement automatique DEV.
 3. Compléter les icônes et les diagnostics de fraîcheur et de collecte. Préserver IDs, unités et historiques.
 4. OptionsFlow, intervalle et seuil configurables, cycle de vie et isolation multi-entrées ; tests de redémarrage, panne et Recorder.

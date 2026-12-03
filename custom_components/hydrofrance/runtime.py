@@ -39,6 +39,7 @@ def create_geo_client(hass: HomeAssistant) -> JsonClient:
 @dataclass
 class Runtime:
     polling: SharedPolling
+    client: PiezometryClient
     entries: set[str] = field(default_factory=set)
     station_codes: dict[str, str] = field(default_factory=dict)
 
@@ -60,7 +61,7 @@ async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async def fetch(station: str):
             return await client.latest(station, codes.get(station))
 
-        runtime = Runtime(SharedPolling(fetch), station_codes=codes)
+        runtime = Runtime(SharedPolling(fetch), client, station_codes=codes)
         hass.data[DOMAIN] = runtime
     runtime.entries.add(entry.entry_id)
     if code_bss := entry.data.get("code_bss"):
@@ -69,6 +70,7 @@ async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.runtime_data = coordinator
     try:
         await coordinator.async_config_entry_first_refresh()
+        await coordinator.async_load_station_metadata(runtime.client)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     except BaseException:
         await coordinator.async_shutdown()
