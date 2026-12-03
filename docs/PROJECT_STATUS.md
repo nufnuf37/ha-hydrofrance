@@ -66,9 +66,15 @@ La PR #111 ajoute les options par piézomètre : cadence 60–1 440 min (défaut
 
 La PR #115 introduit le workflow **HA DEV sandbox** pour les changements HydroFrance poussés sur `main` ou `dev/**`. Le runner dédié vérifie le conteneur et le volume de configuration existants. Il sauvegarde le code installé, redémarre DEV et contrôle la réponse HTTP et l’empreinte des fichiers depuis le conteneur. Le lancement manuel accepte une version HA exacte. Voir [le guide de test](HA_TEST_ENVIRONMENT.md) pour le périmètre et les limites.
 
+Les [déploiements DEV sur branche](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47122852226), [sur main](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47123156419) et [en lancement manuel](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47123312421) ont réussi sur HA 2026.10.4. La PR #115 est fusionnée et le #114 est clôturé. Lors de cette recette, BSS003FVEA a conservé ses cinq entités et Recorder a restitué trois états contrôlés par capteur de mesure. Le lancement manuel a réutilisé la version installée. Une mise à niveau reste à valider lors d’une intervention planifiée.
+
+## Icônes et diagnostics de piézométrie
+
+Les cinq entités existantes disposent d’icônes déclaratives Home Assistant, avec une variante quand un problème est actif. L’export de diagnostic distingue l’horodatage de la mesure, celui de sa récupération, son âge et son seuil de fraîcheur. Il expose aussi la cadence, le résultat de collecte (mesure, réponse vide, limitation ou indisponibilité) et les horodatages du dernier appel terminé et de la dernière réponse traitée sans erreur. Une réponse vide peut être une réussite de collecte. Les lectures du cache et l’attente imposée à une autre station ne créent pas d’appel fictif. Les horodatages de collecte sont en mémoire et repartent au chargement du collecteur. Le code conserve les cinq identifiants, les états et les unités existants.
+
 ## Prochaines priorités
 1. Contrôler les prochains déploiements DEV et valider un changement de version lors d’une mise à niveau planifiée.
-2. Compléter les icônes et les diagnostics de fraîcheur et de collecte. Préserver IDs, unités et historiques.
+2. Vérifier les icônes, l’export de diagnostic, les identifiants de BSS003FVEA et son historique Recorder après déploiement DEV.
 3. Vérifier les limites de la distribution et élargir la validation des statistiques Recorder.
 4. Tendances 24 h/7 j/30 j, import historique opt-in via interfaces publiques HA après ADR et vérification de couverture. Pas d'IPS inventé.
 5. Stabiliser le MVP avant modules suivants : origine eau potable, qualité ARS, hydrométrie, restrictions/vigilance, pluviométrie, qualité environnementale, consommation, dashboards.

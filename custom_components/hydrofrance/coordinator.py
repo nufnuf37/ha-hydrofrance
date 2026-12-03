@@ -37,6 +37,7 @@ class PiezometryCoordinator(DataUpdateCoordinator[PollResult]):
         self.aquifer_codes = tuple(entry.data.get("aquifer_codes", []))
         self.polling = polling
         self.station_metadata: StationReference | None = None
+        self.collection_result: PollResult | None = None
         self.apply_options(entry.options)
 
     def apply_options(self, options: Mapping[str, int]) -> None:
@@ -55,6 +56,7 @@ class PiezometryCoordinator(DataUpdateCoordinator[PollResult]):
 
     async def _async_update_data(self) -> PollResult:
         result = await self.polling.get(self.station, interval=self.polling_interval)
+        self.collection_result = result
         if result.status not in ("ok", "empty"):
             raise UpdateFailed("Groundwater data source temporarily unavailable")
         return result

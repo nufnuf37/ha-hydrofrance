@@ -1,11 +1,40 @@
 """Minimal allowlisted diagnostics; never include coordinates or response bodies."""
+from datetime import datetime, timezone
+
+
 async def async_get_config_entry_diagnostics(hass, entry):
     coordinator = entry.runtime_data
     result = coordinator.data
     observation = result.observation if result else None
+    collection = coordinator.collection_result
+    now = datetime.now(timezone.utc)
+    freshness = (
+        observation.freshness(now, coordinator.freshness_limit) if observation else "unknown"
+    )
+    age_seconds = (
+        (now - observation.measured_at.astimezone(timezone.utc)).total_seconds()
+        if observation and freshness != "unknown"
+        else None
+    )
     return {
         "source_available": coordinator.last_update_success,
         "has_observation": observation is not None,
         "measured_at": observation.measured_at.isoformat() if observation else None,
         "status": result.status if result and coordinator.last_update_success else "unavailable",
+        "retrieved_at": observation.retrieved_at.isoformat() if observation else None,
+        "freshness": freshness,
+        "measurement_age_seconds": age_seconds,
+        "freshness_limit_hours": coordinator.freshness_limit.total_seconds() / 3600,
+        "collection_interval_minutes": coordinator.polling_interval / 60,
+        "collection_status": collection.status if collection else None,
+        "last_collection_attempt_at": (
+            collection.last_attempt_at.isoformat()
+            if collection and collection.last_attempt_at
+            else None
+        ),
+        "last_collection_success_at": (
+            collection.last_success_at.isoformat()
+            if collection and collection.last_success_at
+            else None
+        ),
     }

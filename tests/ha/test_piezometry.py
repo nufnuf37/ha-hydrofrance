@@ -15,6 +15,7 @@ from custom_components.hydrofrance.api.geo import CommuneCentre
 from custom_components.hydrofrance.api.http import ApiUnavailable, RateLimited
 from custom_components.hydrofrance.api.piezometry import Station, StationReference
 from custom_components.hydrofrance.const import CONF_SCAN_INTERVAL_MINUTES, CONF_STALE_HOURS
+from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
 from custom_components.hydrofrance.models import GroundwaterObservation
 from custom_components.hydrofrance.polling import SharedPolling
 
@@ -416,6 +417,14 @@ async def test_two_entries_isolate_failure_and_recover(hass):
         assert hass.states.get(first_depth).state == "12.5"
         assert hass.states.get(second_depth).state == "3.0"
 
+        initial = await async_get_config_entry_diagnostics(hass, first_entry)
+        assert initial["freshness"] == "fresh"
+        assert initial["measurement_age_seconds"] >= 0
+        assert initial["retrieved_at"] == first.retrieved_at.isoformat()
+        assert initial["collection_interval_minutes"] == 60
+        assert initial["freshness_limit_hours"] == 48
+        assert initial["collection_status"] == "ok"
+
         clock = 3600
         await first_coordinator.async_refresh()
         await second_coordinator.async_refresh()
@@ -424,14 +433,29 @@ async def test_two_entries_isolate_failure_and_recover(hass):
         assert hass.states.get(source_problem).state == "on"
         assert hass.states.get(timestamp).state == last_measurement
 
+        failed = await async_get_config_entry_diagnostics(hass, first_entry)
+        assert failed["collection_status"] == "unavailable"
+        assert failed["source_available"] is False
+        assert failed["freshness"] == "fresh"
+        assert failed["last_collection_success_at"] == initial["last_collection_success_at"]
+        assert failed["last_collection_attempt_at"] >= initial["last_collection_attempt_at"]
+        assert failed["measured_at"] == initial["measured_at"]
+        assert "Simulated outage" not in str(failed)
+        assert STATION.bss_id not in str(failed)
+
         clock = 3899
         await first_coordinator.async_refresh()
         assert client.latest.await_count == 3
+        cached = await async_get_config_entry_diagnostics(hass, first_entry)
+        assert cached["last_collection_attempt_at"] == failed["last_collection_attempt_at"]
 
         clock = 3900
         await first_coordinator.async_refresh()
         assert hass.states.get(first_depth).state == "13.0"
         assert hass.states.get(source_problem).state == "off"
+        restored = await async_get_config_entry_diagnostics(hass, first_entry)
+        assert restored["collection_status"] == "ok"
+        assert restored["last_collection_success_at"] >= failed["last_collection_success_at"]
 
         assert await hass.config_entries.async_unload(first_entry.entry_id)
         assert hass.states.get(second_depth).state == "3.0"
