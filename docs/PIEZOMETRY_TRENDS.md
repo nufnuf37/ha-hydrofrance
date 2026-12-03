@@ -17,14 +17,14 @@ Le prototype ne réalise aucune interpolation et ne modifie aucun état Home Ass
 
 ### Contrôle sur deux chroniques publiques
 
-Le 3 décembre 2026, les dates de comparaison ont été vérifiées sur les réponses ADES pour la fenêtre du 2 novembre au 3 décembre 2025, borne finale exclue. Les écarts ci-dessous sont mesurés entre le point de comparaison retenu et la cible.
+Le 3 décembre 2026, les dates de comparaison ont été vérifiées sur les réponses ADES pour les observations du 2 novembre jusqu’au 3 décembre 2025 à 00 h UTC inclus. Les écarts ci-dessous sont mesurés entre le point de comparaison retenu et la cible.
 
 | Station | Observations de profondeur | Écart à 24 h | Écart à 7 j | Écart à 30 j |
 |---|---:|---:|---:|---:|
 | BSS001HMAP | 32 | +2 h | +3 h | −1 h |
 | BSS001FHPZ | 31 | +17 h, résultat omis | −4 h | 0 h |
 
-Le point final est celui de chaque chronique. Pour BSS001HMAP, sa date source reste dans la fenêtre et son horodatage UTC correspond au 3 décembre à 00 h. Ce cas distingue la date fournie par ADES de l’instant UTC utilisé pour calculer les écarts. Ces deux extraits montrent l’effet du seuil de 3 h sur le résultat de 24 h. Ils ne suffisent pas à généraliser les seuils à toutes les stations.
+Le point final est celui de chaque chronique. Pour BSS001HMAP, le dernier point est exactement à la coupure du 3 décembre à 00 h UTC. Une vérification dédiée montre que Hub’Eau peut renvoyer ce point dans deux fenêtres adjacentes. Ces deux extraits montrent l’effet du seuil de 3 h sur le résultat de 24 h. Ils ne suffisent pas à généraliser les seuils à toutes les stations.
 
 ## English
 
