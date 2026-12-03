@@ -5,7 +5,8 @@
         "title": "Location",
         "menu_options": {
           "home": "Use the Home Assistant home location",
-          "coordinates": "Enter coordinates"
+          "coordinates": "Enter coordinates",
+          "commune": "Search by town or postal code"
         }
       },
       "home": {
@@ -30,6 +31,21 @@
         "data": {
           "bss_id": "Station (town · distance · BSS · measurement age · aquifers)"
         }
+      },
+      "commune": {
+        "title": "Find a town",
+        "description": "The town name or postal code is sent to API Géo.",
+        "data": {
+          "query": "Town name or postal code"
+        }
+      },
+      "commune_selection": {
+        "title": "Choose the town",
+        "description": "Choose a town. The Hub’Eau search uses its centre as the starting point.",
+        "data": {
+          "commune_code": "Town",
+          "radius_km": "Search radius (km)"
+        }
       }
     },
     "error": {
@@ -38,7 +54,10 @@
       "invalid_station": "Invalid station.",
       "no_measurements": "No usable measurements for this station.",
       "stale_station": "Latest measurement is not recent (48 h maximum). Choose another station.",
-      "no_recent_stations": "No recent measurements found among up to 24 checked stations. Increase the radius or retry later."
+      "no_recent_stations": "No recent measurements found among up to 24 checked stations. Increase the radius or retry later.",
+      "geo_unavailable": "Could not reach API Géo.",
+      "invalid_commune_query": "Enter a town name or a five-digit postal code.",
+      "no_communes": "No usable town found. Check the search text."
     },
     "abort": {
       "already_configured": "This station is already configured."

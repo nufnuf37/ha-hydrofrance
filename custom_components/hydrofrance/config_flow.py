@@ -9,10 +9,11 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
 
+from .api.geo import CommuneCentre, search_communes
 from .api.http import ApiError, RateLimited
 from .api.piezometry import Station
 from .const import DOMAIN
-from .runtime import create_client
+from .runtime import create_client, create_geo_client
 
 MAX_PROBES = 24
 DISCOVERY_TIMEOUT = 90
@@ -25,9 +26,12 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def __init__(self):
         self._stations: dict[str, Station] = {}
         self._labels: dict[str, str] = {}
+        self._communes: dict[str, CommuneCentre] = {}
 
     async def async_step_user(self, user_input=None):
-        return self.async_show_menu(step_id="user", menu_options=["home", "coordinates"])
+        return self.async_show_menu(
+            step_id="user", menu_options=["home", "coordinates", "commune"]
+        )
 
     async def async_step_home(self, user_input=None):
         return await self._async_step_location("home", user_input)
@@ -35,18 +39,44 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_coordinates(self, user_input=None):
         return await self._async_step_location("coordinates", user_input)
 
+    async def async_step_commune(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            self._communes.clear()
+            try:
+                communes = await search_communes(create_geo_client(self.hass), user_input["query"])
+            except ApiError:
+                errors["base"] = "geo_unavailable"
+            except ValueError:
+                errors["query"] = "invalid_commune_query"
+            else:
+                if communes:
+                    self._communes = {commune.code: commune for commune in communes}
+                    return await self.async_step_commune_selection()
+                errors["base"] = "no_communes"
+
+        schema = self.add_suggested_values_to_schema(
+            vol.Schema({vol.Required("query"): str}), user_input or {}
+        )
+        return self.async_show_form(step_id="commune", data_schema=schema, errors=errors)
+
+    async def async_step_commune_selection(self, user_input=None):
+        return await self._async_step_location("commune_selection", user_input)
+
     async def _async_step_location(self, step_id, user_input):
         errors = {}
-        home = step_id == "home"
         if user_input is not None:
             self._stations.clear()
             self._labels.clear()
             try:
                 async with asyncio.timeout(DISCOVERY_TIMEOUT):
                     client = create_client(self.hass)
-                    if home:
+                    if step_id == "home":
                         latitude = self.hass.config.latitude
                         longitude = self.hass.config.longitude
+                    elif step_id == "commune_selection":
+                        commune = self._communes[user_input["commune_code"]]
+                        latitude, longitude = commune.latitude, commune.longitude
                     else:
                         latitude = user_input[CONF_LATITUDE]
                         longitude = user_input[CONF_LONGITUDE]
@@ -101,11 +131,17 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
         values = user_input or {}
         fields = {}
-        if not home:
+        if step_id == "coordinates":
             fields.update({
                 vol.Required(CONF_LATITUDE): vol.All(vol.Coerce(float), vol.Range(min=-89, max=89)),
                 vol.Required(CONF_LONGITUDE): vol.All(vol.Coerce(float), vol.Range(min=-180, max=180)),
             })
+        elif step_id == "commune_selection":
+            choices = {
+                code: f"{commune.name} ({commune.department}) · {code}"
+                for code, commune in self._communes.items()
+            }
+            fields[vol.Required("commune_code")] = vol.In(choices)
         fields[vol.Required("radius_km", default=values.get("radius_km", 20))] = (
             vol.All(vol.Coerce(int), vol.Range(min=1, max=100))
         )

@@ -1,5 +1,5 @@
 # Contrats des sources externes
-Statut : plan de qualification, aucun appel HTTP live ni schéma JSON validé dans ce document. Voir #19 #30 #38 #47 #53 #57 #61 #74 #75 #79. Ce document définit les preuves à collecter avant le développement des adaptateurs, non des garanties sur les endpoints.
+Statut : plan de qualification et preuves ciblées. Les résultats d’API Géo ci-dessous couvrent la recherche par nom ou code postal. Voir #19 #30 #38 #47 #53 #57 #61 #74 #75 #79. Ce document définit les preuves à collecter avant le développement des adaptateurs, non des garanties sur les endpoints.
 
 ## Registre de qualification
 | Source | Opération candidate | Champs ou propriétés à vérifier | Ticket |
@@ -46,3 +46,12 @@ Session HTTP HA partagée, délai proposé 30 s à ajuster, limite de taille/pag
 - Réponse nominale et cas dégradés, chemins de fixtures
 - Schéma vérifié, unités, dates, pagination, erreurs, quotas
 - Mapping métier, tests, limitations, décision go/no-go
+
+
+## API Géo — recherche de communes
+
+Qualification du 3 décembre 2026 depuis DEV avec des données publiques. [Documentation officielle](https://geo.api.gouv.fr/decoupage-administratif/communes).
+
+- `GET https://geo.api.gouv.fr/communes?nom=Tours&fields=nom,code,centre,codeDepartement&limit=2` a renvoyé Tours (`37261`, département `37`) et Saint-Julien-de-Toursac. Extrait pour Tours : `{"type":"Point","coordinates":[0.6949,47.3943]}`. Ordre : longitude, latitude.
+- Avec `codePostal=37190` et une limite de trois, la réponse a listé Azay-le-Rideau (`37014`), Cheillé (`37067`) et Druye (`37099`). Le code postal public de test `00000` a renvoyé une liste vide.
+- Une recherche propose jusqu’à 20 communes avec centre valide. Le choix reste explicite, y compris si un seul résultat est proposé. Une requête, délai de dix secondes. Les cas HTTP 429 et timeout reposent sur le transport partagé.

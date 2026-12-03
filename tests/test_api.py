@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import AsyncMock
 
-from custom_components.hydrofrance.api.geo import communes_at
+from custom_components.hydrofrance.api.geo import CommuneCentre, communes_at, search_communes
 from custom_components.hydrofrance.api.http import (
     ApiResponseError, ApiUnavailable, JsonClient, RateLimited,
 )
@@ -144,3 +144,36 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         result = await PiezometryClient(http).latest("BSS001FHPZ", "04578X0102/FAEP")
         self.assertEqual(result.depth_m, 60.595)
         self.assertEqual(http.get.await_args_list[1].args[1]["code_bss"], "04578X0102/FAEP")
+
+
+class CommuneSearchTests(unittest.IsolatedAsyncioTestCase):
+    async def test_postcode_preserves_zero_and_reads_longitude_first(self):
+        http = AsyncMock()
+        http.get.return_value = [{
+            "nom": "Bourg-en-Bresse",
+            "code": "01053",
+            "codeDepartement": "01",
+            "centre": {"type": "Point", "coordinates": [5.225, 46.205]},
+        }]
+        self.assertEqual(await search_communes(http, " 01000 "), [
+            CommuneCentre("01053", "Bourg-en-Bresse", "01", 46.205, 5.225),
+        ])
+        self.assertEqual(http.get.await_args.args[1]["codePostal"], "01000")
+
+    async def test_name_ignores_missing_or_invalid_centres(self):
+        http = AsyncMock()
+        http.get.return_value = [
+            {"nom": "Tours", "code": "37261", "codeDepartement": "37", "centre": None},
+            {
+                "nom": "Tours", "code": "37261", "codeDepartement": "37",
+                "centre": {"type": "Point", "coordinates": [False, 47.3943]},
+            },
+        ]
+        self.assertEqual(await search_communes(http, "Tours"), [])
+        self.assertEqual(http.get.await_args.args[1]["nom"], "Tours")
+
+    async def test_rejects_incomplete_postcode_before_request(self):
+        http = AsyncMock()
+        with self.assertRaises(ValueError):
+            await search_communes(http, "0100")
+        http.get.assert_not_awaited()

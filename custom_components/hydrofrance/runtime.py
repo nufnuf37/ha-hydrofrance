@@ -26,6 +26,16 @@ def create_client(hass: HomeAssistant) -> PiezometryClient:
     ))
 
 
+def create_geo_client(hass: HomeAssistant) -> JsonClient:
+    return JsonClient(
+        async_get_clientsession(hass),
+        allowed_hosts=frozenset({"geo.api.gouv.fr"}),
+        timeout=10,
+        attempts=1,
+        transport_errors=(aiohttp.ClientError,),
+    )
+
+
 @dataclass
 class Runtime:
     polling: SharedPolling
