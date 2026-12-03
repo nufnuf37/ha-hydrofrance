@@ -1,0 +1,72 @@
+"""Native HA configuration and setup/unload tests with mocked upstream."""
+from datetime import datetime, timezone
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from homeassistant import config_entries
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.hydrofrance.api.piezometry import Station
+from custom_components.hydrofrance.models import GroundwaterObservation
+
+DOMAIN = "hydrofrance"
+STATION = Station("BSS001FHPZ", "04578X0102/FAEP", 0.684, 47.394, ("123AE05",), 0.35)
+
+
+def observation():
+    now = datetime.now(timezone.utc)
+    return GroundwaterObservation(STATION.bss_id, STATION.code_bss, now, now, 12.5, 65.2)
+
+
+@pytest.mark.asyncio
+async def test_config_flow(hass):
+    client = AsyncMock()
+    client.discover.return_value = [STATION]
+    client.latest.return_value = observation()
+    with patch("custom_components.hydrofrance.config_flow.create_client", return_value=client), patch(
+        "custom_components.hydrofrance.async_setup_entry", new=AsyncMock(return_value=True)
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        assert result["type"] == FlowResultType.FORM
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "latitude": 47.394, "longitude": 0.684, "radius_km": 20,
+        })
+        assert result["step_id"] == "station"
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "bss_id": STATION.bss_id,
+        })
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        assert result["data"]["bss_id"] == STATION.bss_id
+        assert "latitude" not in result["data"]
+        await hass.async_block_till_done()
+
+
+@pytest.mark.asyncio
+async def test_setup_entities_and_unload(hass):
+    client = AsyncMock()
+    client.latest.return_value = observation()
+    entry = MockConfigEntry(domain=DOMAIN, title="Test station", unique_id=STATION.bss_id, data={
+        "bss_id": STATION.bss_id, "code_bss": STATION.code_bss, "aquifer_codes": ["123AE05"],
+    })
+    entry.add_to_hass(hass)
+    with patch("custom_components.hydrofrance.runtime.create_client", return_value=client):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        registry = er.async_get(hass)
+        for key, platform, expected in (
+            ("groundwater_depth", "sensor", "12.5"),
+            ("groundwater_elevation", "sensor", "65.2"),
+            ("source_unavailable", "binary_sensor", "off"),
+            ("stale_data", "binary_sensor", "off"),
+        ):
+            entity_id = registry.async_get_entity_id(platform, DOMAIN, f"{STATION.bss_id}_{key}")
+            assert entity_id
+            assert hass.states.get(entity_id).state == expected
+        assert client.latest.await_count == 1
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+        assert DOMAIN not in hass.data
