@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 import math
 from typing import Any
 
@@ -175,6 +175,8 @@ class PiezometryClient:
             raise ValueError("History window must cover between 1 and 31 calendar days")
         if not (1 <= page_size <= 100 and 1 <= max_pages <= 10):
             raise ValueError("Invalid history pagination bounds")
+        start_at = datetime.combine(start, time.min, timezone.utc)
+        end_at = datetime.combine(end, time.min, timezone.utc)
         found: dict[datetime, HistoricalObservation] = {}
         expected_count = None
         received = 0
@@ -198,8 +200,11 @@ class PiezometryClient:
             for raw in records:
                 item = parse_historical_observation(raw, retrieved_at)
                 observation = item.observation
-                if observation.bss_id != bss_id or not start <= item.source_date < end:
+                if observation.bss_id != bss_id or not start_at <= observation.measured_at <= end_at:
                     raise ApiResponseError("History row outside the requested station or dates")
+                if observation.measured_at == end_at:
+                    # Hub'Eau can include the final midnight in adjacent date queries.
+                    continue
                 previous = found.get(observation.measured_at)
                 if previous is not None:
                     comparable = replace(item, observation=replace(

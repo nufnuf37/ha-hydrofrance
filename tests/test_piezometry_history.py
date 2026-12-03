@@ -44,6 +44,19 @@ class HistoricalWindowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([call.args[1]["page"] for call in http.get.await_args_list], [1, 2])
         self.assertEqual(http.get.await_args.args[1]["date_fin_mesure"], END.isoformat())
 
+    async def test_final_midnight_belongs_only_to_the_following_window(self):
+        midnight = datetime.combine(END, datetime.min.time(), timezone.utc)
+        endpoint = {
+            **OBSERVATION, "date_mesure": END.isoformat(),
+            "timestamp_mesure": int(midnight.timestamp() * 1000),
+        }
+        http = AsyncMock()
+        http.get.return_value = {"count": 1, "data": [endpoint], "next": None}
+        client = PiezometryClient(http)
+        self.assertEqual(await client.historical_window(STATION, START, END), [])
+        result, = await client.historical_window(STATION, END, date(2025, 12, 3))
+        self.assertEqual(result.observation.measured_at, midnight)
+
     async def test_empty_and_missing_values(self):
         http = AsyncMock()
         client = PiezometryClient(http)
@@ -59,7 +72,7 @@ class HistoricalWindowTests(unittest.IsolatedAsyncioTestCase):
         http = AsyncMock()
         client = PiezometryClient(http)
         for selection in (
-            [{**OBSERVATION, "date_mesure": END.isoformat(), "timestamp_mesure": 1764712800000}],            [{**OBSERVATION, "bss_id": "BSS001FHPZ"}],
+            [{**OBSERVATION, "date_mesure": END.isoformat(), "timestamp_mesure": 1764662400001}],            [{**OBSERVATION, "bss_id": "BSS001FHPZ"}],
             [{**OBSERVATION, "timestamp_mesure": 1764450000}],
             [{**OBSERVATION, "date_mesure": "2024-11-29", "timestamp_mesure": 1732914000000}],
             [OBSERVATION, {**OBSERVATION, "profondeur_nappe": 8.0}],
