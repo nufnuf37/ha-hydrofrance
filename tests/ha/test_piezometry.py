@@ -384,8 +384,6 @@ async def test_two_entries_isolate_failure_and_recover(hass):
         }, options={CONF_SCAN_INTERVAL_MINUTES: minutes})
         for station, minutes in ((STATION, 60), (second_station, 180))
     ]
-    for entry in entries:
-        entry.add_to_hass(hass)
 
     with (
         patch("custom_components.hydrofrance.runtime.create_client", return_value=client) as factory,
@@ -393,8 +391,9 @@ async def test_two_entries_isolate_failure_and_recover(hass):
               side_effect=lambda fetch: SharedPolling(fetch, clock=lambda: clock)),
     ):
         for entry in entries:
+            entry.add_to_hass(hass)
             assert await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
+            await hass.async_block_till_done()
         factory.assert_called_once_with(hass)
         first_entry, second_entry = entries
         first_coordinator = first_entry.runtime_data
@@ -402,6 +401,7 @@ async def test_two_entries_isolate_failure_and_recover(hass):
         assert first_coordinator.polling is second_coordinator.polling
 
         registry = er.async_get(hass)
+
         def entity_id(station, platform, key):
             result = registry.async_get_entity_id(platform, DOMAIN, f"{station.bss_id}_{key}")
             assert result

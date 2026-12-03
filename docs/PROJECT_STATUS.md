@@ -55,10 +55,10 @@ La PR #111 ajoute les options par piézomètre : cadence 60–1 440 min (défaut
 ## Validation multi-station et suivi des tickets
 
 - #20 clôturé après vérification des changements fusionnés (#101, #102, #104) et des tests du transport.
-- Un test natif HA couvre deux stations et deux cadences, la perte et le retour du flux d’une station avec horloge simulée, ainsi que le déchargement et le rechargement avec le même identifiant d’entité. La recette multi-station sur l’instance DEV et la vérification Recorder après panne restent ouvertes dans #29.
+- Un test natif HA couvre deux stations et deux cadences, la perte et le retour du flux d’une station avec horloge simulée, ainsi que le déchargement et le rechargement avec le même identifiant d’entité. Sur DEV, BSS003FVEA et BSS001HMAP ont été chargées ensemble avec cinq entités chacune et des valeurs numériques sur les deux capteurs de Bourgueil. Après le retrait de l’entrée de test BSS001HMAP, les cinq identifiants de BSS003FVEA et les trois points Recorder de chacun de ses deux capteurs de mesure ont été retrouvés. La vérification Recorder après une panne sur DEV reste ouverte dans #29.
 
 ## Prochaines priorités
-1. Compléter la recette multi-entrées et panne/rétablissement sur DEV.
+1. Vérifier la conservation de l’historique Recorder après une panne et un rétablissement sur DEV.
 2. Vérifier séparément le workflow de déploiement automatique DEV.
 3. Compléter les icônes et les diagnostics de fraîcheur et de collecte. Préserver IDs, unités et historiques.
 4. Vérifier la compatibilité des statistiques Recorder et les limites de la distribution.
