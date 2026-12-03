@@ -1,0 +1,63 @@
+# Installer HydroFrance en privé et afficher un piézomètre
+
+## Installation sur Home Assistant de développement
+
+1. Récupérer la branche `main` du dépôt privé avec un compte qui y a accès.
+2. Copier le répertoire `custom_components/hydrofrance` sous `custom_components` dans le dossier de configuration de Home Assistant. Pour une instance Docker dédiée, le fichier [dev/compose.yaml](../dev/compose.yaml) monte déjà ce répertoire depuis le clone. Le [guide de test](HA_TEST_ENVIRONMENT.md) détaille le démarrage de cette instance.
+3. Redémarrer Home Assistant, puis ouvrir **Paramètres → Appareils et services → Ajouter une intégration → HydroFrance**.
+4. Choisir la saisie directe par identifiant BSS. Pour un essai à partir d’une station publique, saisir `BSS003FVEA` et confirmer la station de Ballan-Miré si elle est proposée. Hub’Eau doit publier une mesure récente. Si cette station est déjà configurée, ouvrir son appareil existant.
+
+La recette a utilisé Home Assistant 2026.10.4. La version minimale compatible reste à établir. Pour mettre à jour une installation privée, sauvegarder la configuration et remplacer les fichiers du composant en conservant l’entrée et le volume de configuration.
+
+## Cartes natives
+
+Créer un tableau de bord de test dans Home Assistant et ajouter chaque bloc comme carte manuelle. Vérifier les identifiants dans la page de l’appareil HydroFrance. Les exemples reprennent les identifiants produits par une instance configurée en français pour BSS003FVEA. Remplacer les identifiants s’ils diffèrent.
+
+### État de la station
+
+```yaml
+type: entities
+title: Piézomètre de Ballan-Miré
+show_header_toggle: false
+entities:
+  - sensor.piezometre_bss003fvea_profondeur_de_la_nappe
+  - sensor.piezometre_bss003fvea_altitude_de_la_nappe_ngf
+  - sensor.piezometre_bss003fvea_derniere_mesure
+  - binary_sensor.piezometre_bss003fvea_source_indisponible
+  - binary_sensor.piezometre_bss003fvea_donnees_obsoletes
+```
+
+### Statistiques horaires
+
+Recorder doit inclure les deux capteurs de mesure. Les courbes apparaissent une fois que Home Assistant a compilé des statistiques. La fenêtre de sept jours affiche les statistiques déjà disponibles dans Recorder depuis l’installation. Une baisse de la profondeur indique une remontée de la nappe. L’altitude NGF utilise un référentiel vertical et possède son propre graphique.
+
+```yaml
+type: statistics-graph
+title: Profondeur de la nappe
+chart_type: line
+period: hour
+days_to_show: 7
+stat_types:
+  - mean
+entities:
+  - sensor.piezometre_bss003fvea_profondeur_de_la_nappe
+```
+
+```yaml
+type: statistics-graph
+title: Altitude de la nappe (NGF)
+chart_type: line
+period: hour
+days_to_show: 7
+stat_types:
+  - mean
+entities:
+  - sensor.piezometre_bss003fvea_altitude_de_la_nappe_ngf
+```
+
+Voir la documentation Home Assistant des [cartes Entités](https://www.home-assistant.io/dashboards/entities/) et [Graphique de statistiques](https://www.home-assistant.io/dashboards/statistics-graph/).
+
+## Vérifications et limites
+
+- Sur une instance temporaire isolée exécutée sur le serveur DEV, la panne Hub’Eau a été simulée après une première collecte. Les deux mesures sont passées à « indisponible », le diagnostic de source s’est activé et la date de dernière mesure est restée visible. Au rétablissement simulé, les nouvelles valeurs ont repris sous les mêmes identifiants. Recorder a restitué pour chaque capteur la valeur initiale, l’état indisponible et la nouvelle valeur. Les valeurs de cette recette étaient synthétiques.
+- Sur l’instance DEV habituelle, la lecture de Recorder a retrouvé dix moyennes horaires numériques pour chacun des deux capteurs de Ballan-Miré dans la période contrôlée. Les cinq identifiants des cartes ont été vérifiés sur cette instance. La recette vérifie les données du graphique et le contrat YAML. Le rendu visuel des cartes reste à contrôler.

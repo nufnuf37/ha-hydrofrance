@@ -55,15 +55,19 @@ La PR #111 ajoute les options par piézomètre : cadence 60–1 440 min (défaut
 ## Validation multi-station et suivi des tickets
 
 - #20 clôturé après vérification des changements fusionnés (#101, #102, #104) et des tests du transport.
-- Un test natif HA couvre deux stations et deux cadences, la perte et le retour du flux d’une station avec horloge simulée, ainsi que le déchargement et le rechargement avec le même identifiant d’entité. Sur DEV, BSS003FVEA et BSS001HMAP ont été chargées ensemble avec cinq entités chacune et des valeurs numériques sur les deux capteurs de Bourgueil. Après le retrait de l’entrée de test BSS001HMAP, les cinq identifiants de BSS003FVEA et les trois points Recorder de chacun de ses deux capteurs de mesure ont été retrouvés. La vérification Recorder après une panne sur DEV reste ouverte dans #29.
+- Un test natif HA couvre deux stations et deux cadences, la perte et le retour du flux d’une station avec horloge simulée, ainsi que le déchargement et le rechargement avec le même identifiant d’entité. Sur DEV, BSS003FVEA et BSS001HMAP ont été chargées ensemble avec cinq entités chacune et des valeurs numériques sur les deux capteurs de Bourgueil. Après le retrait de l’entrée de test BSS001HMAP, les cinq identifiants de BSS003FVEA et les trois points Recorder de chacun de ses deux capteurs de mesure ont été retrouvés. Voir la [recette Recorder et le tableau de bord](PIEZOMETRY_DASHBOARD.md) pour le suivi du #29.
+
+## Recette Recorder et tableau de bord
+
+- Sur une instance HA 2026.10.4 éphémère et isolée sur le serveur DEV, Recorder a restitué pour la profondeur et l’altitude NGF les valeurs avant panne, l’état indisponible puis les valeurs après rétablissement simulé. Le diagnostic de source et la date de dernière mesure ont été vérifiés. La station de l’instance DEV habituelle n’a pas été utilisée pour provoquer la panne.
+- Sur l’instance DEV habituelle, Recorder a fourni dix moyennes horaires numériques pour chacun des deux capteurs de BSS003FVEA sur la période vérifiée. Le [guide](PIEZOMETRY_DASHBOARD.md) fournit l’installation privée et les cartes natives associées. Le rendu visuel reste à contrôler.
 
 ## Prochaines priorités
-1. Vérifier la conservation de l’historique Recorder après une panne et un rétablissement sur DEV.
-2. Vérifier séparément le workflow de déploiement automatique DEV.
-3. Compléter les icônes et les diagnostics de fraîcheur et de collecte. Préserver IDs, unités et historiques.
-4. Vérifier la compatibilité des statistiques Recorder et les limites de la distribution.
-5. Tendances 24 h/7 j/30 j, import historique opt-in via interfaces publiques HA après ADR et vérification de couverture. Pas d'IPS inventé.
-6. Stabiliser le MVP avant modules suivants : origine eau potable, qualité ARS, hydrométrie, restrictions/vigilance, pluviométrie, qualité environnementale, consommation, dashboards.
+1. Vérifier séparément le workflow de déploiement automatique DEV.
+2. Compléter les icônes et les diagnostics de fraîcheur et de collecte. Préserver IDs, unités et historiques.
+3. Vérifier les limites de la distribution et élargir la validation des statistiques Recorder.
+4. Tendances 24 h/7 j/30 j, import historique opt-in via interfaces publiques HA après ADR et vérification de couverture. Pas d'IPS inventé.
+5. Stabiliser le MVP avant modules suivants : origine eau potable, qualité ARS, hydrométrie, restrictions/vigilance, pluviométrie, qualité environnementale, consommation, dashboards.
 Découpage v0.0.2 (sélection), v0.0.3 (localisation), v0.0.4 (ergonomie), v0.0.5 (options), v0.0.6 (historique/tendances), v0.1.0 (MVP) proposé et non contractuel. Aucune publication sans accord explicite.
 
 ## Environnement de test
