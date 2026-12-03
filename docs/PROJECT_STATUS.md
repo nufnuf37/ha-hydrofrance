@@ -74,6 +74,12 @@ Les cinq entités existantes disposent d’icônes déclaratives Home Assistant,
 
 PR #116, code `d2e678b8d625ea021d26c4f1cbcc2513abd904ba` : [contrôles Python](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47127300684), [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47127296018) et [déploiement DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47127216074) réussis. Après le redémarrage sur HA 2026.10.4, la lecture du registre DEV a confirmé l’entrée BSS003FVEA et ses cinq identifiants. Le rendu des icônes et la relecture des points Recorder pour cette PR restent à vérifier via une session HA DEV authentifiée.
 
+La PR #116 est fusionnée dans `dceab1faec0d3bc32712c591ab2bf7ebcfc39422`. Après le [déploiement depuis main](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47128508769), l’entrée DEV et les cinq identifiants correspondent au registre vérifié sur la branche. Le fichier Recorder a conservé son identité dans le volume. Les [tests natifs sur main](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47128508624) sont verts. La relecture des points et le rendu des icônes restent à faire via une session HA DEV authentifiée.
+
+## Préparation de l’historique
+
+Le prototype #66 exerce Recorder en CI sur des données synthétiques. La [proposition sur les séries externes](adr/HISTORICAL_STATISTICS.md) définit leur coexistence avec les séries natives. La [qualification #67](api/PIEZOMETRY_EVIDENCE.md#chroniques-historiques-ades--3-décembre-2026) couvre une fenêtre historique paginée de Bourgueil et un cas vide.
+
 ## Prochaines priorités
 1. Contrôler les prochains déploiements DEV et valider un changement de version lors d’une mise à niveau planifiée.
 2. Vérifier les icônes, l’export de diagnostic, les identifiants de BSS003FVEA et son historique Recorder après déploiement DEV.
