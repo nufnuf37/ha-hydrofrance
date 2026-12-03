@@ -50,7 +50,7 @@ async def _release(hass: HomeAssistant, entry: ConfigEntry, runtime: Runtime) ->
     runtime.entries.discard(entry.entry_id)
     station = entry.data["bss_id"]
     runtime.station_codes.pop(station, None)
-    await runtime.history.cancel(station)
+    await runtime.history.release_station(station)
     if not runtime.entries and hass.data.get(DOMAIN) is runtime:
         hass.data.pop(DOMAIN)
         await runtime.polling.close()

@@ -87,7 +87,8 @@
         "menu_options": {
           "collection": "Collection settings",
           "history_start": "Import ADES history",
-          "history_cancel": "View progress or cancel the import"
+          "history_cancel": "View progress or cancel the import",
+          "history_result": "View last import result"
         }
       },
       "collection": {
@@ -122,7 +123,11 @@
       "history_unavailable": "The station must be loaded and Recorder enabled.",
       "history_started": "The import was started. Reopen the station options to see its progress or cancel it.",
       "history_idle": "The selected import is no longer active.",
-      "history_cancelled": "The import was cancelled."
+      "history_cancelled": "The import was cancelled.",
+      "history_no_result": "There is no import result available for this station.",
+      "history_result_completed": "Import finished. {completed} of {total} days processed from {start} through {end} (exclusive).",
+      "history_result_cancelled": "Import cancelled. {completed} of {total} days processed from {start} through {end} (exclusive). Use the same dates to resume.",
+      "history_result_failed": "Import failed. {completed} of {total} days processed from {start} through {end} (exclusive). Check the Home Assistant logs and use the same dates to retry."
     }
   },
   "entity": {

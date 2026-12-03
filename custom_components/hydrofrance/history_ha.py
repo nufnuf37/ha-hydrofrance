@@ -5,6 +5,8 @@ import asyncio
 from dataclasses import dataclass
 from datetime import date, timedelta
 from math import isclose
+import logging
+from typing import Literal
 
 import probatio
 from homeassistant.config_entries import ConfigEntryState
@@ -20,6 +22,9 @@ from .api.piezometry import PiezometryClient
 from .const import DOMAIN
 from .historical_import import HistoricalImporter, ImportRange
 from .historical_statistics import HistoricalStatistics
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class HistoryCheckpoints:
@@ -129,12 +134,20 @@ class HistoryJob:
         self.next_date = next_date
 
 
+@dataclass(frozen=True, slots=True)
+class HistoryResult:
+    request: ImportRange
+    next_date: date | None
+    outcome: Literal["completed", "cancelled", "failed"]
+
+
 class HistoryJobs:
     """Own service jobs independently of the live polling tasks."""
 
     def __init__(self, hass: HomeAssistant, client: PiezometryClient) -> None:
         self._hass = hass
         self._jobs: dict[str, tuple[HistoryJob, asyncio.Task[None]]] = {}
+        self._results: dict[str, HistoryResult] = {}
 
         async def write(station: str, statistics: HistoricalStatistics) -> None:
             await write_statistics(hass, station, statistics)
@@ -154,8 +167,29 @@ class HistoryJobs:
             self._importer.run(request, on_checkpoint=job.advance), "Import HydroFrance history"
         )
         self._jobs[station] = (job, task)
-        task.add_done_callback(lambda _: self._jobs.pop(station, None))
+        task.add_done_callback(lambda done: self._finish(job, done))
         return task
+
+    def _finish(self, job: HistoryJob, task: asyncio.Task[None]) -> None:
+        station = job.request.station
+        self._jobs.pop(station, None)
+        outcome: Literal["completed", "cancelled", "failed"]
+        if task.cancelled():
+            outcome = "cancelled"
+        elif (error := task.exception()) is not None:
+            outcome = "failed"
+            _LOGGER.warning("ADES history import failed: %s", type(error).__name__)
+        else:
+            outcome = "completed"
+        self._results[station] = HistoryResult(job.request, job.next_date, outcome)
+
+    def last_result(self, station: str) -> HistoryResult | None:
+        return self._results.get(station)
+
+    async def release_station(self, station: str) -> None:
+        """Stop the job and drop its in-memory result on entry unload."""
+        await self.cancel(station)
+        self._results.pop(station, None)
 
     async def run(self, request: ImportRange) -> None:
         try:
