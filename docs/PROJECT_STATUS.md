@@ -1,0 +1,49 @@
+# État du projet HydroFrance
+
+Dernière mise à jour : 3 décembre 2026. Ce document est un instantané : GitHub (branches, PR, issues, CI) prime sur les statuts ci-dessous.
+
+## Périmètre et état
+Dépôt privé nufnuf37/ha-hydrofrance, domaine hydrofrance, Apache-2.0. Pas de release publiée. Manifeste 0.0.1. Le MVP piézométrique fonctionne sur une instance HA DEV réelle, mais n'est pas encore stabilisé ni destiné à la production. Roadmap : docs/ROADMAP.md ; backlog : docs/BACKLOG.md ; vision : docs/PRODUCT_VISION.md. Les 98 issues initiales ne sont pas toutes terminées : consulter leurs critères avant clôture.
+
+## Historique des fusions
+- #99 : fondations, laboratoire API.
+- #100 : modèle d'observation et preuves API.
+- #101 : client HTTP async et adaptateurs API Géo / Hub'Eau.
+- #102 : collecte mutualisée, cache et gestion de Retry-After.
+- #103 : CI native HA et sandbox Docker.
+- #104 : ConfigFlow, coordinator, cycle de vie, capteurs, diagnostics, FR/EN.
+- Dernière fusion fonctionnelle connue : ef532d5274d004986ebb192d20c62d0ad577366c.
+
+## Validation automatisée
+PR #104 : 26 tests unittest et 5 tests HA réussis. CI de référence : HA Core 2026.10.4, Python 3.14, pytest-homeassistant-custom-component 0.13.375 ; tests Python indépendants sur 3.12. La version minimale HA supportée n'est pas définie. Les tests natifs utilisent des API simulées. Les contrôles Ruff/mypy, matrice de compatibilité et validation de distribution restent à compléter.
+- CI HA #104 : https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47023392202
+- PR #106, head 5fbf0de3ea33a1d01fe81aa412fdf5ababb69efc : Scaffold checks 47026415741 et HA runtime tests 47026415846 réussis (vérifiés le 3 décembre).
+- La PR #106 est encore ouverte et en brouillon au moment de ce document. Revue puis recette nécessaires ; aucune fusion réalisée dans cette mise à jour documentaire.
+
+## Recette réelle HA DEV
+Le 3 décembre 2026, l'utilisateur a installé HydroFrance et configuré BSS003FVEA. Capture de la page appareil : profondeur 24,153 m ; altitude NGF 61,407 m ; dernière mesure « Avant-hier » ; données obsolètes OK ; source indisponible OK. Les cinq entités sont visibles. Valeurs historiques de recette, pas des données actuelles. GPS HA prérempli, découverte et sélection fonctionnent. Aucun test de persistance après redémarrage, d'historisation Recorder ou de panne réelle confirmé.
+Une liste de 16 stations a d'abord entraîné de nombreux échecs de configuration ; l'utilisateur a ensuite confirmé que la sixième station fonctionne. Ne pas interpréter le premier signalement comme une panne générale. La station existante doit rester configurée et conserver ses identifiants.
+
+## Preuves API et blocages
+- API Géo : lookup Tours 37261 vérifié. Hub'Eau stations bbox et chroniques_tr HTTP 200/206 qualifiés partiellement. Voir docs/api/PIEZOMETRY_EVIDENCE.md.
+- Régression 47025186064 : 12 identifiants publics testés via bss_id et code_bss. Ballan-Miré BSS003FVEA et Bourgueil BSS001HMAP renvoient des mesures ; les autres renvoient des réponses vides sur au moins un filtre, deux requêtes secondaires ont expiré. Ne pas généraliser à toutes les stations ni traiter le référentiel comme une preuve de télémétrie.
+- BSS001HMAP : test utilisateur curl sur serveur puis JsonClient/PiezometryClient dans le conteneur HA réussi. API 1.4.3 ; 2281 lignes annoncées ; mesure 2026-12-02T04:00:00Z, profondeur 3,19 m, altitude NGF 29,14 m, repère 32,33 m, timestamp millisecondes 1796184000000. Les deux identifiants renvoient la même première mesure. La cause d'un éventuel échec résiduel pour cette station dans l'UI n'est pas établie.
+- Le référentiel a renvoyé un nom de commune incohérent pour BSS004LBWJ (Montendre) ; vérifier les métadonnées et leur provenance, ne pas corriger arbitrairement.
+- BDLISA WPS HTTPS : échec TLS. Aucun fallback HTTP ni désactivation TLS. codes_bdlisa dans stations ne démontrent ni la nappe sous le domicile ni l'origine de l'eau potable.
+- communes_udi : timeout 25 s ; resultats_dis non qualifié. Les autres sources et licences restent à qualifier selon docs/API_CONTRACTS.md.
+- Aucun historique importé, aucune carte personnalisée, aucun calcul IPS validé.
+
+## Travail en cours
+PR #106 https://github.com/nufnuf37/ha-hydrofrance/pull/106, dev/station-discovery-fix. Préqualification des mesures avant choix, limite 24 candidats et budget 90 s, commune/âge, fallback code_bss si réponse vide, diagnostics sans coordonnées, conservation des candidats validés sur timeout. CI verte ; recette de la branche non effectuée. Revoir durée du parcours UI, gestion des recherches partielles, limitation fournisseur et tests négatifs avant fusion. Éviter les appels répétés ou non bornés. Ne pas prétendre avoir testé l'UI distante.
+
+## Prochaines priorités
+1. Revoir #106, fusionner après validation suffisante, demander une recette DEV avec mise à jour et redémarrage sans supprimer l'entrée existante.
+2. ConfigFlow : choix domicile HA, commune/code postal (API Géo), GPS, identifiant BSS direct ; confirmation et distinction des sources géographiques. Recherche assistée et liste de stations récentes, sans remplacement automatique.
+3. Métadonnées vérifiées (commune, nom officiel, aquifères, profondeur du forage, repère, lien officiel), icônes et diagnostics de fraîcheur/collecte. Préserver IDs, unités et historiques.
+4. OptionsFlow, intervalle et seuil configurables, cycle de vie et isolation multi-entrées ; tests de redémarrage, panne et Recorder.
+5. Tendances 24 h/7 j/30 j, import historique opt-in via interfaces publiques HA après ADR et vérification de couverture. Pas d'IPS inventé.
+6. Stabiliser le MVP avant modules suivants : origine eau potable, qualité ARS, hydrométrie, restrictions/vigilance, pluviométrie, qualité environnementale, consommation, dashboards.
+Découpage v0.0.2 (sélection), v0.0.3 (localisation), v0.0.4 (ergonomie), v0.0.5 (options), v0.0.6 (historique/tendances), v0.1.0 (MVP) proposé et non contractuel. Aucune publication sans accord explicite.
+
+## Environnement de test
+Instance HA DEV distincte de la production, créée par l'utilisateur. Accès LAN uniquement, non accessible depuis l'environnement distant de l'agent. Adresse et paramètres personnels hors Git. Voir docs/HA_TEST_ENVIRONMENT.md et dev/compose.yaml (bind loopback par défaut ; le déploiement utilisateur peut différer). Vérifier le chemin du clone et le nom du conteneur auprès de l'utilisateur si nécessaire. Ne pas modifier le serveur, ouvrir de port ou demander de secret sans nécessité et autorisation. 
