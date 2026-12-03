@@ -36,7 +36,7 @@ def sample(start, value):
 
 
 @pytest.mark.asyncio
-async def test_external_statistics_replay_and_isolation(hass, recorder_mock):
+async def test_external_statistics_replay_and_isolation(recorder_mock, hass):
     """External imports replace the same hour and leave native rows intact."""
     native = metadata(NATIVE_ID, "recorder")
     external = metadata(EXTERNAL_ID, "hydrofrance")
@@ -62,15 +62,15 @@ async def test_external_statistics_replay_and_isolation(hass, recorder_mock):
     )
 
     assert [row["start"] for row in result[EXTERNAL_ID]] == [
-        START.timestamp() * 1000,
-        (START + timedelta(hours=2)).timestamp() * 1000,
+        START.timestamp(),
+        (START + timedelta(hours=2)).timestamp(),
     ]
     assert [row["mean"] for row in result[EXTERNAL_ID]] == [3.21, 3.19]
     assert [row["mean"] for row in result[NATIVE_ID]] == [12.5]
 
 
 @pytest.mark.asyncio
-async def test_external_statistics_reject_off_hour_timestamp(hass, recorder_mock):
+async def test_external_statistics_reject_off_hour_timestamp(recorder_mock, hass):
     """The importer must assign samples to whole UTC-hour buckets."""
     with pytest.raises(HomeAssistantError, match="top of the hour"):
         async_add_external_statistics(
