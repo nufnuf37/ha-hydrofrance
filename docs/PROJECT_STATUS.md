@@ -42,10 +42,12 @@ La PR #107 (code `ab6c03441e3eebbce270e4115b3479e11a6600db`) ajoute le choix du 
 
 La PR #108 ajoute la recherche par nom/code postal (API Géo). [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47085017200) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47085017268) réussis sur le code `9fd47b0154133718463f493f6e4d4bcd9094b2d2`. Recette DEV après redémarrage : huit communes pour 37190, message attendu pour 00000 et six stations après sélection de Tours. Les cinq entités existantes et les points Recorder vérifiés sont conservés. Les formulaires temporaires ont été annulés.
 
+La PR #109 ajoute la saisie directe d’un identifiant BSS. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47086510171) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47086510385) réussis sur le code `fc394b9bbf622f94ba540077c709086a1e3382e4`. Recette DEV après redémarrage : erreurs distinctes pour le format invalide et l’identifiant absent. Une saisie de BSS001HMAP en minuscules et entourée d’espaces a proposé la station de Bourgueil à confirmer. Formulaires annulés sans création d’entrée. Le contrôle de doublon est couvert par le test automatisé. Les cinq entités existantes et les points Recorder vérifiés sont conservés.
+
 ## Prochaines priorités
-1. ConfigFlow #23/#26 : valider la saisie directe d’un identifiant BSS, puis poursuivre les métadonnées des stations.
+1. Enrichir les métadonnées des stations à partir de champs Hub’Eau vérifiés.
 2. Vérifier séparément le workflow de déploiement automatique DEV.
-3. Métadonnées vérifiées (commune, nom officiel, aquifères, profondeur du forage, repère, lien officiel), icônes et diagnostics de fraîcheur/collecte. Préserver IDs, unités et historiques.
+3. Compléter les icônes et les diagnostics de fraîcheur et de collecte. Préserver IDs, unités et historiques.
 4. OptionsFlow, intervalle et seuil configurables, cycle de vie et isolation multi-entrées ; tests de redémarrage, panne et Recorder.
 5. Tendances 24 h/7 j/30 j, import historique opt-in via interfaces publiques HA après ADR et vérification de couverture. Pas d'IPS inventé.
 6. Stabiliser le MVP avant modules suivants : origine eau potable, qualité ARS, hydrométrie, restrictions/vigilance, pluviométrie, qualité environnementale, consommation, dashboards.
