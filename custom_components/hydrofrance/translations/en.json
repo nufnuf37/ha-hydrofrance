@@ -83,6 +83,14 @@
   "options": {
     "step": {
       "init": {
+        "title": "Groundwater station",
+        "menu_options": {
+          "collection": "Collection settings",
+          "history_start": "Import ADES history",
+          "history_cancel": "View progress or cancel the import"
+        }
+      },
+      "collection": {
         "title": "Groundwater station settings",
         "data": {
           "scan_interval_minutes": "Collection interval (min)",
@@ -92,7 +100,29 @@
           "scan_interval_minutes": "From 60 to 1,440 minutes. Hub’Eau may require a longer wait.",
           "stale_hours": "From 6 to 168 hours after the measurement time."
         }
+      },
+      "history_start": {
+        "title": "Import ADES history",
+        "description": "Choose 1 to 366 complete UTC days. The import runs in the background. Reuse the same dates to resume an interrupted import.",
+        "data": {
+          "start": "Start date (inclusive)",
+          "end": "End date (exclusive)"
+        }
+      },
+      "history_cancel": {
+        "title": "Cancel ADES import",
+        "description": "{completed} of {total} days processed over {start} through {end} (exclusive). Submit to cancel the import. Recorded statistics are kept."
       }
+    },
+    "error": {
+      "history_invalid_range": "Choose 1 to 366 complete UTC days ending at or before today's UTC date.",
+      "history_busy": "An import is already running for this station."
+    },
+    "abort": {
+      "history_unavailable": "The station must be loaded and Recorder enabled.",
+      "history_started": "The import was started. Reopen the station options to see its progress or cancel it.",
+      "history_idle": "The selected import is no longer active.",
+      "history_cancelled": "The import was cancelled."
     }
   },
   "entity": {

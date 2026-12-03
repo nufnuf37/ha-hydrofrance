@@ -141,7 +141,9 @@ class HistoryJobs:
 
         self._importer = HistoricalImporter(client, HistoryCheckpoints(hass), write)
 
-    async def run(self, request: ImportRange) -> None:
+    def start(self, request: ImportRange) -> asyncio.Task[None]:
+        """Reserve the station before scheduling its import."""
+        request.validate()
         station = request.station
         if station in self._jobs:
             raise ServiceValidationError(
@@ -152,8 +154,12 @@ class HistoryJobs:
             self._importer.run(request, on_checkpoint=job.advance), "Import HydroFrance history"
         )
         self._jobs[station] = (job, task)
+        task.add_done_callback(lambda _: self._jobs.pop(station, None))
+        return task
+
+    async def run(self, request: ImportRange) -> None:
         try:
-            await task
+            await self.start(request)
         except asyncio.CancelledError:
             caller = asyncio.current_task()
             if caller is not None and caller.cancelling():
@@ -165,8 +171,6 @@ class HistoryJobs:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="history_failed"
             ) from err
-        finally:
-            self._jobs.pop(station, None)
 
     def status(self, station: str) -> ServiceResponse:
         if (active := self._jobs.get(station)) is None:
@@ -183,12 +187,20 @@ class HistoryJobs:
             "total_days": (end - start).days,
         }
 
-    async def cancel(self, station: str) -> None:
-        if (active := self._jobs.get(station)) is not None:
-            _, task = active
-            if not task.cancelling():
-                task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+    def active_task(self, station: str) -> asyncio.Task[None] | None:
+        active = self._jobs.get(station)
+        return active[1] if active is not None else None
+
+    async def cancel(
+        self, station: str, *, expected: asyncio.Task[None] | None = None
+    ) -> bool:
+        task = self.active_task(station)
+        if task is None or (expected is not None and task is not expected):
+            return False
+        if not task.cancelling():
+            task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        return True
 
 
 def register_actions(hass: HomeAssistant) -> None:

@@ -17,6 +17,16 @@ class ImportRange:
     start: date
     end: date
 
+    def validate(self) -> None:
+        """Require a bounded range of complete UTC days."""
+        if (
+            not self.station or self.station != self.station.strip()
+            or type(self.start) is not date or type(self.end) is not date
+            or not timedelta(0) < self.end - self.start <= MAX_DURATION
+            or self.end > datetime.now(timezone.utc).date()
+        ):
+            raise ValueError("Invalid history range")
+
 
 class Checkpoints(Protocol):
     """Persist the next UTC date for a station and its requested range."""
@@ -47,13 +57,7 @@ class HistoricalImporter:
         self, request: ImportRange, *, on_checkpoint: Callable[[date], None] | None = None
     ) -> None:
         """Resume from the saved day and finish only complete UTC windows."""
-        if (
-            not request.station or request.station != request.station.strip()
-            or type(request.start) is not date or type(request.end) is not date
-            or not timedelta(0) < request.end - request.start <= MAX_DURATION
-            or request.end > datetime.now(timezone.utc).date()
-        ):
-            raise ValueError("Invalid history range")
+        request.validate()
         station = request.station
         if station in self._active:
             raise RuntimeError("An import is already running for this station")
