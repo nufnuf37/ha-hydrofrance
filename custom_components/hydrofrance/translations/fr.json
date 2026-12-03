@@ -14,7 +14,7 @@
         "title": "Choisir un piézomètre",
         "description": "Sélectionnez une station. La proximité ne garantit pas une connexion à votre nappe ou à votre réseau d’eau potable.",
         "data": {
-          "bss_id": "Station (BSS · distance · aquifères)"
+          "bss_id": "Station (commune · distance · BSS · âge de la mesure · aquifères)"
         }
       }
     },
@@ -23,7 +23,8 @@
       "no_stations": "Aucune station trouvée dans ce rayon.",
       "invalid_station": "Station invalide.",
       "no_measurements": "Aucune mesure exploitable pour cette station.",
-      "stale_station": "La dernière mesure n’est pas récente (48 h maximum). Choisissez une autre station."
+      "stale_station": "La dernière mesure n’est pas récente (48 h maximum). Choisissez une autre station.",
+      "no_recent_stations": "Aucune mesure récente trouvée parmi les 24 stations vérifiées au maximum. Augmentez le rayon ou réessayez plus tard."
     },
     "abort": {
       "already_configured": "Cette station est déjà configurée."
