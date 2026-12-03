@@ -14,6 +14,13 @@ async def async_setup_entry(hass, entry, async_add_entities):
         GroundwaterSensor(entry.runtime_data, "groundwater_elevation", "elevation_ngf_m"),
         ObservationDateSensor(entry.runtime_data, "last_observation"),
     ])
+    if entry.runtime_data.ades_trends_enabled:
+        from .trend_ha import ADESDepthTrendCoordinator, ADESDepthTrendSensor, WINDOWS
+
+        live = entry.runtime_data
+        trends = ADESDepthTrendCoordinator(hass, entry, live.station)
+        await trends.async_refresh()
+        async_add_entities([ADESDepthTrendSensor(trends, live, label) for label in WINDOWS])
 
 
 class GroundwaterSensor(StationEntity, SensorEntity):

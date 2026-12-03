@@ -88,7 +88,8 @@
           "collection": "Collection settings",
           "history_start": "Import ADES history",
           "history_cancel": "View progress or cancel the import",
-          "history_result": "View last import result"
+          "history_result": "View last import result",
+          "trend_settings": "ADES depth trends"
         }
       },
       "collection": {
@@ -113,11 +114,19 @@
       "history_cancel": {
         "title": "Cancel ADES import",
         "description": "{completed} of {total} days processed over {start} through {end} (exclusive). Submit to cancel the import. Recorded statistics are kept."
+      },
+      "trend_settings": {
+        "title": "ADES depth trends",
+        "description": "Show 24-hour, 7-day and 30-day trends calculated from the latest imported ADES depth statistics. Changing this setting reloads the station.",
+        "data": {
+          "ades_trends": "Enable ADES depth trend sensors"
+        }
       }
     },
     "error": {
       "history_invalid_range": "Choose 1 to 366 complete UTC days ending at or before today's UTC date.",
-      "history_busy": "An import is already running for this station."
+      "history_busy": "An import is already running for this station.",
+      "trends_recorder_required": "Enable Recorder to use ADES depth trends."
     },
     "abort": {
       "history_unavailable": "The station must be loaded and Recorder enabled.",
@@ -155,6 +164,48 @@
           },
           "investigation_depth_m": {
             "name": "Investigation depth (m)"
+          }
+        }
+      },
+      "ades_depth_trend_24h": {
+        "name": "ADES depth trend 24 h",
+        "state_attributes": {
+          "previous_hour_utc": {
+            "name": "Comparison hour (UTC)"
+          },
+          "latest_hour_utc": {
+            "name": "Latest imported hour (UTC)"
+          },
+          "sampled_hours": {
+            "name": "Hours with measurements"
+          }
+        }
+      },
+      "ades_depth_trend_7d": {
+        "name": "ADES depth trend 7 days",
+        "state_attributes": {
+          "previous_hour_utc": {
+            "name": "Comparison hour (UTC)"
+          },
+          "latest_hour_utc": {
+            "name": "Latest imported hour (UTC)"
+          },
+          "sampled_hours": {
+            "name": "Hours with measurements"
+          }
+        }
+      },
+      "ades_depth_trend_30d": {
+        "name": "ADES depth trend 30 days",
+        "state_attributes": {
+          "previous_hour_utc": {
+            "name": "Comparison hour (UTC)"
+          },
+          "latest_hour_utc": {
+            "name": "Latest imported hour (UTC)"
+          },
+          "sampled_hours": {
+            "name": "Hours with measurements"
           }
         }
       }

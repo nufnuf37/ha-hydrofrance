@@ -21,7 +21,7 @@ from .api.http import ApiError
 from .api.piezometry import PiezometryClient
 from .const import DOMAIN
 from .historical_import import HistoricalImporter, ImportRange
-from .historical_statistics import HistoricalStatistics
+from .historical_statistics import HistoricalStatistics, external_statistic_id
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -82,7 +82,7 @@ async def write_statistics(
     ):
         if not rows:
             continue
-        statistic_id = f"{DOMAIN}:{station.lower()}_{quantity}"
+        statistic_id = external_statistic_id(station, quantity)
         points: list[StatisticData] = [
             {"start": row.start, "mean": row.mean, "min": row.minimum, "max": row.maximum}
             for row in rows

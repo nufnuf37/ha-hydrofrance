@@ -156,3 +156,25 @@ async def test_history_job_resumes_with_real_recorder_and_store(recorder_mock, h
         for row in result[series]:
             assert [row[key] for key in ("mean", "min", "max")] == [value] * 3
     assert [row["mean"] for row in result[NATIVE_ID]] == [12.5]
+
+
+@pytest.mark.asyncio
+async def test_read_ades_depth_trends_from_external_series(recorder_mock, hass):
+    """Use imported hourly depth means, even when the native series is newer."""
+    from custom_components.hydrofrance.trend_ha import read_depth_trends
+
+    native = metadata(NATIVE_ID, "recorder")
+    external = metadata(EXTERNAL_ID, "hydrofrance")
+    async_import_statistics(hass, native, [sample(START + timedelta(days=1), 99.0)])
+    async_add_external_statistics(hass, external, [
+        sample(START - timedelta(days=30), 9.0),
+        sample(START - timedelta(days=7, hours=3), 8.0),
+        sample(START - timedelta(hours=26), 6.0),
+        sample(START, 5.0),
+    ])
+    await async_recorder_block_till_done(hass)
+    trends = await read_depth_trends(hass, "BSS001HMAP")
+    assert [result.rise_m for result in trends.values()] == [1, 3, 4]
+    assert [result.sample_count for result in trends.values()] == [2, 3, 4]
+    assert all(result.latest_at == START for result in trends.values())
+    assert await read_depth_trends(hass, "BSS003FVEA") == {}

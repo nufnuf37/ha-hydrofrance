@@ -11,7 +11,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api.http import JsonClient
 from .api.piezometry import PiezometryClient
-from .const import DOMAIN
+from .const import CONF_ADES_TRENDS, DOMAIN
 from .coordinator import PiezometryCoordinator
 from .history_ha import HistoryJobs
 from .polling import SharedPolling
@@ -58,6 +58,9 @@ async def _release(hass: HomeAssistant, entry: ConfigEntry, runtime: Runtime) ->
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     coordinator = entry.runtime_data
+    if entry.options.get(CONF_ADES_TRENDS, False) != coordinator.ades_trends_enabled:
+        await hass.config_entries.async_reload(entry.entry_id)
+        return
     coordinator.apply_options(entry.options)
     coordinator.async_update_listeners()
 

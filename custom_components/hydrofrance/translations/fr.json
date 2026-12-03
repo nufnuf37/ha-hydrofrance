@@ -88,7 +88,8 @@
           "collection": "Paramètres de collecte",
           "history_start": "Importer l’historique ADES",
           "history_cancel": "Voir la progression ou annuler l’import",
-          "history_result": "Voir le résultat du dernier import"
+          "history_result": "Voir le résultat du dernier import",
+          "trend_settings": "Tendances de profondeur ADES"
         }
       },
       "collection": {
@@ -113,11 +114,19 @@
       "history_cancel": {
         "title": "Annuler l’import ADES",
         "description": "{completed} jours traités sur {total} pour la période du {start} au {end} exclu. Validez pour annuler l’import. Les statistiques enregistrées sont conservées."
+      },
+      "trend_settings": {
+        "title": "Tendances de profondeur ADES",
+        "description": "Afficher les tendances sur 24 h, 7 j et 30 j calculées à partir des dernières statistiques de profondeur ADES importées. Modifier ce réglage recharge la station.",
+        "data": {
+          "ades_trends": "Activer les capteurs de tendance ADES"
+        }
       }
     },
     "error": {
       "history_invalid_range": "Choisissez de 1 à 366 jours UTC complets, avec une date de fin au plus tard aujourd’hui en UTC.",
-      "history_busy": "Un import est déjà en cours pour cette station."
+      "history_busy": "Un import est déjà en cours pour cette station.",
+      "trends_recorder_required": "Activez Recorder pour utiliser les tendances de profondeur ADES."
     },
     "abort": {
       "history_unavailable": "La station doit être chargée et Recorder actif.",
@@ -155,6 +164,48 @@
           },
           "investigation_depth_m": {
             "name": "Profondeur d’investigation (m)"
+          }
+        }
+      },
+      "ades_depth_trend_24h": {
+        "name": "Tendance de profondeur ADES 24 h",
+        "state_attributes": {
+          "previous_hour_utc": {
+            "name": "Heure de comparaison (UTC)"
+          },
+          "latest_hour_utc": {
+            "name": "Dernière heure importée (UTC)"
+          },
+          "sampled_hours": {
+            "name": "Heures avec mesure"
+          }
+        }
+      },
+      "ades_depth_trend_7d": {
+        "name": "Tendance de profondeur ADES 7 j",
+        "state_attributes": {
+          "previous_hour_utc": {
+            "name": "Heure de comparaison (UTC)"
+          },
+          "latest_hour_utc": {
+            "name": "Dernière heure importée (UTC)"
+          },
+          "sampled_hours": {
+            "name": "Heures avec mesure"
+          }
+        }
+      },
+      "ades_depth_trend_30d": {
+        "name": "Tendance de profondeur ADES 30 j",
+        "state_attributes": {
+          "previous_hour_utc": {
+            "name": "Heure de comparaison (UTC)"
+          },
+          "latest_hour_utc": {
+            "name": "Dernière heure importée (UTC)"
+          },
+          "sampled_hours": {
+            "name": "Heures avec mesure"
           }
         }
       }

@@ -13,6 +13,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .api.http import ApiError
 from .api.piezometry import PiezometryClient, StationReference
 from .const import (
+    CONF_ADES_TRENDS,
     CONF_SCAN_INTERVAL_MINUTES,
     CONF_STALE_HOURS,
     DEFAULT_GROUNDWATER_STALE_HOURS,
@@ -32,6 +33,7 @@ class PiezometryCoordinator(DataUpdateCoordinator[PollResult]):
             name="HydroFrance piezometry",
             update_interval=timedelta(minutes=5),
         )
+        self.ades_trends_enabled = entry.options.get(CONF_ADES_TRENDS, False)
         self.station = entry.data["bss_id"]
         self.station_code = entry.data["code_bss"]
         self.aquifer_codes = tuple(entry.data.get("aquifer_codes", []))
