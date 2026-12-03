@@ -13,6 +13,7 @@ Dépôt privé nufnuf37/ha-hydrofrance, domaine hydrofrance, Apache-2.0. Pas de 
 - #103 : CI native HA et sandbox Docker.
 - #104 : ConfigFlow, coordinator, cycle de vie, capteurs, diagnostics, FR/EN.
 - #106 : préqualification des stations et conservation des résultats partiels. Fusion `3f458400ce6d95037940d7137c4176d8f5c5ebf3`.
+- #107 : choix explicite domicile ou coordonnées. Fusion `286425b41ba905793e2fa529aac294deb5a02a43`.
 
 ## Validation automatisée
 PR #104 : 26 tests unittest et 5 tests HA réussis. CI de référence : HA Core 2026.10.4, Python 3.14, pytest-homeassistant-custom-component 0.13.375 ; tests Python indépendants sur 3.12. La version minimale HA supportée n'est pas définie. Les tests natifs utilisent des API simulées. Les contrôles Ruff/mypy, matrice de compatibilité et validation de distribution restent à compléter.
@@ -39,7 +40,7 @@ PR #106 https://github.com/nufnuf37/ha-hydrofrance/pull/106, dev/station-discove
 La PR #107 (code `ab6c03441e3eebbce270e4115b3479e11a6600db`) ajoute le choix du domicile ou des coordonnées manuelles avec confirmation du rayon. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47083489766) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47083489659) réussis. Sur DEV, le formulaire domicile a été vérifié sans lancer la recherche à cette adresse. Le parcours coordonnées a proposé six stations autour d’un point public à Tours. Après redémarrage, les cinq entités existantes et les points Recorder vérifiés sont toujours présents.
 
 ## Prochaines priorités
-1. ConfigFlow #23 : compléter la recherche par commune/code postal (API Géo) et la saisie d’un identifiant BSS direct.
+1. ConfigFlow #23/#25 : recherche par nom/code postal via API Géo, avec choix explicite de la commune. Voir les échantillons publics dans API_CONTRACTS. Étape suivante : saisie directe d’un identifiant BSS.
 2. Vérifier séparément le workflow de déploiement automatique DEV.
 3. Métadonnées vérifiées (commune, nom officiel, aquifères, profondeur du forage, repère, lien officiel), icônes et diagnostics de fraîcheur/collecte. Préserver IDs, unités et historiques.
 4. OptionsFlow, intervalle et seuil configurables, cycle de vie et isolation multi-entrées ; tests de redémarrage, panne et Recorder.

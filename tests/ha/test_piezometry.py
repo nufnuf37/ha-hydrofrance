@@ -10,7 +10,8 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.hydrofrance.api.http import RateLimited
+from custom_components.hydrofrance.api.geo import CommuneCentre
+from custom_components.hydrofrance.api.http import ApiUnavailable, RateLimited
 from custom_components.hydrofrance.api.piezometry import Station
 from custom_components.hydrofrance.models import GroundwaterObservation
 
@@ -35,7 +36,7 @@ async def test_config_flow(hass):
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
         assert result["type"] == FlowResultType.MENU
-        assert result["menu_options"] == ["home", "coordinates"]
+        assert result["menu_options"] == ["home", "coordinates", "commune"]
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {
             "next_step_id": "coordinates",
         })
@@ -176,3 +177,52 @@ async def test_home_location_waits_for_confirmation(hass):
         assert result["step_id"] == "home"
         assert result["errors"]["base"] == "no_stations"
         client.discover.assert_awaited_once_with(47.394, 0.684, 35)
+
+
+async def open_commune_form(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    return await hass.config_entries.flow.async_configure(result["flow_id"], {
+        "next_step_id": "commune",
+    })
+
+
+@pytest.mark.asyncio
+async def test_commune_selection_is_explicit(hass):
+    results = [
+        CommuneCentre("37014", "Azay-le-Rideau", "37", 47.2737, 0.4616),
+        CommuneCentre("37067", "Cheillé", "37", 47.2388, 0.4343),
+    ]
+    client = AsyncMock()
+    client.discover.return_value = [STATION]
+    client.latest.return_value = observation()
+    with (
+        patch("custom_components.hydrofrance.config_flow.search_communes", return_value=results),
+        patch("custom_components.hydrofrance.config_flow.create_client", return_value=client),
+    ):
+        result = await open_commune_form(hass)
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"query": "37190"})
+        assert result["step_id"] == "commune_selection"
+        client.discover.assert_not_awaited()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "commune_code": "37067", "radius_km": 10,
+        })
+        assert result["step_id"] == "station"
+        client.discover.assert_awaited_once_with(47.2388, 0.4343, 10)
+        hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("error", "message"), [(None, "no_communes"), (ApiUnavailable(), "geo_unavailable")])
+async def test_commune_search_keeps_form_on_failure(hass, error, message):
+    with (
+        patch("custom_components.hydrofrance.config_flow.search_communes", return_value=[], side_effect=error),
+        patch("custom_components.hydrofrance.config_flow.create_client") as create_piezometry_client,
+    ):
+        result = await open_commune_form(hass)
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"query": "00000"})
+        assert result["step_id"] == "commune"
+        assert result["errors"] == {"base": message}
+        create_piezometry_client.assert_not_called()
+        hass.config_entries.flow.async_abort(result["flow_id"])

@@ -5,7 +5,8 @@
         "title": "Localisation",
         "menu_options": {
           "home": "Utiliser le domicile Home Assistant",
-          "coordinates": "Saisir des coordonnées"
+          "coordinates": "Saisir des coordonnées",
+          "commune": "Rechercher une commune ou un code postal"
         }
       },
       "home": {
@@ -30,6 +31,21 @@
         "data": {
           "bss_id": "Station (commune · distance · BSS · âge de la mesure · aquifères)"
         }
+      },
+      "commune": {
+        "title": "Rechercher une commune",
+        "description": "Le nom de commune ou le code postal est envoyé à API Géo.",
+        "data": {
+          "query": "Nom de commune ou code postal"
+        }
+      },
+      "commune_selection": {
+        "title": "Choisir la commune",
+        "description": "Choisissez la commune. La recherche Hub’Eau utilisera son centre comme point de départ.",
+        "data": {
+          "commune_code": "Commune",
+          "radius_km": "Rayon de recherche (km)"
+        }
       }
     },
     "error": {
@@ -38,7 +54,10 @@
       "invalid_station": "Station invalide.",
       "no_measurements": "Aucune mesure exploitable pour cette station.",
       "stale_station": "La dernière mesure n’est pas récente (48 h maximum). Choisissez une autre station.",
-      "no_recent_stations": "Aucune mesure récente trouvée parmi les 24 stations vérifiées au maximum. Augmentez le rayon ou réessayez plus tard."
+      "no_recent_stations": "Aucune mesure récente trouvée parmi les 24 stations vérifiées au maximum. Augmentez le rayon ou réessayez plus tard.",
+      "geo_unavailable": "Impossible d’interroger API Géo.",
+      "invalid_commune_query": "Saisissez un nom de commune ou un code postal à cinq chiffres.",
+      "no_communes": "Aucune commune utilisable trouvée. Vérifiez la saisie."
     },
     "abort": {
       "already_configured": "Cette station est déjà configurée."

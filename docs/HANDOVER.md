@@ -5,7 +5,7 @@ Dernière mise à jour : 3 décembre 2026. Pour tout agent IA ou développeur re
 ## Démarrage
 1. Lire AGENTS.md puis docs/PROJECT_STATUS.md, docs/ROADMAP.md, docs/BACKLOG.md, docs/ARCHITECTURE.md, docs/DATA_MODEL.md, docs/CONFIG_FLOW.md et docs/API_CONTRACTS.md. Lire les ADR et documents de module pertinents.
 2. Vérifier le dépôt réel nufnuf37/ha-hydrofrance, branche main, visibilité privée. Vérifier les PR ouvertes, leur head SHA, diff, tests et issues associées. Ne pas supposer que cet instantané est à jour.
-3. La PR #106 a été fusionnée et validée sur DEV. Pour le chantier #23, vérifier la CI et le choix domicile ou coordonnées sur DEV. Reprendre ensuite la recherche par commune/code postal en qualifiant les réponses API Géo avant implémentation.
+3. Les PR #106 (préqualification des stations) et #107 (domicile ou coordonnées) sont fusionnées et ont été testées sur DEV. La recherche par nom de commune ou code postal réutilise la découverte Hub’Eau à partir du centre API Géo. Reprendre ensuite la saisie directe d’un BSS avec qualification API et recette DEV.
 4. Continuer par petites PR sur les modes de localisation et les métadonnées, puis options et tendances. Ne pas recommencer les fondations déjà fusionnées.
 
 ## Méthode de collaboration

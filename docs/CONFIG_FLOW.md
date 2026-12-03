@@ -3,7 +3,7 @@ Statut : spécification UX ; implémentation #23 #24 #36 #44 #51. [Documentation
 
 ## Piézométrie — choix du point de recherche
 
-Le formulaire propose le domicile configuré dans Home Assistant et la saisie manuelle de coordonnées. Confirmer le rayon lance la découverte Hub’Eau. La recherche n’enregistre pas les coordonnées dans l’entrée. Le choix du piézomètre reste explicite. La recherche par commune ou code postal fait l’objet d’un chantier séparé.
+Le formulaire propose le domicile configuré dans Home Assistant et la saisie manuelle de coordonnées. Confirmer le rayon lance la découverte Hub’Eau. La recherche n’enregistre pas les coordonnées dans l’entrée. Le choix du piézomètre reste explicite. Le mode commune transmet le nom ou le code postal à API Géo. Choisir explicitement une commune parmi les résultats puis confirmer le rayon. Le centre officiel sert de point de départ à la recherche Hub’Eau. Le formulaire ne conserve ni le texte de recherche ni les coordonnées dans l’entrée.
 
 ## Parcours initial
 1. Ajouter HydroFrance dans Paramètres > Appareils et services. Choisir langue via HA, pas un réglage spécifique.
