@@ -1,0 +1,35 @@
+name: HA DEV sandbox
+on:
+  push:
+    branches: [main, 'dev/**']
+    paths:
+      - 'custom_components/hydrofrance/**'
+      - '.github/workflows/ha-dev-deploy.yml'
+      - 'dev/deploy_ha_dev.py'
+  workflow_dispatch:
+    inputs:
+      ha_version:
+        description: 'Version HA exacte (vide = conserver la version installée)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ha-dev-sandbox
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.repository.private && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/dev/'))
+    runs-on: [self-hosted, linux, ha-dev]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Déployer sur HA DEV
+        env:
+          REQUESTED_HA_VERSION: ${{ inputs.ha_version }}
+        run: python3 dev/deploy_ha_dev.py
