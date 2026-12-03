@@ -1,0 +1,25 @@
+# Environnements de test Home Assistant
+
+## CI automatisée
+Workflow ha-tests.yml : Python 3.14, pytest-homeassistant-custom-component 0.13.375 épinglé, résolution de HA par le paquet, pip check, affichage de la version HA réellement installée, tests avec fixture hass, rapport JUnit 14 jours. Ce choix initial ne définit pas la version minimale supportée. Ne pas installer pytest-homeassistant simultanément. Les tests existants unittest restent séparés et sans HA. Les tests HA initiaux vérifient le loader du manifeste, l'accès à la session HTTP partagée et un DataUpdateCoordinator natif ; ils ne prouvent pas encore le fonctionnement de HydroFrance. La CI n'utilise aucune installation de production.
+
+## Exécution locale (Linux/WSL, Python 3.14)
+Depuis la racine du dépôt :
+```sh
+python3.14 -m venv .venv-ha
+source .venv-ha/bin/activate
+python -m pip install -r requirements-test-ha.txt
+python -m pip check
+python -m pytest -v tests/ha
+```
+
+## Sandbox graphique facultative (Docker Compose)
+Depuis un clone du dépôt, choisir un tag HA existant et compatible avec la version de CI constatée. Ne pas utiliser stable/latest pour une recette reproductible.
+```sh
+export HA_VERSION=<tag-verifie>
+docker compose -f dev/compose.yaml up -d
+```
+Ouvrir http://localhost:8124, créer un compte de test distinct. Volume dédié ha_dev_config, code HydroFrance monté en lecture seule, port exposé uniquement sur loopback, aucun réseau host, périphérique, secret ni volume de production. Pour un serveur distant utiliser un tunnel SSH autorisé vers le port 8124. Redémarrer le conteneur après changement de code. Arrêt : docker compose -f dev/compose.yaml down (préserve le volume). Ne pas utiliser down -v sauf volonté explicite de supprimer les données de test. L'intégration actuelle n'a pas encore ConfigFlow/entités et ne peut pas être configurée depuis l'UI. La sandbox n'est pas déployée automatiquement, notamment pas sur k3s.
+
+## Suite
+Tester config entry setup/retry/unload, coordinators HydroFrance, erreurs aiohttp réelles simulées, entités, diagnostics, OptionsFlow, migrations et Recorder. Élargir la matrice après choix de versions supportées. Refs #17 #22 #23 #29 #93 #94. Documentation : https://pypi.org/project/pytest-homeassistant-custom-component/0.13.375/ .
