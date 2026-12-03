@@ -161,6 +161,16 @@
           "description": "Identifiant BSS de la station configurée."
         }
       }
+    },
+    "history_status": {
+      "name": "Progression de l’import ADES",
+      "description": "Indiquer la période et le nombre de jours confirmés pour l’import en cours.",
+      "fields": {
+        "station": {
+          "name": "Station",
+          "description": "Identifiant BSS de la station configurée."
+        }
+      }
     }
   },
   "exceptions": {

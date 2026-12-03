@@ -104,6 +104,10 @@ async def test_setup_entities_and_unload(hass, with_metadata):
         client.historical_window.assert_not_awaited()
         assert hass.services.has_service(DOMAIN, "import_history")
         assert hass.services.has_service(DOMAIN, "cancel_history")
+        assert await hass.services.async_call(
+            DOMAIN, "history_status", {"station": STATION.bss_id},
+            blocking=True, return_response=True,
+        ) == {"active": False}
         await hass.services.async_call(
             DOMAIN, "cancel_history", {"station": STATION.bss_id.lower()}, blocking=True
         )

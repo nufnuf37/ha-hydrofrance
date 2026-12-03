@@ -43,7 +43,9 @@ class HistoricalImporter:
         self._write = write
         self._active: set[str] = set()
 
-    async def run(self, request: ImportRange) -> None:
+    async def run(
+        self, request: ImportRange, *, on_checkpoint: Callable[[date], None] | None = None
+    ) -> None:
         """Resume from the saved day and finish only complete UTC windows."""
         if (
             not request.station or request.station != request.station.strip()
@@ -62,6 +64,8 @@ class HistoricalImporter:
                 cursor = request.start
             if type(cursor) is not date or not request.start <= cursor <= request.end:
                 raise ValueError("Invalid history checkpoint")
+            if on_checkpoint is not None:
+                on_checkpoint(cursor)
 
             while cursor < request.end:
                 end = cursor + min(BATCH_DURATION, request.end - cursor)
@@ -71,5 +75,7 @@ class HistoricalImporter:
                     await self._write(station, statistics)
                 await self._checkpoints.save(request, end)
                 cursor = end
+                if on_checkpoint is not None:
+                    on_checkpoint(cursor)
         finally:
             self._active.remove(station)

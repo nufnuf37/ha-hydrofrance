@@ -18,3 +18,9 @@ cancel_history:
       required: true
       selector:
         text:
+history_status:
+  fields:
+    station:
+      required: true
+      selector:
+        text:
