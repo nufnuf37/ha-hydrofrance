@@ -57,6 +57,40 @@ entities:
 
 Voir la documentation Home Assistant des [cartes Entités](https://www.home-assistant.io/dashboards/entities/) et [Graphique de statistiques](https://www.home-assistant.io/dashboards/statistics-graph/).
 
+## Historique importé ADES / Imported ADES history
+
+Après un [import à la demande](HISTORICAL_IMPORT.md), créer une carte manuelle par grandeur. Les deux exemples utilisent l’identifiant public BSS001HMAP. Pour une autre station, remplacer `bss001hmap` par son identifiant BSS en minuscules. Les cartes lisent les séries externes horaires et affichent leur provenance dans le titre. Adapter `days_to_show` pour faire entrer les dates importées dans la fenêtre glissante du graphique. Une période sans mesure admissible reste vide.
+
+After an [explicit import](HISTORICAL_IMPORT.md), add one manual card per quantity. The examples use the public BSS001HMAP station. For another station, replace `bss001hmap` with its lowercase BSS identifier. Adjust `days_to_show` so the rolling chart window includes the imported dates. Periods without eligible measurements remain empty.
+
+```yaml
+type: statistics-graph
+title: Profondeur de la nappe · ADES
+chart_type: line
+period: hour
+days_to_show: 30
+stat_types:
+  - mean
+entities:
+  - "hydrofrance:bss001hmap_groundwater_depth"
+```
+
+```yaml
+type: statistics-graph
+title: Altitude NGF · ADES
+chart_type: line
+period: hour
+days_to_show: 30
+stat_types:
+  - mean
+entities:
+  - "hydrofrance:bss001hmap_groundwater_elevation"
+```
+
+Une baisse de la profondeur et une hausse de l’altitude NGF indiquent toutes deux une remontée de la nappe. Pour consulter les états collectés par Home Assistant, utiliser les cartes natives de la section précédente. [Carte Graphique de statistiques](https://www.home-assistant.io/dashboards/statistics-graph/).
+
+A decrease in depth and an increase in NGF elevation both indicate rising groundwater. Use the cards in the preceding section for readings collected by Home Assistant. [Statistics graph card](https://www.home-assistant.io/dashboards/statistics-graph/).
+
 ## Vérifications et limites
 
 - Sur une instance temporaire isolée exécutée sur le serveur DEV, la panne Hub’Eau a été simulée après une première collecte. Les deux mesures sont passées à « indisponible », le diagnostic de source s’est activé et la date de dernière mesure est restée visible. Au rétablissement simulé, les nouvelles valeurs ont repris sous les mêmes identifiants. Recorder a restitué pour chaque capteur la valeur initiale, l’état indisponible et la nouvelle valeur. Les valeurs de cette recette étaient synthétiques.
