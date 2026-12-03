@@ -36,9 +36,11 @@ Une liste de 16 stations a d'abord entraîné de nombreux échecs de configurati
 ## Dernier jalon
 PR #106 https://github.com/nufnuf37/ha-hydrofrance/pull/106, dev/station-discovery-fix. Préqualification des mesures avant choix, limite 24 candidats et budget 90 s, commune/âge, fallback code_bss si réponse vide, diagnostics sans coordonnées, conservation des candidats validés sur timeout. La revue a étendu le budget de 90 s à la découverte initiale et borné la durée de vie des alias BSS à celle des entrées chargées. Des tests HA simulés couvrent le délai de découverte et la conservation des résultats partiels sur timeout ou HTTP 429. CI et recette DEV réussies sur le code indiqué ci-dessus. Le déploiement DEV a été effectué via SSH avec une sauvegarde de l'intégration. Le runner était actif, mais le workflow HA DEV sandbox était absent de main et de la branche de la PR lors de la vérification.
 
+La PR #107 (code `ab6c03441e3eebbce270e4115b3479e11a6600db`) ajoute le choix du domicile ou des coordonnées manuelles avec confirmation du rayon. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47083489766) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47083489659) réussis. Sur DEV, le formulaire domicile a été vérifié sans lancer la recherche à cette adresse. Le parcours coordonnées a proposé six stations autour d’un point public à Tours. Après redémarrage, les cinq entités existantes et les points Recorder vérifiés sont toujours présents.
+
 ## Prochaines priorités
-1. ConfigFlow #23 : choix explicite domicile Home Assistant ou coordonnées personnalisées, avec confirmation avant requête Hub’Eau. Vérifier le parcours sur DEV.
-2. Ajouter la recherche par commune/code postal (API Géo) et la saisie d’un identifiant BSS direct. Vérifier séparément le workflow de déploiement automatique DEV.
+1. ConfigFlow #23 : compléter la recherche par commune/code postal (API Géo) et la saisie d’un identifiant BSS direct.
+2. Vérifier séparément le workflow de déploiement automatique DEV.
 3. Métadonnées vérifiées (commune, nom officiel, aquifères, profondeur du forage, repère, lien officiel), icônes et diagnostics de fraîcheur/collecte. Préserver IDs, unités et historiques.
 4. OptionsFlow, intervalle et seuil configurables, cycle de vie et isolation multi-entrées ; tests de redémarrage, panne et Recorder.
 5. Tendances 24 h/7 j/30 j, import historique opt-in via interfaces publiques HA après ADR et vérification de couverture. Pas d'IPS inventé.
