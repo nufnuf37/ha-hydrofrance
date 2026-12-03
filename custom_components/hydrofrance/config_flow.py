@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import datetime, timedelta, timezone
 
 import voluptuous as vol
@@ -14,6 +15,7 @@ from .const import DOMAIN
 from .runtime import create_client
 
 MAX_PROBES = 24
+_LOGGER = logging.getLogger(__name__)
 
 
 class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -37,21 +39,29 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # Recent reference dates help prioritize, but cannot prove telemetry.
                 ranked = sorted(stations, key=lambda s: s.last_reference_date or "", reverse=True)
                 failed = False
+                checked = 0
+                empty = 0
+                stale = 0
                 async with asyncio.timeout(90):
                     for station in ranked[:MAX_PROBES]:
                         try:
+                            checked += 1
                             observation = await client.latest(station.bss_id, station.code_bss)
                         except RateLimited:
+                            _LOGGER.debug("Station discovery interrupted by provider rate limit")
                             failed = True
                             break
-                        except ApiError:
+                        except ApiError as exc:
+                            _LOGGER.debug("Station discovery probe failed: %s", type(exc).__name__)
                             failed = True
                             continue
                         if observation is None or (
                             observation.depth_m is None and observation.elevation_ngf_m is None
                         ):
+                            empty += 1
                             continue
                         if observation.freshness(datetime.now(timezone.utc), timedelta(hours=48)) != "fresh":
+                            stale += 1
                             continue
                         self._stations[station.bss_id] = station
                         hours = (datetime.now(timezone.utc)-observation.measured_at).total_seconds()/3600
@@ -60,9 +70,16 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             f"{station.bss_id} · {hours:.0f} h · "
                             f"{', '.join(station.aquifer_codes) or '—'}"
                         )
-            except (ApiError, ValueError, TimeoutError):
+            except TimeoutError:
+                _LOGGER.debug("Discovery time budget expired; usable stations: %d", len(self._stations))
+                if self._stations:
+                    return await self.async_step_station()
+                errors["base"] = "cannot_connect"
+            except (ApiError, ValueError) as exc:
+                _LOGGER.debug("Discovery failed: %s", type(exc).__name__)
                 errors["base"] = "cannot_connect"
             else:
+                _LOGGER.debug("Discovery: %d candidates, %d checked, %d empty, %d stale, %d usable", len(stations), checked, empty, stale, len(self._stations))
                 if self._stations:
                     return await self.async_step_station()
                 errors["base"] = "cannot_connect" if failed else (
@@ -85,9 +102,11 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 try:
                     observation = await create_client(self.hass).latest(station.bss_id, station.code_bss)
-                except ApiError:
+                except ApiError as exc:
+                    _LOGGER.debug("Selected station validation failed: %s", type(exc).__name__)
                     errors["base"] = "cannot_connect"
                 else:
+                    _LOGGER.debug("Selected station validation: observation=%s, depth=%s, elevation=%s", observation is not None, observation is not None and observation.depth_m is not None, observation is not None and observation.elevation_ngf_m is not None)
                     if observation is None or (
                         observation.depth_m is None and observation.elevation_ngf_m is None
                     ):
