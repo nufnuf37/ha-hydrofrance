@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Localisation",
+        "description": "Les coordonnées sont envoyées à Hub’Eau pour rechercher les piézomètres. Elles ne sont pas conservées dans cette configuration.",
+        "data": {
+          "latitude": "Latitude",
+          "longitude": "Longitude",
+          "radius_km": "Rayon de recherche (km)"
+        }
+      },
+      "station": {
+        "title": "Choisir un piézomètre",
+        "description": "Sélectionnez une station. La proximité ne garantit pas une connexion à votre nappe ou à votre réseau d’eau potable.",
+        "data": {
+          "bss_id": "Station (BSS · distance · aquifères)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible d’interroger Hub’Eau ou zone de recherche non prise en charge.",
+      "no_stations": "Aucune station trouvée dans ce rayon.",
+      "invalid_station": "Station invalide.",
+      "no_measurements": "Aucune mesure exploitable pour cette station.",
+      "stale_station": "La dernière mesure n’est pas récente (48 h maximum). Choisissez une autre station."
+    },
+    "abort": {
+      "already_configured": "Cette station est déjà configurée."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "groundwater_depth": {
+        "name": "Profondeur de la nappe"
+      },
+      "groundwater_elevation": {
+        "name": "Altitude de la nappe (NGF)"
+      },
+      "last_observation": {
+        "name": "Dernière mesure"
+      }
+    },
+    "binary_sensor": {
+      "source_unavailable": {
+        "name": "Source indisponible"
+      },
+      "stale_data": {
+        "name": "Données obsolètes"
+      }
+    }
+  }
+}
