@@ -62,8 +62,12 @@ La PR #111 ajoute les options par piézomètre : cadence 60–1 440 min (défaut
 - Sur une instance HA 2026.10.4 éphémère et isolée sur le serveur DEV, Recorder a restitué pour la profondeur et l’altitude NGF les valeurs avant panne, l’état indisponible puis les valeurs après rétablissement simulé. Le diagnostic de source et la date de dernière mesure ont été vérifiés. La station de l’instance DEV habituelle n’a pas été utilisée pour provoquer la panne.
 - Sur l’instance DEV habituelle, Recorder a fourni dix moyennes horaires numériques pour chacun des deux capteurs de BSS003FVEA sur la période vérifiée. Le [guide](PIEZOMETRY_DASHBOARD.md) fournit l’installation privée et les cartes natives associées. Le rendu visuel reste à contrôler.
 
+## Déploiement automatique DEV
+
+La PR #115 introduit le workflow **HA DEV sandbox** pour les changements HydroFrance poussés sur `main` ou `dev/**`. Le runner dédié vérifie le conteneur et le volume de configuration existants. Il sauvegarde le code installé, redémarre DEV et contrôle la réponse HTTP et l’empreinte des fichiers depuis le conteneur. Le lancement manuel accepte une version HA exacte. Voir [le guide de test](HA_TEST_ENVIRONMENT.md) pour le périmètre et les limites.
+
 ## Prochaines priorités
-1. Vérifier séparément le workflow de déploiement automatique DEV.
+1. Contrôler les prochains déploiements DEV et valider un changement de version lors d’une mise à niveau planifiée.
 2. Compléter les icônes et les diagnostics de fraîcheur et de collecte. Préserver IDs, unités et historiques.
 3. Vérifier les limites de la distribution et élargir la validation des statistiques Recorder.
 4. Tendances 24 h/7 j/30 j, import historique opt-in via interfaces publiques HA après ADR et vérification de couverture. Pas d'IPS inventé.
