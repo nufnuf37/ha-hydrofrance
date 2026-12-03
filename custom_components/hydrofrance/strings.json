@@ -132,5 +132,55 @@
         "name": "Stale data"
       }
     }
+  },
+  "services": {
+    "import_history": {
+      "name": "Import ADES history",
+      "description": "Import qualified hourly observations for one loaded station into external Recorder statistics.",
+      "fields": {
+        "station": {
+          "name": "Station",
+          "description": "BSS identifier of the configured station."
+        },
+        "start": {
+          "name": "Start date",
+          "description": "Inclusive UTC date."
+        },
+        "end": {
+          "name": "End date",
+          "description": "Exclusive UTC date, up to 366 days after the start."
+        }
+      }
+    },
+    "cancel_history": {
+      "name": "Cancel ADES import",
+      "description": "Stop the active import for this station. Confirmed statistics are kept.",
+      "fields": {
+        "station": {
+          "name": "Station",
+          "description": "BSS identifier of the configured station."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "history_unconfirmed": {
+      "message": "Recorder did not confirm the entire batch."
+    },
+    "history_busy": {
+      "message": "An import is already running for this station."
+    },
+    "history_cancelled": {
+      "message": "The import was cancelled."
+    },
+    "history_failed": {
+      "message": "The import failed. Check the dates and logs before retrying the same range."
+    },
+    "history_station_not_loaded": {
+      "message": "Choose the BSS identifier of a loaded HydroFrance station."
+    },
+    "history_recorder_required": {
+      "message": "Enable Recorder to import ADES history."
+    }
   }
 }

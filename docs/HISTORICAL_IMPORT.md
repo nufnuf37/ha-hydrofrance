@@ -1,15 +1,27 @@
-# Préparation de l’import historique / Historical import preparation
+# Import historique ADES / ADES historical import
 
 ## Français
 
-Première étape du #68. Le calcul prépare les statistiques horaires d’une station à partir d’une fenêtre ADES complète. Il associe chaque valeur à l’heure UTC de sa mesure et calcule une moyenne arithmétique, un minimum, un maximum et un effectif par grandeur. Il omet les valeurs absentes, ne crée aucune valeur pour les heures vides et déduplique les observations identiques au même instant. Un conflit sur le même instant interrompt le lot.
+L’import est à la demande. Dans **Outils de développement → Actions**, un administrateur peut exécuter `hydrofrance.import_history` avec l’identifiant BSS d’une station HydroFrance chargée. Recorder doit être actif. Donner `start` (date UTC incluse) et `end` (date UTC exclue) au format AAAA-MM-JJ. La fenêtre couvre 1 à 366 jours complets et se termine au plus tard à la date UTC du jour. Le chargement de l’intégration ne lance aucun import.
 
-Le prototype retient uniquement les observations qualifiées « Correcte » et dont le statut indique un contrôle de niveau 1 ou 2, libellés relevés dans l’exemple officiel Hub’Eau et dans la réponse de Bourgueil. Il compte à part les observations écartées par cette règle. Celle-ci devra être validée sur une couverture plus large avant activation. Les résultats décrivent les mesures disponibles dans l’heure et ne sont pas des moyennes pondérées par le temps. [Contrat Recorder](adr/HISTORICAL_STATISTICS.md) · [Preuves Hub’Eau](api/PIEZOMETRY_EVIDENCE.md) · [Documentation Hub’Eau](https://hubeau.eaufrance.fr/page/api-piezometrie).
+```yaml
+action: hydrofrance.import_history
+data:
+  station: BSS001HMAP
+  start: "2025-11-25"
+  end: "2025-11-26"
+```
 
-Le moteur en brouillon séquence des lots de sept jours UTC au maximum. Il sérialise les deux grandeurs ensemble par station dans une instance partagée. Les ports de stockage et d’écriture sont injectés. Le checkpoint avance après confirmation de l’écriture ou après une fenêtre vide. Une interruption avant le checkpoint rejoue le lot complet. Les tests simulent une nouvelle instance, une erreur de stockage et une annulation pendant l’écriture. Les adaptateurs Home Assistant et l’activation explicite restent à intégrer. Une suppression amont ou un changement de qualification nécessite une politique de resynchronisation avant tout écrasement.
+`hydrofrance.cancel_history` accepte le même champ `station`. L’annulation, le déchargement de l’entrée ou l’arrêt de HA met fin au traitement. Les écritures déjà mises en file par Recorder peuvent aboutir. Pour reprendre après une interruption ou une erreur temporaire, relancer la même station avec les mêmes dates. Un seul import par station peut tourner à la fois. Les lots couvrent au maximum sept jours. Le checkpoint versionné dans le stockage HA avance après relecture du lot externe dans Recorder ou après une fenêtre vide. Une répétition d’un lot remet à jour ses mêmes heures. Une demande déjà terminée est sans effet.
+
+Deux séries externes distinctes, `hydrofrance:bss001hmap_groundwater_depth` et `hydrofrance:bss001hmap_groundwater_elevation`, contiennent les moyennes arithmétiques, minima et maxima par heure UTC, en mètres. Les observations identiques au même instant sont dédupliquées et un conflit interrompt le lot. Seules les mesures « Correcte » et contrôlées de niveau 1 ou 2 sont retenues. Les heures vides et les valeurs manquantes sont omises. Les cinq entités existantes conservent leurs identifiants et leurs séries Recorder natives. La couverture amont peut être partielle. La resynchronisation des suppressions et corrections amont reste hors périmètre.
 
 ## English
 
-The offline prototype creates hourly UTC summaries for one ADES station. It calculates arithmetic mean, minimum, maximum and sample count per quantity. Missing values and empty hours yield no statistics. Identical observations at the same instant are counted once. Conflicting observations fail the batch.
+In **Developer tools → Actions**, an administrator can run `hydrofrance.import_history` for a loaded HydroFrance station with Recorder enabled. Supply its BSS identifier as `station` and the inclusive `start` and exclusive `end` UTC dates as YYYY-MM-DD. Select 1–366 complete days ending at or before today's UTC date. Import runs only on explicit request.
 
-The proposed eligibility rule accepts only observations marked correct and controlled at level 1 or 2, based on the official example and the Bourgueil response. Exclusions are counted separately. The draft engine batches complete UTC days, serializes jobs per station and advances its checkpoint only after the injected writer confirms success. Tests use isolated adapters to exercise cancellation and restart. Home Assistant persistence, the Recorder writer and opt-in remain implementation work.
+Run `hydrofrance.cancel_history` with the same `station` to stop the job. Pending Recorder writes may still commit. To resume after cancellation, restart or a temporary failure, rerun with the original dates. Imports are serialized per station. The versioned HA checkpoint advances after Recorder readback, or after an empty batch. Each batch spans at most seven days. Replay updates the same hours and rerunning a completed range is a no-op.
+
+Separate depth and NGF elevation external series contain hourly arithmetic means, minima and maxima in metres. Only correct, level 1 or 2 controlled observations are eligible. Identical observations at the same instant are counted once. Conflicts stop a batch. Missing values and empty hours yield no rows. The five existing entities retain their IDs and native Recorder history. Upstream coverage can be partial. Resynchronization of upstream revisions and deletions is outside this import.
+
+[Contrat Recorder / Recorder contract](adr/HISTORICAL_STATISTICS.md) · [Preuves Hub’Eau / Hub’Eau evidence](api/PIEZOMETRY_EVIDENCE.md) · [Documentation Hub’Eau](https://hubeau.eaufrance.fr/page/api-piezometrie)

@@ -83,3 +83,67 @@ async def test_external_statistics_reject_off_hour_timestamp(recorder_mock, hass
             metadata(EXTERNAL_ID, "hydrofrance"),
             [sample(START + timedelta(minutes=5), 3.2)],
         )
+
+
+@pytest.mark.asyncio
+async def test_history_job_resumes_with_real_recorder_and_store(recorder_mock, hass):
+    """Cancel after one persisted batch, recreate the job, and resume without duplicates."""
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    from custom_components.hydrofrance.api.piezometry import HistoricalObservation
+    from custom_components.hydrofrance.historical_import import ImportRange
+    from custom_components.hydrofrance.history_ha import HistoryCheckpoints, HistoryJobs
+    from custom_components.hydrofrance.models import GroundwaterObservation
+
+    station = "BSS001HMAP"
+    request = ImportRange(station, START.date(), START.date() + timedelta(days=8))
+    second_start = request.start + timedelta(days=7)
+    waiting = asyncio.Event()
+    release = asyncio.Event()
+
+    async def observations(station_id, start, end):
+        assert station_id == station
+        if start == second_start:
+            waiting.set()
+            await release.wait()
+        measured_at = START + (start - request.start)
+        return [HistoricalObservation(
+            GroundwaterObservation(station, "TEST", measured_at, measured_at, 3.2, 29.0),
+            start, "Correcte", "Donnée contrôlée niveau 1",
+        )]
+
+    client = AsyncMock()
+    client.historical_window.side_effect = observations
+    async_import_statistics(hass, metadata(NATIVE_ID, "recorder"), [sample(START, 12.5)])
+    await async_recorder_block_till_done(hass)
+    jobs = HistoryJobs(hass, client)
+    task = hass.async_create_task(jobs.run(request))
+    async with asyncio.timeout(10):
+        await waiting.wait()
+    await jobs.cancel(station)
+    with pytest.raises(HomeAssistantError) as error:
+        await task
+    assert error.value.translation_key == "history_cancelled"
+    assert await HistoryCheckpoints(hass).load(request) == second_start
+
+    client.historical_window.reset_mock()
+    release.set()
+    restarted = HistoryJobs(hass, client)
+    await restarted.run(request)
+    await restarted.run(request)
+    client.historical_window.assert_awaited_once_with(station, second_start, request.end)
+    assert await HistoryCheckpoints(hass).load(request) == request.end
+
+    elevation_id = "hydrofrance:bss001hmap_groundwater_elevation"
+    result = await recorder_mock.async_add_executor_job(
+        statistics_during_period, hass, START, START + timedelta(days=8),
+        {EXTERNAL_ID, elevation_id, NATIVE_ID}, "hour", None, {"mean", "min", "max"},
+    )
+    for series, value in ((EXTERNAL_ID, 3.2), (elevation_id, 29.0)):
+        assert [row["start"] for row in result[series]] == [
+            START.timestamp(), (START + timedelta(days=7)).timestamp(),
+        ]
+        for row in result[series]:
+            assert [row[key] for key in ("mean", "min", "max")] == [value] * 3
+    assert [row["mean"] for row in result[NATIVE_ID]] == [12.5]

@@ -92,3 +92,7 @@ Découpage v0.0.2 (sélection), v0.0.3 (localisation), v0.0.4 (ergonomie), v0.0.
 
 ## Environnement de test
 Instance HA DEV distincte de la production, créée par l'utilisateur. Accès LAN uniquement, non accessible depuis l'environnement distant de l'agent. Adresse et paramètres personnels hors Git. L'accès SSH a été vérifié depuis le poste autorisé. Voir docs/HA_TEST_ENVIRONMENT.md et dev/compose.yaml (bind loopback par défaut ; le déploiement utilisateur peut différer). Vérifier le chemin du clone et le nom du conteneur auprès de l'utilisateur si nécessaire. Ne pas modifier le serveur, ouvrir de port ou demander de secret sans nécessité et autorisation. 
+
+## Import historique à la demande (#68)
+
+La PR #121 ajoute deux actions administrateur pour lancer et annuler un import, un checkpoint versionné dans le stockage HA, et une écriture dans des séries Recorder externes distinctes. Chaque lot non vide est relu avant d’avancer le checkpoint. Voir [le guide FR/EN](HISTORICAL_IMPORT.md). Les tests natifs couvrent un Recorder isolé avec observations simulées, l’annulation, la recréation du moteur, la reprise et la coexistence avec une série native. La recette de BSS003FVEA sur l’instance DEV et la qualification de la couverture ADES au-delà des fenêtres documentées restent à confirmer.

@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -100,6 +101,20 @@ async def test_setup_entities_and_unload(hass, with_metadata):
         else:
             assert "station_name" not in attributes
             assert device.configuration_url is None
+        client.historical_window.assert_not_awaited()
+        assert hass.services.has_service(DOMAIN, "import_history")
+        assert hass.services.has_service(DOMAIN, "cancel_history")
+        await hass.services.async_call(
+            DOMAIN, "cancel_history", {"station": STATION.bss_id.lower()}, blocking=True
+        )
+        with pytest.raises(ServiceValidationError) as error:
+            await hass.services.async_call(
+                DOMAIN, "import_history",
+                {"station": STATION.bss_id, "start": "2025-11-25", "end": "2025-11-26"},
+                blocking=True,
+            )
+        assert error.value.translation_key == "history_recorder_required"
+        client.historical_window.assert_not_awaited()
         client.station_by_id.assert_awaited_once_with(STATION.bss_id)
         assert client.latest.await_count == 1
         assert await hass.config_entries.async_unload(entry.entry_id)
