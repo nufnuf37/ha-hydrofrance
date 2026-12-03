@@ -1,5 +1,5 @@
 """Freshness and upstream availability diagnostics."""
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.helpers.entity import EntityCategory
@@ -33,5 +33,5 @@ class StaleProblem(SourceProblem):
         observation = self.coordinator.data.observation if self.coordinator.data else None
         if observation is None:
             return None
-        freshness = observation.freshness(datetime.now(timezone.utc), timedelta(hours=48))
+        freshness = observation.freshness(datetime.now(timezone.utc), self.coordinator.freshness_limit)
         return None if freshness == "unknown" else freshness == "stale"

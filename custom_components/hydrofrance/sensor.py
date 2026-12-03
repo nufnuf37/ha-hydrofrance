@@ -1,5 +1,5 @@
 """Groundwater measurements and observation timestamp."""
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import UnitOfLength
@@ -29,7 +29,7 @@ class GroundwaterSensor(StationEntity, SensorEntity):
     def available(self):
         observation = self.coordinator.data.observation if self.coordinator.data else None
         return bool(super().available and observation and observation.freshness(
-            datetime.now(timezone.utc), timedelta(hours=48)
+            datetime.now(timezone.utc), self.coordinator.freshness_limit
         ) == "fresh")
 
     @property

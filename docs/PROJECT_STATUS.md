@@ -16,6 +16,7 @@ Dépôt privé nufnuf37/ha-hydrofrance, domaine hydrofrance, Apache-2.0. Pas de 
 - #107 : choix explicite domicile ou coordonnées. Fusion `286425b41ba905793e2fa529aac294deb5a02a43`.
 - #108 : recherche par commune ou code postal. Fusion `f236f9eeb08719ca216cc53228b1df048dd854a6`.
 - #109 : sélection par identifiant BSS. Fusion `d096cfac178e5ecf92bbee8524c86c7dad29ea1a`.
+- #110 : métadonnées publiques et lien ADES. Fusion `313c58fcea62d3b275af0f124e9593bfd26802b4`.
 
 ## Validation automatisée
 PR #104 : 26 tests unittest et 5 tests HA réussis. CI de référence : HA Core 2026.10.4, Python 3.14, pytest-homeassistant-custom-component 0.13.375 ; tests Python indépendants sur 3.12. La version minimale HA supportée n'est pas définie. Les tests natifs utilisent des API simulées. Les contrôles Ruff/mypy, matrice de compatibilité et validation de distribution restent à compléter.
@@ -47,11 +48,13 @@ La PR #109 ajoute la saisie directe d’un identifiant BSS. [Scaffold](https://g
 
 La PR #110 ajoute les métadonnées publiques de station et le lien ADES. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47089650485) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47089650604) réussis sur `aea82d8e18a028405fd0d9126e0610991b4d4da1`. Après redémarrage DEV, BSS003FVEA affiche Ballan-Miré, le nom officiel, le code INSEE 37018, quatre codes BDLISA et une profondeur d’investigation de 41 m. L’API du registre confirme le lien ADES de l’appareil. Les cinq identifiants d’entités et les trois points Recorder vérifiés pour chacun des capteurs de mesures sont conservés. Une indisponibilité du référentiel sans perte des mesures est couverte par un test simulé.
 
+La PR #111 ajoute les options par piézomètre : cadence 60–1 440 min (défaut 180) et fraîcheur 6–168 h (défaut 48). [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47115243401) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47115243501) réussis sur `f7eac3771983dc74389d21a2977d850b1040971c`. Sur DEV, l’API HA a enregistré et relu 240 min / 72 h pour la station existante, puis confirmé le retour à 180 min / 48 h. Les cinq identifiants d’entités et les trois points Recorder vérifiés pour chacun des capteurs de mesures sont conservés. Les tests simulés couvrent l’application du seuil sans rechargement, les cadences isolées et le maintien de Retry-After. Aucun délai de collecte grandeur nature n’a été chronométré.
+
 ## Prochaines priorités
-1. Ajouter des options de rafraîchissement et de fraîcheur en conservant les valeurs par défaut et les identifiants.
+1. Compléter la recette multi-entrées et panne/rétablissement sur DEV.
 2. Vérifier séparément le workflow de déploiement automatique DEV.
 3. Compléter les icônes et les diagnostics de fraîcheur et de collecte. Préserver IDs, unités et historiques.
-4. Valider le cycle de vie multi-entrées et la récupération après une panne réelle, puis vérifier Recorder.
+4. Vérifier la compatibilité des statistiques Recorder et les limites de la distribution.
 5. Tendances 24 h/7 j/30 j, import historique opt-in via interfaces publiques HA après ADR et vérification de couverture. Pas d'IPS inventé.
 6. Stabiliser le MVP avant modules suivants : origine eau potable, qualité ARS, hydrométrie, restrictions/vigilance, pluviométrie, qualité environnementale, consommation, dashboards.
 Découpage v0.0.2 (sélection), v0.0.3 (localisation), v0.0.4 (ergonomie), v0.0.5 (options), v0.0.6 (historique/tendances), v0.1.0 (MVP) proposé et non contractuel. Aucune publication sans accord explicite.

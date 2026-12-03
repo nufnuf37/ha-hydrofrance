@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import time
 
 from .api.http import ApiError, ApiUnavailable, RateLimited
+from .const import DEFAULT_GROUNDWATER_INTERVAL_SECONDS
 from .models import GroundwaterObservation
 
 
@@ -21,6 +22,7 @@ class PollResult:
 class _Entry:
     result: PollResult | None = None
     next_at: float = 0
+    completed_at: float = 0
     task: asyncio.Task[PollResult] | None = None
 
 
@@ -36,7 +38,7 @@ class SharedPolling:
         self,
         fetch: Callable[[str], Awaitable[GroundwaterObservation | None]],
         *,
-        interval: float = 10800,
+        interval: float = DEFAULT_GROUNDWATER_INTERVAL_SECONDS,
         error_interval: float = 300,
         max_stations: int = 128,
         clock: Callable[[], float] = time.monotonic,
@@ -53,17 +55,23 @@ class SharedPolling:
         self._rate_limit_until = 0.0
         self._closed = False
 
-    async def get(self, station: str) -> PollResult:
+    async def get(self, station: str, *, interval: float | None = None) -> PollResult:
         if self._closed:
             raise RuntimeError("Polling service closed")
         if not isinstance(station, str) or not station.strip():
             raise ValueError("Station identifier required")
+        interval = self._interval if interval is None else interval
+        if not self._error_interval <= interval <= 86400:
+            raise ValueError("Invalid station polling interval")
         entry = self._entries.get(station)
         now = self._clock()
         if entry is not None and entry.task is not None:
             return await asyncio.shield(entry.task)
-        if entry is not None and entry.result is not None and now < entry.next_at:
-            return self._remaining(entry, now)
+        if entry is not None and entry.result is not None:
+            if entry.result.status in ("ok", "empty"):
+                entry.next_at = entry.completed_at + interval
+            if now < entry.next_at:
+                return self._remaining(entry, now)
         if now < self._rate_limit_until:
             previous = entry.result.observation if entry and entry.result else None
             return PollResult(previous, "rate_limited", self._rate_limit_until - now)
@@ -78,7 +86,7 @@ class SharedPolling:
                     raise ApiUnavailable("Polling cache capacity reached")
                 del self._entries[expired[0]]
             entry = self._entries[station] = _Entry()
-        entry.task = asyncio.create_task(self._refresh(station, entry))
+        entry.task = asyncio.create_task(self._refresh(station, entry, interval))
         return await asyncio.shield(entry.task)
 
     def _remaining(self, entry: _Entry, now: float) -> PollResult:
@@ -88,7 +96,7 @@ class SharedPolling:
             max(0.0, entry.next_at - now) if entry.result.status != "ok" else 0,
         )
 
-    async def _refresh(self, station: str, entry: _Entry) -> PollResult:
+    async def _refresh(self, station: str, entry: _Entry, interval: float) -> PollResult:
         previous = entry.result.observation if entry.result else None
         try:
             observation = await self._fetch(station)
@@ -96,7 +104,7 @@ class SharedPolling:
                 raise ApiError("Unexpected station identity")
             # An empty successful response is not a current observation.
             result = PollResult(observation, "ok" if observation is not None else "empty")
-            delay = self._interval
+            delay = interval
         except RateLimited as exc:
             delay = max(self._error_interval, exc.retry_after or 0)
             self._rate_limit_until = max(self._rate_limit_until, self._clock() + delay)
@@ -107,7 +115,8 @@ class SharedPolling:
         finally:
             entry.task = None
         entry.result = result
-        entry.next_at = self._clock() + delay
+        entry.completed_at = self._clock()
+        entry.next_at = entry.completed_at + delay
         return result
 
     async def close(self) -> None:
