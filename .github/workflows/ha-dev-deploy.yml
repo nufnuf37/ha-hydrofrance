@@ -1,7 +1,7 @@
 name: HA DEV sandbox (homelab)
 # Déploie la sandbox Home Assistant (dev/compose.yaml) sur le runner
-# auto-hébergé ha-dev (LXC isolée du LAN). Port 8124 sur loopback uniquement :
-#   ssh -L 8124:localhost:8124 root@192.168.0.135  puis http://localhost:8124
+# auto-hébergé ha-dev (LXC isolée du LAN). UI : http://192.168.0.135:8124
+# (LAN et Headscale seulement, filtré par le pare-feu Proxmox de la LXC).
 # Dépôt PRIVÉ obligatoire : un runner auto-hébergé ne doit jamais exécuter
 # le code d'une PR venue d'un fork.
 on:
@@ -46,14 +46,25 @@ jobs:
           mkdir -p "$dst"
           rm -rf "$dst/custom_components" "$dst/dev"
           cp -a custom_components dev "$dst/"
+          # Override propre au homelab (dev/compose.yaml reste inchangé) :
+          # - port publié sur toutes les interfaces → accès direct depuis le LAN ;
+          # - redémarrage auto (reboot de la LXC, redémarrage HA depuis l'UI).
+          cat > "$dst/dev/compose.homelab.yaml" <<'EOF'
+          services:
+            homeassistant:
+              ports: !override
+                - "8124:8123"
+              restart: unless-stopped
+          EOF
 
       - name: Démarrer / mettre à jour Home Assistant ${{ env.HA_VERSION }}
         working-directory: /home/ghrunner/ha-dev
         run: |
           set -euo pipefail
-          docker compose -f dev/compose.yaml pull --quiet
+          compose="docker compose -f dev/compose.yaml -f dev/compose.homelab.yaml"
+          $compose pull --quiet
           # restart pour relire le code monté (doc : redémarrer après changement de code)
-          docker compose -f dev/compose.yaml up -d --force-recreate
+          $compose up -d --force-recreate
 
       - name: Attendre que HA réponde sur 127.0.0.1:8124
         run: |
@@ -81,5 +92,5 @@ jobs:
             echo "### Sandbox HA DEV"
             echo "- Version HA : \`${HA_VERSION}\`"
             echo "- Commit : \`${GITHUB_SHA::7}\` (${GITHUB_REF_NAME})"
-            echo "- Accès : \`ssh -L 8124:localhost:8124 root@192.168.0.135\` puis http://localhost:8124"
+            echo "- Accès : http://192.168.0.135:8124 (LAN / Headscale)"
           } >> "$GITHUB_STEP_SUMMARY"
