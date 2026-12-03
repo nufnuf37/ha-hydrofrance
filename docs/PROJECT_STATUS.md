@@ -18,6 +18,8 @@ Dépôt privé nufnuf37/ha-hydrofrance, domaine hydrofrance, Apache-2.0. Pas de 
 - #109 : sélection par identifiant BSS. Fusion `d096cfac178e5ecf92bbee8524c86c7dad29ea1a`.
 - #110 : métadonnées publiques et lien ADES. Fusion `313c58fcea62d3b275af0f124e9593bfd26802b4`.
 
+- #111 : cadence et seuil de fraîcheur par station. Fusion `887b0bfeafab7c7cbec6511a1c3afae7fe067435`.
+
 ## Validation automatisée
 PR #104 : 26 tests unittest et 5 tests HA réussis. CI de référence : HA Core 2026.10.4, Python 3.14, pytest-homeassistant-custom-component 0.13.375 ; tests Python indépendants sur 3.12. La version minimale HA supportée n'est pas définie. Les tests natifs utilisent des API simulées. Les contrôles Ruff/mypy, matrice de compatibilité et validation de distribution restent à compléter.
 - CI HA #104 : https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47023392202
@@ -50,8 +52,13 @@ La PR #110 ajoute les métadonnées publiques de station et le lien ADES. [Scaff
 
 La PR #111 ajoute les options par piézomètre : cadence 60–1 440 min (défaut 180) et fraîcheur 6–168 h (défaut 48). [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47115243401) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47115243501) réussis sur `f7eac3771983dc74389d21a2977d850b1040971c`. Sur DEV, l’API HA a enregistré et relu 240 min / 72 h pour la station existante, puis confirmé le retour à 180 min / 48 h. Les cinq identifiants d’entités et les trois points Recorder vérifiés pour chacun des capteurs de mesures sont conservés. Les tests simulés couvrent l’application du seuil sans rechargement, les cadences isolées et le maintien de Retry-After. Aucun délai de collecte grandeur nature n’a été chronométré.
 
+## Validation multi-station et suivi des tickets
+
+- #20 clôturé après vérification des changements fusionnés (#101, #102, #104) et des tests du transport.
+- Un test natif HA couvre deux stations et deux cadences, la perte et le retour du flux d’une station avec horloge simulée, ainsi que le déchargement et le rechargement avec le même identifiant d’entité. Sur DEV, BSS003FVEA et BSS001HMAP ont été chargées ensemble avec cinq entités chacune et des valeurs numériques sur les deux capteurs de Bourgueil. Après le retrait de l’entrée de test BSS001HMAP, les cinq identifiants de BSS003FVEA et les trois points Recorder de chacun de ses deux capteurs de mesure ont été retrouvés. La vérification Recorder après une panne sur DEV reste ouverte dans #29.
+
 ## Prochaines priorités
-1. Compléter la recette multi-entrées et panne/rétablissement sur DEV.
+1. Vérifier la conservation de l’historique Recorder après une panne et un rétablissement sur DEV.
 2. Vérifier séparément le workflow de déploiement automatique DEV.
 3. Compléter les icônes et les diagnostics de fraîcheur et de collecte. Préserver IDs, unités et historiques.
 4. Vérifier la compatibilité des statistiques Recorder et les limites de la distribution.
