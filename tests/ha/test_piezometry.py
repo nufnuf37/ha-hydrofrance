@@ -485,6 +485,58 @@ async def test_history_options_start_cancel_and_unload(hass):
 
 
 @pytest.mark.asyncio
+async def test_ades_trend_sensors_are_opt_in(hass):
+    from custom_components.hydrofrance.trends import GroundwaterTrend
+
+    client = AsyncMock()
+    client.latest.return_value = observation()
+    client.station_by_id.return_value = None
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=STATION.bss_id, data={
+        "bss_id": STATION.bss_id, "code_bss": STATION.code_bss,
+    })
+    entry.add_to_hass(hass)
+    day = timedelta(days=1)
+    hour = datetime(2025, 11, 25, 2, tzinfo=timezone.utc)
+    result = {day: GroundwaterTrend(day, hour - day, hour, 1.25, 2)}
+    with (
+        patch("custom_components.hydrofrance.runtime.create_client", return_value=client),
+        patch("custom_components.hydrofrance.trend_ha.read_depth_trends",
+              new=AsyncMock(return_value=result)) as read,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        registry = er.async_get(hass)
+        native_id = registry.async_get_entity_id("sensor", DOMAIN, f"{STATION.bss_id}_groundwater_depth")
+        assert native_id
+        assert registry.async_get_entity_id("sensor", DOMAIN, f"{STATION.bss_id}_ades_depth_trend_24h") is None
+        read.assert_not_awaited()
+
+        hass.config.components.add("recorder")
+        try:
+            manager = hass.config_entries.options
+            menu = await manager.async_init(entry.entry_id)
+            form = await manager.async_configure(menu["flow_id"], {"next_step_id": "trend_settings"})
+            assert form["step_id"] == "trend_settings"
+            await manager.async_configure(form["flow_id"], {"ades_trends": True})
+            await hass.async_block_till_done()
+            read.assert_awaited_once_with(hass, STATION.bss_id)
+            assert registry.async_get_entity_id(
+                "sensor", DOMAIN, f"{STATION.bss_id}_groundwater_depth"
+            ) == native_id
+            for key, expected in (("24h", "1.25"), ("7d", "unavailable"), ("30d", "unavailable")):
+                entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{STATION.bss_id}_ades_depth_trend_{key}")
+                state = hass.states.get(entity_id)
+                assert state.state == expected
+                if key == "24h":
+                    assert state.attributes["sampled_hours"] == 2
+                    assert state.attributes["latest_hour_utc"] == hour.isoformat()
+            client.historical_window.assert_not_awaited()
+            assert await hass.config_entries.async_unload(entry.entry_id)
+        finally:
+            hass.config.components.remove("recorder")
+
+
+@pytest.mark.asyncio
 async def test_two_entries_isolate_failure_and_recover(hass):
     second_station = replace(STATION, bss_id="BSS001HMAP", code_bss="04865X0075/P")
     first = observation()

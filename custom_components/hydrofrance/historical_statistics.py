@@ -5,8 +5,14 @@ from datetime import datetime, timezone
 from statistics import mean
 
 from .api.piezometry import HistoricalObservation
+from .const import DOMAIN
 
 CONTROLLED_STATUSES = frozenset({"Donnée contrôlée niveau 1", "Donnée contrôlée niveau 2"})
+
+
+def external_statistic_id(station: str, quantity: str) -> str:
+    """Identify a station's imported hourly series independently of entity IDs."""
+    return f"{DOMAIN}:{station.lower()}_{quantity}"
 
 
 @dataclass(frozen=True, slots=True)

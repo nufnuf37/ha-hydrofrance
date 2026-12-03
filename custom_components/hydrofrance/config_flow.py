@@ -18,6 +18,7 @@ from .api.geo import CommuneCentre, search_communes
 from .api.http import ApiError, RateLimited
 from .api.piezometry import Station, StationReference
 from .const import (
+    CONF_ADES_TRENDS,
     CONF_SCAN_INTERVAL_MINUTES,
     CONF_STALE_HOURS,
     DEFAULT_GROUNDWATER_STALE_HOURS,
@@ -266,7 +267,36 @@ class HydroFranceOptionsFlow(config_entries.OptionsFlow):
             menu.append("history_cancel" if jobs.status(station)["active"] else "history_start")
             if jobs.last_result(station) is not None:
                 menu.append("history_result")
+        if "recorder" in self.hass.config.components or self.config_entry.options.get(CONF_ADES_TRENDS):
+            menu.append("trend_settings")
         return self.async_show_menu(step_id="init", menu_options=menu)
+
+    async def async_step_trend_settings(self, user_input=None):
+        options = dict(self.config_entry.options)
+        enabled = options.get(CONF_ADES_TRENDS, False)
+        errors = {}
+        if user_input is not None:
+            requested = user_input[CONF_ADES_TRENDS]
+            jobs = self._history_jobs()
+            if requested and "recorder" not in self.hass.config.components:
+                errors["base"] = "trends_recorder_required"
+            elif (
+                requested != enabled and jobs is not None
+                and jobs.active_task(self.config_entry.data["bss_id"]) is not None
+            ):
+                errors["base"] = "history_busy"
+            else:
+                if requested:
+                    options[CONF_ADES_TRENDS] = True
+                else:
+                    options.pop(CONF_ADES_TRENDS, None)
+                return self.async_create_entry(data=options)
+
+        return self.async_show_form(
+            step_id="trend_settings",
+            data_schema=vol.Schema({vol.Required(CONF_ADES_TRENDS, default=enabled): bool}),
+            errors=errors,
+        )
 
     async def async_step_history_start(self, user_input=None):
         jobs = self._history_jobs()

@@ -1,5 +1,5 @@
 """Differences between observed groundwater levels, without interpolation."""
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Literal
@@ -47,6 +47,13 @@ def groundwater_trends(
         if measured_at in samples and samples[measured_at] != value:
             raise ValueError("Conflicting observations at the same instant")
         samples[measured_at] = value
+    return trends_from_samples(samples, positive_on_decrease=field == "depth_m")
+
+
+def trends_from_samples(
+    samples: Mapping[datetime, float | None], *, positive_on_decrease: bool
+) -> dict[timedelta, GroundwaterTrend]:
+    """Compare UTC samples of one quantity from a single station and feed."""
     if not samples:
         return {}
 
@@ -71,7 +78,7 @@ def groundwater_trends(
         change = latest_value - previous_value
         trends[window] = GroundwaterTrend(
             window, previous_at, latest_at,
-            -change if field == "depth_m" else change,
+            -change if positive_on_decrease else change,
             1 + sum(instant >= previous_at for instant, _ in previous_samples),
         )
     return trends
