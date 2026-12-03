@@ -4,7 +4,7 @@ Contrôle du 3 décembre 2026 pour le #93, sur le commit `dceab1faec0d3bc32712c5
 
 ## Installation privée
 
-La [procédure de développement](PIEZOMETRY_DASHBOARD.md) décrit le parcours déjà utilisé sur HA DEV. Depuis un clone authentifié, identifier le SHA validé puis transférer uniquement `custom_components/hydrofrance/` vers le dossier de configuration de l’instance de développement. Une archive locale produite par `git archive --format=zip <sha-validé> custom_components/hydrofrance` contient les fichiers suivis de ce répertoire sans inclure le volume Home Assistant, les fichiers de configuration locaux ni les caches de travail. Inspecter le contenu de l’archive avant extraction. Pour une mise à jour, les sauvegardes et contrôles du [guide DEV](HA_TEST_ENVIRONMENT.md) s’appliquent.
+La [procédure de développement](PIEZOMETRY_DASHBOARD.md) décrit le parcours déjà utilisé sur HA DEV. Depuis un clone authentifié, identifier le SHA validé puis transférer uniquement `custom_components/hydrofrance/` vers le dossier de configuration de l’instance de développement. Une archive locale produite par `git archive --format=zip -o hydrofrance.zip SHA_VALIDÉ custom_components/hydrofrance` contient les fichiers suivis de ce répertoire sans inclure le volume Home Assistant, les fichiers de configuration locaux ni les caches de travail. Remplacer `SHA_VALIDÉ` par le SHA du commit validé. Contrôler le contenu de l’archive avec `python -m zipfile -l hydrofrance.zip` avant extraction. Pour une mise à jour, les sauvegardes et contrôles du [guide DEV](HA_TEST_ENVIRONMENT.md) s’appliquent.
 
 | Environnement | Preuve et portée |
 |---|---|
