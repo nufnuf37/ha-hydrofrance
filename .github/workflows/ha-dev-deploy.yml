@@ -1,0 +1,85 @@
+name: HA DEV sandbox (homelab)
+# Déploie la sandbox Home Assistant (dev/compose.yaml) sur le runner
+# auto-hébergé ha-dev (LXC isolée du LAN). Port 8124 sur loopback uniquement :
+#   ssh -L 8124:localhost:8124 root@192.168.0.135  puis http://localhost:8124
+# Dépôt PRIVÉ obligatoire : un runner auto-hébergé ne doit jamais exécuter
+# le code d'une PR venue d'un fork.
+on:
+  push:
+    branches: ['dev/**']
+    paths:
+      - 'custom_components/**'
+      - 'dev/compose.yaml'
+      - '.github/workflows/ha-dev-deploy.yml'
+  workflow_dispatch:
+    inputs:
+      ha_version:
+        description: 'Tag Home Assistant (jamais stable/latest)'
+        required: true
+        default: '2026.10.4'
+permissions:
+  contents: read
+concurrency:
+  group: ha-dev-sandbox
+  cancel-in-progress: false
+env:
+  # Version validée par la CI : pytest-homeassistant-custom-component 0.13.375
+  # → homeassistant==2026.10.4. À faire évoluer avec requirements-test-ha.txt.
+  HA_VERSION: ${{ inputs.ha_version || '2026.10.4' }}
+  COMPOSE_PROJECT_NAME: ha-dev
+jobs:
+  sandbox:
+    runs-on: [self-hosted, ha-dev]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Le compose monte ../custom_components en lecture seule depuis le
+      # checkout : on le recopie dans un dossier stable, sinon le prochain
+      # checkout de _work modifierait le code sous un HA en marche.
+      - name: Publier le code dans /home/ghrunner/ha-dev (chemin stable)
+        run: |
+          set -euo pipefail
+          dst=/home/ghrunner/ha-dev
+          mkdir -p "$dst"
+          rm -rf "$dst/custom_components" "$dst/dev"
+          cp -a custom_components dev "$dst/"
+
+      - name: Démarrer / mettre à jour Home Assistant ${{ env.HA_VERSION }}
+        working-directory: /home/ghrunner/ha-dev
+        run: |
+          set -euo pipefail
+          docker compose -f dev/compose.yaml pull --quiet
+          # restart pour relire le code monté (doc : redémarrer après changement de code)
+          docker compose -f dev/compose.yaml up -d --force-recreate
+
+      - name: Attendre que HA réponde sur 127.0.0.1:8124
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8124/ || true)
+            if [ "$code" = 200 ] || [ "$code" = 302 ]; then echo "HA prêt (HTTP $code, ${i}x5 s)"; exit 0; fi
+            sleep 5
+          done
+          docker compose -f /home/ghrunner/ha-dev/dev/compose.yaml logs --tail 80
+          exit 1
+
+      - name: Vérifier que l'intégration est chargée sans erreur
+        run: |
+          set -euo pipefail
+          logs=$(docker compose -f /home/ghrunner/ha-dev/dev/compose.yaml logs --no-color homeassistant)
+          echo "$logs" | grep -iE "hydrofrance" | tail -20 || true
+          if echo "$logs" | grep -iE "Error.*hydrofrance|hydrofrance.*(Traceback|Error)"; then
+            echo "::error::Erreur HydroFrance dans les logs HA"; exit 1
+          fi
+
+      - name: Résumé
+        if: always()
+        run: |
+          {
+            echo "### Sandbox HA DEV"
+            echo "- Version HA : \`${HA_VERSION}\`"
+            echo "- Commit : \`${GITHUB_SHA::7}\` (${GITHUB_REF_NAME})"
+            echo "- Accès : \`ssh -L 8124:localhost:8124 root@192.168.0.135\` puis http://localhost:8124"
+          } >> "$GITHUB_STEP_SUMMARY"
