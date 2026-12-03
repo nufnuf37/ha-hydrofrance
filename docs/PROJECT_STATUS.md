@@ -39,6 +39,8 @@ PR #106 https://github.com/nufnuf37/ha-hydrofrance/pull/106, dev/station-discove
 
 La PR #107 (code `ab6c03441e3eebbce270e4115b3479e11a6600db`) ajoute le choix du domicile ou des coordonnées manuelles avec confirmation du rayon. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47083489766) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47083489659) réussis. Sur DEV, le formulaire domicile a été vérifié sans lancer la recherche à cette adresse. Le parcours coordonnées a proposé six stations autour d’un point public à Tours. Après redémarrage, les cinq entités existantes et les points Recorder vérifiés sont toujours présents.
 
+La PR #108 ajoute la recherche par nom/code postal (API Géo). [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47085017200) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47085017268) réussis sur le code `9fd47b0154133718463f493f6e4d4bcd9094b2d2`. Recette DEV après redémarrage : huit communes pour 37190, message attendu pour 00000 et six stations après sélection de Tours. Les cinq entités existantes et les points Recorder vérifiés sont conservés. Les formulaires temporaires ont été annulés.
+
 ## Prochaines priorités
 1. ConfigFlow #23/#25 : recherche par nom/code postal via API Géo, avec choix explicite de la commune. Voir les échantillons publics dans API_CONTRACTS. Étape suivante : saisie directe d’un identifiant BSS.
 2. Vérifier séparément le workflow de déploiement automatique DEV.

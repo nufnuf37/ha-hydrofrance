@@ -1,5 +1,5 @@
 # Contrats des sources externes
-Statut : plan de qualification, aucun appel HTTP live ni schéma JSON validé dans ce document. Voir #19 #30 #38 #47 #53 #57 #61 #74 #75 #79. Ce document définit les preuves à collecter avant le développement des adaptateurs, non des garanties sur les endpoints.
+Statut : plan de qualification et preuves ciblées. Les résultats d’API Géo ci-dessous couvrent la recherche par nom ou code postal. Voir #19 #30 #38 #47 #53 #57 #61 #74 #75 #79. Ce document définit les preuves à collecter avant le développement des adaptateurs, non des garanties sur les endpoints.
 
 ## Registre de qualification
 | Source | Opération candidate | Champs ou propriétés à vérifier | Ticket |
