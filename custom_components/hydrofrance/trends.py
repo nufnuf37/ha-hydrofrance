@@ -1,0 +1,77 @@
+"""Differences between observed groundwater levels, without interpolation."""
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from typing import Literal
+
+from .models import GroundwaterObservation
+
+GroundwaterField = Literal["depth_m", "elevation_ngf_m"]
+WINDOW_TOLERANCES = {
+    timedelta(hours=24): timedelta(hours=3),
+    timedelta(days=7): timedelta(hours=12),
+    timedelta(days=30): timedelta(hours=24),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class GroundwaterTrend:
+    """Observed change for a requested lookback and actual endpoints."""
+
+    requested_window: timedelta
+    previous_at: datetime
+    latest_at: datetime
+    rise_m: float
+    sample_count: int
+
+
+def groundwater_trends(
+    observations: Iterable[GroundwaterObservation],
+    *,
+    station: str,
+    field: GroundwaterField,
+) -> dict[timedelta, GroundwaterTrend]:
+    """Compare measurements from one source feed and station.
+
+    An omitted window has no usable endpoint within its tolerance. A positive
+    result always indicates a rise, including for decreasing depth.
+    """
+    if field not in ("depth_m", "elevation_ngf_m"):
+        raise ValueError("Unsupported groundwater quantity")
+    samples: dict[datetime, float | None] = {}
+    for observation in observations:
+        if observation.bss_id != station:
+            raise ValueError("Cannot compare observations from different stations")
+        measured_at = observation.measured_at.astimezone(timezone.utc)
+        value = getattr(observation, field)
+        if measured_at in samples and samples[measured_at] != value:
+            raise ValueError("Conflicting observations at the same instant")
+        samples[measured_at] = value
+    if not samples:
+        return {}
+
+    latest_at = max(samples)
+    latest_value = samples[latest_at]
+    if latest_value is None:
+        return {}
+
+    previous_samples = sorted(
+        (instant, value) for instant, value in samples.items()
+        if instant < latest_at and value is not None
+    )
+    trends = {}
+    for window, tolerance in WINDOW_TOLERANCES.items():
+        target = latest_at - window
+        previous = min(
+            previous_samples, key=lambda sample: abs(sample[0] - target), default=None
+        )
+        if previous is None or abs(previous[0] - target) > tolerance:
+            continue
+        previous_at, previous_value = previous
+        change = latest_value - previous_value
+        trends[window] = GroundwaterTrend(
+            window, previous_at, latest_at,
+            -change if field == "depth_m" else change,
+            1 + sum(instant >= previous_at for instant, _ in previous_samples),
+        )
+    return trends
