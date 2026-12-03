@@ -2,7 +2,7 @@
 
 ## Français
 
-Dans **Paramètres → Appareils et services → HydroFrance**, ouvrir les options de la station et choisir **Importer l’historique ADES**. Une fois les dates confirmées, l’import se poursuit en arrière-plan. Rouvrir les options et choisir **Voir la progression ou annuler l’import** pour consulter les jours traités. Valider cet écran uniquement pour annuler. Les paramètres de collecte restent accessibles dans le même menu.
+Dans **Paramètres → Appareils et services → HydroFrance**, ouvrir les options de la station et choisir **Importer l’historique ADES**. Une fois les dates confirmées, l’import se poursuit en arrière-plan. Rouvrir les options et choisir **Voir la progression ou annuler l’import** pour consulter les jours traités. Valider cet écran uniquement pour annuler. **Voir le résultat du dernier import** indique si cet import a abouti, a été annulé ou a échoué, avec les dates demandées et le nombre de jours traités. Le résultat est disponible jusqu’au déchargement de la station ou au redémarrage de HA. Le checkpoint persistant reste disponible pour la reprise. Les paramètres de collecte restent accessibles dans le même menu.
 
 L’import est à la demande. Dans **Outils de développement → Actions**, un administrateur peut exécuter `hydrofrance.import_history` avec l’identifiant BSS d’une station HydroFrance chargée. Recorder doit être actif. Donner `start` (date UTC incluse) et `end` (date UTC exclue) au format AAAA-MM-JJ. La fenêtre couvre 1 à 366 jours complets et se termine au plus tard à la date UTC du jour. Le chargement de l’intégration ne lance aucun import.
 
@@ -22,7 +22,7 @@ Deux séries externes distinctes, `hydrofrance:bss001hmap_groundwater_depth` et 
 
 ## English
 
-Open the HydroFrance station options in **Settings → Devices & services** and choose **Import ADES history**. Confirm the dates to start a background import. Reopen the options and choose **View progress or cancel the import** to see how many days have been processed. Submit that screen to cancel the import. Collection settings remain available in the same menu.
+Open the HydroFrance station options in **Settings → Devices & services** and choose **Import ADES history**. Confirm the dates to start a background import. Reopen the options and choose **View progress or cancel the import** to see how many days have been processed. Submit that screen to cancel the import. **View last import result** shows whether it completed, was cancelled or failed, along with the requested dates and processed day count. This result is available until the station is unloaded or HA restarts. The persistent checkpoint remains available for resuming. Collection settings remain available in the same menu.
 
 In **Developer tools → Actions**, an administrator can run `hydrofrance.import_history` for a loaded HydroFrance station with Recorder enabled. Supply its BSS identifier as `station` and the inclusive `start` and exclusive `end` UTC dates as YYYY-MM-DD. Select 1–366 complete days ending at or before today's UTC date. Import runs only on explicit request.
 

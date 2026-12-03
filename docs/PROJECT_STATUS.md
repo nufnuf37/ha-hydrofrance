@@ -96,3 +96,7 @@ Instance HA DEV distincte de la production, créée par l'utilisateur. Accès LA
 ## Import historique à la demande (#68)
 
 La PR #121 ajoute deux actions administrateur pour lancer et annuler un import, un checkpoint versionné dans le stockage HA, et une écriture dans des séries Recorder externes distinctes. Chaque lot non vide est relu avant d’avancer le checkpoint. Voir [le guide FR/EN](HISTORICAL_IMPORT.md). Les tests natifs couvrent un Recorder isolé avec observations simulées, l’annulation, la recréation du moteur, la reprise et la coexistence avec une série native. La recette de BSS003FVEA sur l’instance DEV et la qualification de la couverture ADES au-delà des fenêtres documentées restent à confirmer.
+
+## Options et cartes ADES (#72)
+
+Les PR #122 à #124 ajoutent les exemples de cartes pour les séries externes, la progression par action administrateur et le pilotage de l’import depuis les options de station. Le mainteneur a validé le rendu des deux cartes sur DEV. Sur le commit `17201c88e0c181a68d26581c068fde21a7c0fed9`, les [tests natifs](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47214364466) et le [déploiement DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47214364241) sont verts. Le contrôle après déploiement a retrouvé l’entrée BSS003FVEA, ses cinq identifiants et le même fichier Recorder. La recette visuelle des options et la comparaison de points natifs antérieurs au redémarrage restent à effectuer.

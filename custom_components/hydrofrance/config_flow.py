@@ -264,6 +264,8 @@ class HydroFranceOptionsFlow(config_entries.OptionsFlow):
         if (jobs := self._history_jobs()) is not None:
             station = self.config_entry.data["bss_id"]
             menu.append("history_cancel" if jobs.status(station)["active"] else "history_start")
+            if jobs.last_result(station) is not None:
+                menu.append("history_result")
         return self.async_show_menu(step_id="init", menu_options=menu)
 
     async def async_step_history_start(self, user_input=None):
@@ -275,13 +277,12 @@ class HydroFranceOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             try:
                 request = ImportRange(station, cv.date(user_input["start"]), cv.date(user_input["end"]))
-                task = jobs.start(request)
+                jobs.start(request)
             except ValueError:
                 errors["base"] = "history_invalid_range"
             except ServiceValidationError:
                 errors["base"] = "history_busy"
             else:
-                task.add_done_callback(self._log_history_error)
                 return self.async_abort(reason="history_started")
 
         return self.async_show_form(
@@ -293,10 +294,24 @@ class HydroFranceOptionsFlow(config_entries.OptionsFlow):
             errors=errors,
         )
 
-    @staticmethod
-    def _log_history_error(task: asyncio.Task[None]) -> None:
-        if not task.cancelled() and (error := task.exception()) is not None:
-            _LOGGER.warning("ADES history import failed: %s", type(error).__name__)
+    async def async_step_history_result(self, user_input=None):
+        jobs = self._history_jobs()
+        if jobs is None:
+            return self.async_abort(reason="history_unavailable")
+        result = jobs.last_result(self.config_entry.data["bss_id"])
+        if result is None:
+            return self.async_abort(reason="history_no_result")
+        start, end = result.request.start, result.request.end
+        cursor = result.next_date
+        return self.async_abort(
+            reason=f"history_result_{result.outcome}",
+            description_placeholders={
+                "start": start.isoformat(),
+                "end": end.isoformat(),
+                "completed": str((cursor - start).days) if cursor is not None else "—",
+                "total": str((end - start).days),
+            },
+        )
 
     async def async_step_history_cancel(self, user_input=None):
         jobs = self._history_jobs()

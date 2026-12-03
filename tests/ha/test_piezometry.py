@@ -441,16 +441,44 @@ async def test_history_options_start_cancel_and_unload(hass):
             assert cancel["description_placeholders"]["completed"] == "0"
             result = await manager.async_configure(cancel["flow_id"], {})
             assert result["reason"] == "history_cancelled"
+            result = await select("history_result")
+            assert result["reason"] == "history_result_cancelled"
+            assert result["description_placeholders"] == {**dates, "completed": "0", "total": "1"}
             assert entry.options == options
 
+            for response, outcome in ((ApiUnavailable("Simulated outage"), "failed"), ([], "completed")):
+                async def fetch(*args):
+                    await release.wait()
+                    if isinstance(response, Exception):
+                        raise response
+                    return response
+
+                release = asyncio.Event()
+                client.historical_window.side_effect = fetch
+                form = await select("history_start")
+                await manager.async_configure(form["flow_id"], dates)
+                job = hass.data[DOMAIN].history.active_task(STATION.bss_id)
+                assert job is not None
+                release.set()
+                await asyncio.gather(job, return_exceptions=True)
+                result = await select("history_result")
+                assert result["reason"] == f"history_result_{outcome}"
+                assert result["description_placeholders"]["completed"] == (
+                    "1" if outcome == "completed" else "0"
+                )
+
+            client.historical_window.side_effect = wait_for_cancel
+            dates = {"start": "2025-11-26", "end": "2025-11-27"}
             started.clear()
             form = await select("history_start")
             await manager.async_configure(form["flow_id"], dates)
             async with asyncio.timeout(5):
                 await started.wait()
-            task = hass.data[DOMAIN].history.active_task(STATION.bss_id)
+            history = hass.data[DOMAIN].history
+            task = history.active_task(STATION.bss_id)
             assert await hass.config_entries.async_unload(entry.entry_id)
             assert task.cancelled()
+            assert history.last_result(STATION.bss_id) is None
             assert entry.options == options
         finally:
             hass.config.components.remove("recorder")
