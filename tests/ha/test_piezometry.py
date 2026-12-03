@@ -364,7 +364,11 @@ async def test_station_options_apply_without_reload_or_refetch(hass):
         assert hass.states.get(stale).state == "off"
 
         result = await hass.config_entries.options.async_init(entry.entry_id)
-        assert result["step_id"] == "init"
+        assert result["menu_options"] == ["collection"]
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"next_step_id": "collection"}
+        )
+        assert result["step_id"] == "collection"
         result = await hass.config_entries.options.async_configure(result["flow_id"], {
             CONF_SCAN_INTERVAL_MINUTES: 60, CONF_STALE_HOURS: 6,
         })
@@ -377,6 +381,9 @@ async def test_station_options_apply_without_reload_or_refetch(hass):
         assert client.latest.await_count == 1
 
         result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"next_step_id": "collection"}
+        )
         await hass.config_entries.options.async_configure(result["flow_id"], {
             CONF_SCAN_INTERVAL_MINUTES: 180, CONF_STALE_HOURS: 48,
         })
@@ -386,6 +393,67 @@ async def test_station_options_apply_without_reload_or_refetch(hass):
         assert hass.states.get(depth).state == "12.5"
         assert hass.states.get(stale).state == "off"
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_history_options_start_cancel_and_unload(hass):
+    client = AsyncMock()
+    client.latest.return_value = observation()
+    client.station_by_id.return_value = None
+    started = asyncio.Event()
+
+    async def wait_for_cancel(*args):
+        started.set()
+        await asyncio.Event().wait()
+
+    client.historical_window.side_effect = wait_for_cancel
+    options = {CONF_SCAN_INTERVAL_MINUTES: 240}
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=STATION.bss_id, data={
+        "bss_id": STATION.bss_id, "code_bss": STATION.code_bss,
+    }, options=options)
+    entry.add_to_hass(hass)
+    with patch("custom_components.hydrofrance.runtime.create_client", return_value=client):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        hass.config.components.add("recorder")
+        try:
+            manager = hass.config_entries.options
+
+            async def select(step):
+                menu = await manager.async_init(entry.entry_id)
+                assert step in menu["menu_options"]
+                return await manager.async_configure(menu["flow_id"], {"next_step_id": step})
+
+            form = await select("history_start")
+            assert form["step_id"] == "history_start"
+            result = await manager.async_configure(
+                form["flow_id"], {"start": "2025-11-25", "end": "2025-11-25"}
+            )
+            assert result["errors"] == {"base": "history_invalid_range"}
+            client.historical_window.assert_not_awaited()
+
+            dates = {"start": "2025-11-25", "end": "2025-11-26"}
+            result = await manager.async_configure(form["flow_id"], dates)
+            assert result["reason"] == "history_started"
+            async with asyncio.timeout(5):
+                await started.wait()
+            cancel = await select("history_cancel")
+            assert cancel["description_placeholders"]["completed"] == "0"
+            result = await manager.async_configure(cancel["flow_id"], {})
+            assert result["reason"] == "history_cancelled"
+            assert entry.options == options
+
+            started.clear()
+            form = await select("history_start")
+            await manager.async_configure(form["flow_id"], dates)
+            async with asyncio.timeout(5):
+                await started.wait()
+            task = hass.data[DOMAIN].history.active_task(STATION.bss_id)
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            assert task.cancelled()
+            assert entry.options == options
+        finally:
+            hass.config.components.remove("recorder")
 
 
 @pytest.mark.asyncio

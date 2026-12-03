@@ -10,6 +10,9 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
 from homeassistant.core import callback
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.selector import DateSelector
 
 from .api.geo import CommuneCentre, search_communes
 from .api.http import ApiError, RateLimited
@@ -25,6 +28,8 @@ from .const import (
     MIN_SCAN_INTERVAL_MINUTES,
     MIN_STALE_HOURS,
 )
+from .historical_import import ImportRange
+from .history_ha import HistoryJobs
 from .runtime import create_client, create_geo_client
 
 MAX_PROBES = 24
@@ -241,7 +246,85 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class HydroFranceOptionsFlow(config_entries.OptionsFlow):
+    _history_cancel_task: asyncio.Task[None] | None = None
+
+    def _history_jobs(self) -> HistoryJobs | None:
+        runtime = self.hass.data.get(DOMAIN)
+        if (
+            runtime is not None
+            and self.config_entry.state is config_entries.ConfigEntryState.LOADED
+            and self.config_entry.entry_id in runtime.entries
+            and "recorder" in self.hass.config.components
+        ):
+            return runtime.history
+        return None
+
     async def async_step_init(self, user_input=None):
+        menu = ["collection"]
+        if (jobs := self._history_jobs()) is not None:
+            station = self.config_entry.data["bss_id"]
+            menu.append("history_cancel" if jobs.status(station)["active"] else "history_start")
+        return self.async_show_menu(step_id="init", menu_options=menu)
+
+    async def async_step_history_start(self, user_input=None):
+        jobs = self._history_jobs()
+        if jobs is None:
+            return self.async_abort(reason="history_unavailable")
+        station = self.config_entry.data["bss_id"]
+        errors = {}
+        if user_input is not None:
+            try:
+                request = ImportRange(station, cv.date(user_input["start"]), cv.date(user_input["end"]))
+                task = jobs.start(request)
+            except ValueError:
+                errors["base"] = "history_invalid_range"
+            except ServiceValidationError:
+                errors["base"] = "history_busy"
+            else:
+                task.add_done_callback(self._log_history_error)
+                return self.async_abort(reason="history_started")
+
+        return self.async_show_form(
+            step_id="history_start",
+            data_schema=self.add_suggested_values_to_schema(vol.Schema({
+                vol.Required("start"): DateSelector(),
+                vol.Required("end"): DateSelector(),
+            }), user_input or {}),
+            errors=errors,
+        )
+
+    @staticmethod
+    def _log_history_error(task: asyncio.Task[None]) -> None:
+        if not task.cancelled() and (error := task.exception()) is not None:
+            _LOGGER.warning("ADES history import failed: %s", type(error).__name__)
+
+    async def async_step_history_cancel(self, user_input=None):
+        jobs = self._history_jobs()
+        if jobs is None:
+            return self.async_abort(reason="history_unavailable")
+        station = self.config_entry.data["bss_id"]
+        status = jobs.status(station)
+        if not status["active"]:
+            return self.async_abort(reason="history_idle")
+        if user_input is not None:
+            task = self._history_cancel_task
+            if task is None or not await jobs.cancel(station, expected=task):
+                return self.async_abort(reason="history_idle")
+            return self.async_abort(reason="history_cancelled")
+
+        self._history_cancel_task = jobs.active_task(station)
+        completed = status["completed_days"]
+        return self.async_show_form(
+            step_id="history_cancel", data_schema=vol.Schema({}),
+            description_placeholders={
+                "start": status["start"],
+                "end": status["end"],
+                "completed": str(completed) if completed is not None else "—",
+                "total": str(status["total_days"]),
+            },
+        )
+
+    async def async_step_collection(self, user_input=None):
         defaults = {
             CONF_SCAN_INTERVAL_MINUTES: DEFAULT_SCAN_INTERVAL_MINUTES,
             CONF_STALE_HOURS: DEFAULT_GROUNDWATER_STALE_HOURS,
@@ -263,4 +346,4 @@ class HydroFranceOptionsFlow(config_entries.OptionsFlow):
                 int, vol.Range(min=MIN_STALE_HOURS, max=MAX_STALE_HOURS)
             ),
         }), options)
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(step_id="collection", data_schema=schema)
