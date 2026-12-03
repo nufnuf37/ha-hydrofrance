@@ -1,8 +1,8 @@
 """Hub'Eau adapters for the qualified subset of the piezometry API."""
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
+from dataclasses import dataclass, replace
+from datetime import date, datetime, time, timezone
 import math
 from typing import Any
 
@@ -33,6 +33,16 @@ class StationReference:
     name: str | None = None
     commune_insee: str | None = None
     investigation_depth_m: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HistoricalObservation:
+    """An ADES observation and its source date and quality labels."""
+
+    observation: GroundwaterObservation
+    source_date: date
+    qualification: str | None
+    status: str | None
 
 
 def station_reference(row: dict[str, Any]) -> StationReference:
@@ -98,6 +108,32 @@ def parse_observation(row: dict[str, Any], retrieved_at: datetime) -> Groundwate
         raise ApiResponseError("Invalid groundwater observation") from exc
 
 
+def parse_historical_observation(
+    row: dict[str, Any], retrieved_at: datetime
+) -> HistoricalObservation:
+    try:
+        bss_id, code = row["bss_id"], row["code_bss"]
+        if not isinstance(bss_id, str) or not isinstance(code, str):
+            raise ValueError("Invalid station identity")
+        timestamp = row["timestamp_mesure"]
+        if type(timestamp) is not int:
+            raise ValueError("Expected integer epoch milliseconds")
+        source_date = date.fromisoformat(row["date_mesure"])
+        measured_at = datetime.fromtimestamp(timestamp / 1000, tz=timezone.utc)
+        if abs((source_date - measured_at.date()).days) > 1:
+            raise ValueError("Timestamp inconsistent with source date")
+        qualification, status = row.get("qualification"), row.get("statut")
+        if any(value is not None and not isinstance(value, str) for value in (qualification, status)):
+            raise ValueError("Invalid quality labels")
+        observation = GroundwaterObservation(
+            bss_id, code, measured_at, retrieved_at,
+            number(row.get("profondeur_nappe")), number(row.get("niveau_nappe_eau")),
+        )
+        return HistoricalObservation(observation, source_date, qualification, status)
+    except (KeyError, TypeError, ValueError, OverflowError, OSError) as exc:
+        raise ApiResponseError("Invalid historical groundwater observation") from exc
+
+
 class PiezometryClient:
     def __init__(self, http: JsonClient):
         self._http = http
@@ -128,6 +164,63 @@ class PiezometryClient:
         if any(obs.bss_id != bss_id for obs in observations):
             raise ApiResponseError("Upstream returned another station")
         return max(observations, key=lambda obs: obs.measured_at, default=None)
+
+    async def historical_window(
+        self, bss_id: str, start: date, end: date, *, page_size: int = 100, max_pages: int = 10
+    ) -> list[HistoricalObservation]:
+        """Read an ADES window with an inclusive start and exclusive end date."""
+        if not isinstance(bss_id, str) or not bss_id.strip():
+            raise ValueError("Station identifier required")
+        if not (type(start) is date and type(end) is date and 1 <= (end - start).days <= 31):
+            raise ValueError("History window must cover between 1 and 31 calendar days")
+        if not (1 <= page_size <= 100 and 1 <= max_pages <= 10):
+            raise ValueError("Invalid history pagination bounds")
+        start_at = datetime.combine(start, time.min, timezone.utc)
+        end_at = datetime.combine(end, time.min, timezone.utc)
+        found: dict[datetime, HistoricalObservation] = {}
+        expected_count = None
+        received = 0
+        for page in range(1, max_pages + 1):
+            payload = await self._http.get(BASE + "/chroniques", {
+                "bss_id": bss_id, "date_debut_mesure": start.isoformat(),
+                "date_fin_mesure": end.isoformat(), "sort": "asc", "format": "json",
+                "size": page_size, "page": page,
+            })
+            records = rows(payload)
+            count = payload.get("count")
+            if type(count) is not int or count < 0 or len(records) > page_size:
+                raise ApiResponseError("Invalid history page size or count")
+            if count > page_size * max_pages:
+                raise ApiResponseError("History pagination limit reached")
+            if expected_count is not None and count != expected_count:
+                raise ApiResponseError("History count changed during pagination")
+            expected_count = count
+            received += len(records)
+            retrieved_at = datetime.now(timezone.utc)
+            for raw in records:
+                item = parse_historical_observation(raw, retrieved_at)
+                observation = item.observation
+                if observation.bss_id != bss_id or not start_at <= observation.measured_at <= end_at:
+                    raise ApiResponseError("History row outside the requested station or dates")
+                if observation.measured_at == end_at:
+                    # Hub'Eau can include the final midnight in adjacent date queries.
+                    continue
+                previous = found.get(observation.measured_at)
+                if previous is not None:
+                    comparable = replace(item, observation=replace(
+                        observation, retrieved_at=previous.observation.retrieved_at
+                    ))
+                    if comparable != previous:
+                        raise ApiResponseError("Conflicting history observations at the same instant")
+                    continue
+                found[observation.measured_at] = item
+            if not payload.get("next"):
+                if received != expected_count:
+                    raise ApiResponseError("Incomplete history response")
+                return [found[instant] for instant in sorted(found)]
+            if not records or received >= expected_count:
+                raise ApiResponseError("Unexpected history continuation")
+        raise ApiResponseError("History pagination limit reached")
 
     async def discover(self, lat: float, lon: float, radius_km: float = 20,
                        max_pages: int = 10) -> list[Station]:
