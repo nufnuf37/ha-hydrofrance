@@ -70,3 +70,18 @@ async def test_setup_entities_and_unload(hass):
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
         assert DOMAIN not in hass.data
+
+@pytest.mark.asyncio
+async def test_no_recent_stations(hass):
+    client = AsyncMock()
+    client.discover.return_value = [STATION]
+    client.latest.return_value = None
+    with patch("custom_components.hydrofrance.config_flow.create_client", return_value=client):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "latitude": 47.394, "longitude": 0.684, "radius_km": 20,
+        })
+        assert result["step_id"] == "user"
+        assert result["errors"]["base"] == "no_recent_stations"
