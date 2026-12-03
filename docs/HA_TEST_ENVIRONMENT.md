@@ -19,7 +19,13 @@ Depuis un clone du dépôt, choisir un tag HA existant et compatible avec la ver
 export HA_VERSION=<tag-verifie>
 docker compose -f dev/compose.yaml up -d
 ```
-Ouvrir http://localhost:8124, créer un compte de test distinct. Volume dédié ha_dev_config, code HydroFrance monté en lecture seule, port exposé uniquement sur loopback, aucun réseau host, périphérique, secret ni volume de production. Pour un serveur distant utiliser un tunnel SSH autorisé vers le port 8124. Redémarrer le conteneur après changement de code. Arrêt : docker compose -f dev/compose.yaml down (préserve le volume). Ne pas utiliser down -v sauf volonté explicite de supprimer les données de test. Le [guide piézométrie](PIEZOMETRY_DASHBOARD.md) décrit le parcours de configuration et les cartes natives. La sandbox n'est pas déployée automatiquement, notamment pas sur k3s.
+Ouvrir http://localhost:8124, créer un compte de test distinct. Volume dédié ha_dev_config, code HydroFrance monté en lecture seule, port exposé uniquement sur loopback, aucun réseau host, périphérique, secret ni volume de production. Pour un serveur distant utiliser un tunnel SSH autorisé vers le port 8124. Redémarrer le conteneur après changement de code. Arrêt : docker compose -f dev/compose.yaml down (préserve le volume). Ne pas utiliser down -v sauf volonté explicite de supprimer les données de test. Le [guide piézométrie](PIEZOMETRY_DASHBOARD.md) décrit le parcours de configuration et les cartes natives. Cette procédure démarre une instance locale indépendante.
+
+## Déploiement automatique sur le runner DEV dédié
+
+Le workflow **HA DEV sandbox** redéploie l’intégration sur un push touchant le composant ou le mécanisme de déploiement sur `main` ou `dev/**`. Il vérifie le conteneur DEV et son volume existants, conserve les fichiers Compose locaux et sérialise les déploiements. Les sauvegardes du code précédent sont conservées dans `actions-backups` sous le dossier DEV.
+
+**Actions → HA DEV sandbox → Run workflow** permet aussi de sélectionner une branche DEV ou `main`. Laisser `ha_version` vide pour redémarrer avec l’image installée. Une version stable exacte plus récente peut être demandée à l’occasion d’une mise à niveau planifiée après sauvegarde de la configuration. Un retour à une version plus ancienne nécessite une sauvegarde de configuration compatible. La vérification automatique couvre la réponse HTTP et la correspondance des fichiers. Contrôler ensuite les entités et l’historique Recorder via l’API HA.
 
 ## Suite
 Tester config entry setup/retry/unload, coordinators HydroFrance, erreurs aiohttp réelles simulées, entités, diagnostics, OptionsFlow, migrations et Recorder. Élargir la matrice après choix de versions supportées. Refs #17 #22 #23 #29 #93 #94. Documentation : https://pypi.org/project/pytest-homeassistant-custom-component/0.13.375/ .

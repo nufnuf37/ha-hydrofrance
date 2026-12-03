@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import tempfile
 import time
-from urllib.error import URLError
 from urllib.request import build_opener, HTTPRedirectHandler
 
 ROOT = Path.home() / "ha-dev"
@@ -63,7 +62,7 @@ def wait_until_ready(expected):
             with opener.open("http://127.0.0.1:8124/", timeout=3) as response:
                 if response.status == 200:
                     break
-        except URLError:
+        except OSError:
             pass
         time.sleep(3)
     else:
