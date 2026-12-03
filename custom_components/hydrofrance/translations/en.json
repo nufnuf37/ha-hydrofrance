@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Location",
+        "description": "Coordinates are sent to Hub’Eau to discover monitoring stations. They are not stored in this configuration.",
+        "data": {
+          "latitude": "Latitude",
+          "longitude": "Longitude",
+          "radius_km": "Search radius (km)"
+        }
+      },
+      "station": {
+        "title": "Choose a groundwater station",
+        "description": "Select a station. Proximity does not establish a connection to your aquifer or drinking water supply.",
+        "data": {
+          "bss_id": "Station (BSS · distance · aquifers)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot contact Hub’Eau or unsupported search area.",
+      "no_stations": "No stations found within this radius.",
+      "invalid_station": "Invalid station.",
+      "no_measurements": "No usable measurements for this station.",
+      "stale_station": "Latest measurement is not recent (48 h maximum). Choose another station."
+    },
+    "abort": {
+      "already_configured": "This station is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "groundwater_depth": {
+        "name": "Groundwater depth"
+      },
+      "groundwater_elevation": {
+        "name": "Groundwater elevation (NGF)"
+      },
+      "last_observation": {
+        "name": "Last observation"
+      }
+    },
+    "binary_sensor": {
+      "source_unavailable": {
+        "name": "Source unavailable"
+      },
+      "stale_data": {
+        "name": "Stale data"
+      }
+    }
+  }
+}
