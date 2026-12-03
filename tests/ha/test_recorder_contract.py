@@ -19,6 +19,11 @@ NATIVE_ID = "sensor.test_groundwater_depth"
 START = datetime(2025, 11, 25, 2, tzinfo=timezone.utc)
 
 
+@pytest.fixture(autouse=True)
+def auto_enable_custom_integrations():
+    """Leave the integration loader disabled so Recorder can initialize before hass."""
+
+
 def metadata(statistic_id, source):
     return {
         "statistic_id": statistic_id,
