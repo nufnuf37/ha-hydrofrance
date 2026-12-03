@@ -72,6 +72,8 @@ Les [déploiements DEV sur branche](https://github.com/nufnuf37/ha-hydrofrance/a
 
 Les cinq entités existantes disposent d’icônes déclaratives Home Assistant, avec une variante quand un problème est actif. L’export de diagnostic distingue l’horodatage de la mesure, celui de sa récupération, son âge et son seuil de fraîcheur. Il expose aussi la cadence, le résultat de collecte (mesure, réponse vide, limitation ou indisponibilité) et les horodatages du dernier appel terminé et de la dernière réponse traitée sans erreur. Une réponse vide peut être une réussite de collecte. Les lectures du cache et l’attente imposée à une autre station ne créent pas d’appel fictif. Les horodatages de collecte sont en mémoire et repartent au chargement du collecteur. Le code conserve les cinq identifiants, les états et les unités existants.
 
+PR #116, code `d2e678b8d625ea021d26c4f1cbcc2513abd904ba` : [contrôles Python](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47127300684), [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47127296018) et [déploiement DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47127216074) réussis. Après le redémarrage sur HA 2026.10.4, la lecture du registre DEV a confirmé l’entrée BSS003FVEA et ses cinq identifiants. Le rendu des icônes et la relecture des points Recorder pour cette PR restent à vérifier via une session HA DEV authentifiée.
+
 ## Prochaines priorités
 1. Contrôler les prochains déploiements DEV et valider un changement de version lors d’une mise à niveau planifiée.
 2. Vérifier les icônes, l’export de diagnostic, les identifiants de BSS003FVEA et son historique Recorder après déploiement DEV.
