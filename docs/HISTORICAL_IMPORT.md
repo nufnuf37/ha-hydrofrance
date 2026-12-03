@@ -14,6 +14,8 @@ data:
 
 `hydrofrance.cancel_history` accepte le même champ `station`. L’annulation, le déchargement de l’entrée ou l’arrêt de HA met fin au traitement. Les écritures déjà mises en file par Recorder peuvent aboutir. Pour reprendre après une interruption ou une erreur temporaire, relancer la même station avec les mêmes dates. Un seul import par station peut tourner à la fois. Les lots couvrent au maximum sept jours. Le checkpoint versionné dans le stockage HA avance après relecture du lot externe dans Recorder ou après une fenêtre vide. Une répétition d’un lot remet à jour ses mêmes heures. Une demande déjà terminée est sans effet.
 
+L’action administrateur `hydrofrance.history_status` accepte le même champ `station`. Pendant un import, elle donne les dates demandées, la prochaine date à traiter, le nombre de jours confirmés et le total. La progression inclut les fenêtres vides traitées. Pendant le chargement initial du checkpoint, la prochaine date et le nombre de jours confirmés sont indéterminés. La réponse indique `active: false` dès que l’import se termine ou est annulé.
+
 Deux séries externes distinctes, `hydrofrance:bss001hmap_groundwater_depth` et `hydrofrance:bss001hmap_groundwater_elevation`, contiennent les moyennes arithmétiques, minima et maxima par heure UTC, en mètres. Les observations identiques au même instant sont dédupliquées et un conflit interrompt le lot. Seules les mesures « Correcte » et contrôlées de niveau 1 ou 2 sont retenues. Les heures vides et les valeurs manquantes sont omises. Les cinq entités existantes conservent leurs identifiants et leurs séries Recorder natives. La couverture amont peut être partielle. La resynchronisation des suppressions et corrections amont reste hors périmètre.
 
 ## English
@@ -21,6 +23,8 @@ Deux séries externes distinctes, `hydrofrance:bss001hmap_groundwater_depth` et 
 In **Developer tools → Actions**, an administrator can run `hydrofrance.import_history` for a loaded HydroFrance station with Recorder enabled. Supply its BSS identifier as `station` and the inclusive `start` and exclusive `end` UTC dates as YYYY-MM-DD. Select 1–366 complete days ending at or before today's UTC date. Import runs only on explicit request.
 
 Run `hydrofrance.cancel_history` with the same `station` to stop the job. Pending Recorder writes may still commit. To resume after cancellation, restart or a temporary failure, rerun with the original dates. Imports are serialized per station. The versioned HA checkpoint advances after Recorder readback, or after an empty batch. Each batch spans at most seven days. Replay updates the same hours and rerunning a completed range is a no-op.
+
+The admin action `hydrofrance.history_status` takes the same `station` field. During an import it reports the requested dates, the next day to process, the number of confirmed days and the total. Progress includes processed empty windows. The next date and confirmed day count are unknown while the checkpoint is loading. The action returns `active: false` once an import finishes or is cancelled.
 
 Separate depth and NGF elevation external series contain hourly arithmetic means, minima and maxima in metres. Only correct, level 1 or 2 controlled observations are eligible. Identical observations at the same instant are counted once. Conflicts stop a batch. Missing values and empty hours yield no rows. The five existing entities retain their IDs and native Recorder history. Upstream coverage can be partial. Resynchronization of upstream revisions and deletions is outside this import.
 

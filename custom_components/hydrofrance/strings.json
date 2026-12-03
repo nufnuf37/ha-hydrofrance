@@ -161,6 +161,16 @@
           "description": "BSS identifier of the configured station."
         }
       }
+    },
+    "history_status": {
+      "name": "ADES import progress",
+      "description": "Show the range and number of confirmed days for the active import.",
+      "fields": {
+        "station": {
+          "name": "Station",
+          "description": "BSS identifier of the configured station."
+        }
+      }
     }
   },
   "exceptions": {

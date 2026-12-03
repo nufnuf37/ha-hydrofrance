@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from datetime import date, timedelta
 from math import isclose
 
 import probatio
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
@@ -119,12 +120,21 @@ async def write_statistics(
                 )
 
 
+@dataclass(slots=True)
+class HistoryJob:
+    request: ImportRange
+    next_date: date | None = None
+
+    def advance(self, next_date: date) -> None:
+        self.next_date = next_date
+
+
 class HistoryJobs:
     """Own service jobs independently of the live polling tasks."""
 
     def __init__(self, hass: HomeAssistant, client: PiezometryClient) -> None:
         self._hass = hass
-        self._jobs: dict[str, asyncio.Task[None]] = {}
+        self._jobs: dict[str, tuple[HistoryJob, asyncio.Task[None]]] = {}
 
         async def write(station: str, statistics: HistoricalStatistics) -> None:
             await write_statistics(hass, station, statistics)
@@ -137,10 +147,11 @@ class HistoryJobs:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="history_busy"
             )
+        job = HistoryJob(request)
         task = self._hass.async_create_background_task(
-            self._importer.run(request), "Import HydroFrance history"
+            self._importer.run(request, on_checkpoint=job.advance), "Import HydroFrance history"
         )
-        self._jobs[station] = task
+        self._jobs[station] = (job, task)
         try:
             await task
         except asyncio.CancelledError:
@@ -157,8 +168,24 @@ class HistoryJobs:
         finally:
             self._jobs.pop(station, None)
 
+    def status(self, station: str) -> ServiceResponse:
+        if (active := self._jobs.get(station)) is None:
+            return {"active": False}
+        job, _ = active
+        start, end = job.request.start, job.request.end
+        cursor = job.next_date
+        return {
+            "active": True,
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "next_date": cursor.isoformat() if cursor is not None else None,
+            "completed_days": (cursor - start).days if cursor is not None else None,
+            "total_days": (end - start).days,
+        }
+
     async def cancel(self, station: str) -> None:
-        if (task := self._jobs.get(station)) is not None:
+        if (active := self._jobs.get(station)) is not None:
+            _, task = active
             if not task.cancelling():
                 task.cancel()
             await asyncio.gather(task, return_exceptions=True)
@@ -193,7 +220,15 @@ def register_actions(hass: HomeAssistant) -> None:
         jobs, station = resolve(call)
         await jobs.cancel(station)
 
+    async def history_status(call: ServiceCall) -> ServiceResponse:
+        jobs, station = resolve(call)
+        return jobs.status(station)
+
     station_field = {probatio.Required("station"): cv.string}
+    async_register_admin_service(
+        hass, DOMAIN, "history_status", history_status,
+        schema=probatio.Schema(station_field), supports_response=SupportsResponse.ONLY,
+    )
     async_register_admin_service(
         hass, DOMAIN, "import_history", import_history,
         schema=probatio.Schema({

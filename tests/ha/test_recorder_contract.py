@@ -121,10 +121,19 @@ async def test_history_job_resumes_with_real_recorder_and_store(recorder_mock, h
     task = hass.async_create_task(jobs.run(request))
     async with asyncio.timeout(10):
         await waiting.wait()
+    assert jobs.status(station) == {
+        "active": True,
+        "start": request.start.isoformat(),
+        "end": request.end.isoformat(),
+        "next_date": second_start.isoformat(),
+        "completed_days": 7,
+        "total_days": 8,
+    }
     await jobs.cancel(station)
     with pytest.raises(HomeAssistantError) as error:
         await task
     assert error.value.translation_key == "history_cancelled"
+    assert jobs.status(station) == {"active": False}
     assert await HistoryCheckpoints(hass).load(request) == second_start
 
     client.historical_window.reset_mock()
