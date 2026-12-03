@@ -86,7 +86,7 @@ async def test_setup_entities_and_unload(hass, with_metadata):
             assert hass.states.get(entity_id).state == expected
         timestamp_id = registry.async_get_entity_id("sensor", DOMAIN, f"{STATION.bss_id}_last_observation")
         attributes = hass.states.get(timestamp_id).attributes
-        device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, STATION.bss_id)})
+        device = dr.async_get(hass).async_get(registry.async_get(timestamp_id).device_id)
         if with_metadata:
             assert attributes["station_name"] == "Station de test"
             assert attributes["station_commune"] == "Tours"
