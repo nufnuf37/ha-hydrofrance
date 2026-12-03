@@ -48,11 +48,13 @@ La PR #109 ajoute la saisie directe d’un identifiant BSS. [Scaffold](https://g
 
 La PR #110 ajoute les métadonnées publiques de station et le lien ADES. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47089650485) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47089650604) réussis sur `aea82d8e18a028405fd0d9126e0610991b4d4da1`. Après redémarrage DEV, BSS003FVEA affiche Ballan-Miré, le nom officiel, le code INSEE 37018, quatre codes BDLISA et une profondeur d’investigation de 41 m. L’API du registre confirme le lien ADES de l’appareil. Les cinq identifiants d’entités et les trois points Recorder vérifiés pour chacun des capteurs de mesures sont conservés. Une indisponibilité du référentiel sans perte des mesures est couverte par un test simulé.
 
+La PR #111 ajoute les options par piézomètre : cadence 60–1 440 min (défaut 180) et fraîcheur 6–168 h (défaut 48). [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47115243401) et [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47115243501) réussis sur `f7eac3771983dc74389d21a2977d850b1040971c`. Sur DEV, l’API HA a enregistré et relu 240 min / 72 h pour la station existante, puis confirmé le retour à 180 min / 48 h. Les cinq identifiants d’entités et les trois points Recorder vérifiés pour chacun des capteurs de mesures sont conservés. Les tests simulés couvrent l’application du seuil sans rechargement, les cadences isolées et le maintien de Retry-After. Aucun délai de collecte grandeur nature n’a été chronométré.
+
 ## Prochaines priorités
-1. Valider les options de collecte et de fraîcheur par station, puis compléter la recette multi-entrées et panne/rétablissement.
+1. Compléter la recette multi-entrées et panne/rétablissement sur DEV.
 2. Vérifier séparément le workflow de déploiement automatique DEV.
 3. Compléter les icônes et les diagnostics de fraîcheur et de collecte. Préserver IDs, unités et historiques.
-4. Valider le cycle de vie multi-entrées et la récupération après une panne réelle, puis vérifier Recorder.
+4. Vérifier la compatibilité des statistiques Recorder et les limites de la distribution.
 5. Tendances 24 h/7 j/30 j, import historique opt-in via interfaces publiques HA après ADR et vérification de couverture. Pas d'IPS inventé.
 6. Stabiliser le MVP avant modules suivants : origine eau potable, qualité ARS, hydrométrie, restrictions/vigilance, pluviométrie, qualité environnementale, consommation, dashboards.
 Découpage v0.0.2 (sélection), v0.0.3 (localisation), v0.0.4 (ergonomie), v0.0.5 (options), v0.0.6 (historique/tendances), v0.1.0 (MVP) proposé et non contractuel. Aucune publication sans accord explicite.
