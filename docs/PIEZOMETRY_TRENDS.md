@@ -14,6 +14,18 @@ Ces tolérances sont des paramètres proposés pour le prototype, à valider sur
 
 Le prototype ne réalise aucune interpolation et ne modifie aucun état Home Assistant. Avant affichage, définir avec des données réelles la fraîcheur exigée au point final et l’indication de couverture pour l’utilisateur. Les résultats d’un flux ADES et ceux du temps réel nécessitent des identités de série distinctes.
 
+
+### Contrôle sur deux chroniques publiques
+
+Le 3 décembre 2026, les dates de comparaison ont été vérifiées sur les réponses ADES pour la fenêtre du 2 novembre au 3 décembre 2025, borne finale exclue. Les écarts ci-dessous sont mesurés entre le point de comparaison retenu et la cible.
+
+| Station | Observations de profondeur | Écart à 24 h | Écart à 7 j | Écart à 30 j |
+|---|---:|---:|---:|---:|
+| BSS001HMAP | 32 | +2 h | +3 h | −1 h |
+| BSS001FHPZ | 31 | +17 h, résultat omis | −4 h | 0 h |
+
+Le point final est celui de chaque chronique. Pour BSS001HMAP, sa date source reste dans la fenêtre et son horodatage UTC correspond au 3 décembre à 00 h. Ce cas distingue la date fournie par ADES de l’instant UTC utilisé pour calculer les écarts. Ces deux extraits montrent l’effet du seuil de 3 h sur le résultat de 24 h. Ils ne suffisent pas à généraliser les seuils à toutes les stations.
+
 ## English
 
 The calculation compares observations of one quantity from a single station and source feed. It anchors to the newest observation and picks the available reading closest to each UTC lookback target. Ties use the earlier reading. The proposed endpoint tolerances are 3 hours for 24 hours, 12 hours for 7 days and 24 hours for 30 days.
