@@ -121,7 +121,7 @@ def main():
         raise RuntimeError("HydroFrance checkout or installed directory is missing")
     expected = fingerprints(SOURCE)
     previous = fingerprints(TARGET)
-    backup_root = ROOT / "backups"
+    backup_root = ROOT / "actions-backups"
     backup_root.mkdir(exist_ok=True)
     backup = Path(tempfile.mkdtemp(prefix="actions-", dir=backup_root)) / "hydrofrance"
     with tempfile.TemporaryDirectory(prefix="hydrofrance-stage-", dir=TARGET.parent) as tmp:
