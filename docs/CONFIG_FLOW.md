@@ -5,6 +5,8 @@ Statut : spécification UX ; implémentation #23 #24 #36 #44 #51. [Documentation
 
 Le formulaire propose le domicile configuré dans Home Assistant et la saisie manuelle de coordonnées. Confirmer le rayon lance la découverte Hub’Eau. La recherche n’enregistre pas les coordonnées dans l’entrée. Le choix du piézomètre reste explicite. Le mode commune transmet le nom ou le code postal à API Géo. Choisir explicitement une commune parmi les résultats puis confirmer le rayon. Le centre officiel sert de point de départ à la recherche Hub’Eau. Le formulaire ne conserve ni le texte de recherche ni les coordonnées dans l’entrée.
 
+Le mode identifiant accepte les identifiants nationaux de forme `BSS001HMAP`. Il recherche la station exacte et ne requiert ni coordonnées ni rayon. La confirmation déclenche le contrôle de télémétrie habituel. Le code historique est récupéré auprès de Hub’Eau pour le repli de collecte.
+
 ## Parcours initial
 1. Ajouter HydroFrance dans Paramètres > Appareils et services. Choisir langue via HA, pas un réglage spécifique.
 2. Choisir domicile HA, coordonnées personnalisées ou commune (si les modules sélectionnés le permettent). Nom du lieu facultatif. Informer des services externes recevant les coordonnées. Valider latitude [-90,90], longitude [-180,180], commune et couverture.

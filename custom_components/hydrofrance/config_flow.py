@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from datetime import datetime, timedelta, timezone
 
 import voluptuous as vol
@@ -11,7 +12,7 @@ from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
 
 from .api.geo import CommuneCentre, search_communes
 from .api.http import ApiError, RateLimited
-from .api.piezometry import Station
+from .api.piezometry import Station, StationReference
 from .const import DOMAIN
 from .runtime import create_client, create_geo_client
 
@@ -24,13 +25,13 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     def __init__(self):
-        self._stations: dict[str, Station] = {}
+        self._stations: dict[str, Station | StationReference] = {}
         self._labels: dict[str, str] = {}
         self._communes: dict[str, CommuneCentre] = {}
 
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
-            step_id="user", menu_options=["home", "coordinates", "commune"]
+            step_id="user", menu_options=["home", "coordinates", "commune", "bss"]
         )
 
     async def async_step_home(self, user_input=None):
@@ -62,6 +63,34 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_commune_selection(self, user_input=None):
         return await self._async_step_location("commune_selection", user_input)
+
+    async def async_step_bss(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            bss_id = user_input["bss_id"].strip().upper()
+            if not re.fullmatch(r"BSS[0-9A-Z]{7}", bss_id):
+                errors["bss_id"] = "invalid_bss_id"
+            else:
+                try:
+                    async with asyncio.timeout(DISCOVERY_TIMEOUT):
+                        station = await create_client(self.hass).station_by_id(bss_id)
+                except (ApiError, TimeoutError):
+                    errors["base"] = "cannot_connect"
+                else:
+                    if station is not None:
+                        self._stations = {station.bss_id: station}
+                        label = f"{station.commune} · {station.bss_id}" if station.commune else station.bss_id
+                        self._labels = {station.bss_id: label}
+                        return await self.async_step_bss_confirmation()
+                    errors["base"] = "bss_not_found"
+
+        schema = self.add_suggested_values_to_schema(
+            vol.Schema({vol.Required("bss_id"): str}), user_input or {}
+        )
+        return self.async_show_form(step_id="bss", data_schema=schema, errors=errors)
+
+    async def async_step_bss_confirmation(self, user_input=None):
+        return await self._async_step_confirm_station("bss_confirmation", user_input)
 
     async def _async_step_location(self, step_id, user_input):
         errors = {}
@@ -149,6 +178,9 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id=step_id, data_schema=schema, errors=errors)
 
     async def async_step_station(self, user_input=None):
+        return await self._async_step_confirm_station("station", user_input)
+
+    async def _async_step_confirm_station(self, step_id, user_input):
         errors = {}
         if user_input is not None:
             station = self._stations.get(user_input["bss_id"])
@@ -179,9 +211,14 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                                 "aquifer_codes": list(station.aquifer_codes),
                             },
                         )
-        choices = {s.bss_id: self._labels[s.bss_id]
-                   for s in sorted(self._stations.values(), key=lambda s: s.distance_km)}
+        choices = self._labels
+        if step_id == "station":
+            nearby = sorted(
+                (station for station in self._stations.values() if isinstance(station, Station)),
+                key=lambda station: station.distance_km,
+            )
+            choices = {station.bss_id: self._labels[station.bss_id] for station in nearby}
         return self.async_show_form(
-            step_id="station", data_schema=vol.Schema({vol.Required("bss_id"): vol.In(choices)}),
+            step_id=step_id, data_schema=vol.Schema({vol.Required("bss_id"): vol.In(choices)}),
             errors=errors,
         )
