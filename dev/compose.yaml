@@ -1,0 +1,12 @@
+# Isolated manual HA sandbox; no host devices or production configuration.
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:${HA_VERSION:?Set HA_VERSION to a verified HA release}
+    ports:
+      - "127.0.0.1:8124:8123"
+    volumes:
+      - ha_dev_config:/config
+      - ../custom_components/hydrofrance:/config/custom_components/hydrofrance:ro
+    restart: "no"
+volumes:
+  ha_dev_config:
