@@ -1,0 +1,17 @@
+# Journal des changements
+
+## En développement
+
+### Configuration et piézométrie
+
+- Configuration graphique par domicile, coordonnées, commune ou identifiant BSS, avec sélection explicite de la station.
+- Cinq entités natives par station, métadonnées publiques, diagnostics et réglages de cadence et de fraîcheur.
+- Déploiement automatique sur le bac à sable Home Assistant DEV.
+
+### Statistiques ADES
+
+- Import à la demande par lots UTC, avec progression, annulation et reprise par checkpoint après confirmation Recorder.
+- Cartes de statistiques externes et tendances de profondeur facultatives sur 24 h, 7 j et 30 j.
+- Vérification pluriannuelle sur SQLite et relecture bornée en cas de confirmation Recorder prématurée.
+
+Les preuves, les commits et les limites sont suivis dans [l’état du projet](docs/PROJECT_STATUS.md).
