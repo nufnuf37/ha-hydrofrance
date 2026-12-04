@@ -34,17 +34,21 @@ from .historical_import import ImportRange
 from .history_ha import HistoryJobs
 from .runtime import create_bdlisa_client, create_client, create_geo_client
 
+from .udi_flow import DistributionNetworkFlow, UDI_ENTRY_TYPE
+
 MAX_PROBES = 24
 DISCOVERY_TIMEOUT = 90
 _LOGGER = logging.getLogger(__name__)
 
 
-class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class HydroFranceConfigFlow(DistributionNetworkFlow, config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
+        if config_entry.data.get("entry_type") == UDI_ENTRY_TYPE:
+            return DistributionNetworkOptionsFlow()
         return HydroFranceOptionsFlow()
 
     def __init__(self):
@@ -55,8 +59,13 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
-            step_id="user", menu_options=["home", "coordinates", "commune", "bss"]
+            step_id="user", menu_options=["home", "coordinates", "commune", "bss", "udi"]
         )
+
+    async def async_step_reconfigure(self, user_input=None):
+        if self._get_reconfigure_entry().data.get("entry_type") == UDI_ENTRY_TYPE:
+            return await self.async_step_udi()
+        return self.async_abort(reason="reconfigure_station_options")
 
     async def async_step_home(self, user_input=None):
         return await self._async_step_location("home", user_input)
@@ -418,3 +427,8 @@ class HydroFranceOptionsFlow(config_entries.OptionsFlow):
             ),
         }), options)
         return self.async_show_form(step_id="collection", data_schema=schema)
+
+
+class DistributionNetworkOptionsFlow(config_entries.OptionsFlow):
+    async def async_step_init(self, user_input=None):
+        return self.async_abort(reason="reconfigure_udi")
