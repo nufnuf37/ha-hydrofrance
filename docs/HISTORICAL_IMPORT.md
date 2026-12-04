@@ -57,3 +57,31 @@ The native test measures two adjacent yearly requests on an isolated SQLite Reco
 **Diagnostic CI / CI diagnosis.** Le [profil des allocations](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47303206221/job/144939637161) a retrouvé 189,863 Mio d’allocations encore actives en fin d’import, dont 139,952 Mio attribués au module Python `logging`. Le benchmark relève désormais le niveau des logs SQLAlchemy à WARNING pendant les deux imports mesurés. Les avertissements et erreurs restent visibles. Le test continue de confirmer les checkpoints, chaque ligne externe et le point natif. La mesure exclut la relecture finale exhaustive et ne fixe pas de borne de latence ou de mémoire.
 
 The [allocation profile](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47303206221/job/144939637161) found 189.863 MiB of live traced allocations above baseline at the end of import, including 139.952 MiB attributed to Python's `logging` module. The benchmark now sets SQLAlchemy logging to WARNING for the two measured imports. Warnings and errors remain visible, and the checkpoint, external row and native control assertions still run. Full final readback is outside the measurement. No latency or memory threshold is enforced.
+
+## Recette des tendances ADES / ADES trend acceptance
+
+### Français
+
+Sur HA DEV, utiliser BSS001HMAP (Bourgueil) comme station de test distincte de BSS003FVEA. Importer du **4 novembre 2025 inclus au 9 décembre 2025 exclu**, en UTC. Utiliser une entrée de test dont la série externe ne contient pas de données plus récentes. Après confirmation du résultat d’import, ouvrir **Tendances de profondeur ADES** dans les options, puis activer les capteurs. Ce réglage recharge la station de test. Vérifier les trois entités sur la page de l’appareil.
+
+Les cinq lots de sept jours interrogés le 4 décembre 2026 contiennent 35 observations admissibles, chacune dans une heure distincte. Un appel au lot du 18 au 25 novembre a expiré après 25 s avec `code_bss`, puis la lecture avec `bss_id` a abouti. Le minuit du 9 décembre est hors de la période. Les valeurs ci-dessous sont calculées à partir des réponses Hub’Eau. Le rendu dans Home Assistant reste à vérifier.
+
+### English
+
+On HA DEV, use BSS001HMAP (Bourgueil) as a test station separate from BSS003FVEA. Import **November 4, 2025 inclusive to December 9, 2025 exclusive** in UTC. Use a test entry whose external series has no newer data. After the import succeeds, open **ADES depth trends** in station options and enable the sensors. The setting reloads the test station. Verify all three entities on the device page.
+
+The five weekly windows queried on December 4, 2026 contained 35 eligible observations in distinct hours. The November 18–25 request using `code_bss` timed out after 25 seconds, and a request using `bss_id` then succeeded. Midnight on December 9 falls outside the range. The table gives reference values calculated from Hub’Eau responses. The Home Assistant display still requires validation.
+
+### Valeurs de référence / Reference values
+
+`latest_hour_utc` = `2025-12-08T23:00:00+00:00` (3.11 m).
+
+| Fenêtre / Window | `previous_hour_utc` | Profondeur précédente / Previous depth (m) | Remontée / Rise (m) | `sampled_hours` |
+|---|---|---:|---:|---:|
+| 24 h | `2025-12-07T23:00:00+00:00` | 3.12 | +0.010 | 2 |
+| 7 j / 7 d | `2025-12-01T21:00:00+00:00` | 3.13 | +0.020 | 8 |
+| 30 j / 30 d | `2025-11-08T04:00:00+00:00` | 3.29 | +0.180 | 31 |
+
+Les fenêtres sont relatives à la dernière heure ADES importée. Les tolérances autour de l’heure visée sont de ±3 h, ±12 h et ±24 h. Une fenêtre sans heure de comparaison dans sa tolérance rend le capteur indisponible. `sampled_hours` compte les heures présentes entre les deux extrémités, incluses. Une valeur positive indique une remontée de la nappe.
+
+Windows are relative to the latest imported ADES hour. The matching tolerances are ±3 h, ±12 h and ±24 h. A sensor is unavailable when its window has no comparison hour within tolerance. `sampled_hours` counts populated hours between the two endpoints, inclusive. Positive values indicate rising groundwater.
