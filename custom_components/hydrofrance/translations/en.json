@@ -169,7 +169,7 @@
         }
       },
       "ades_depth_trend_24h": {
-        "name": "ADES depth trend 24 h",
+        "name": "ADES depth trend 1 day (24 h)",
         "state_attributes": {
           "previous_hour_utc": {
             "name": "Comparison hour (UTC)"
