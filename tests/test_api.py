@@ -53,6 +53,20 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.client(session).get("https://example.org/data"), {"data": []})
         self.assertFalse(session.calls[0][1]["allow_redirects"])
 
+    async def test_xml_content_type_and_size(self):
+        xml = b"<ResultatLog/>"
+        headers = {"Content-Type": "application/xml; charset=utf-8"}
+        session = Session(Response(raw=xml, headers=headers))
+        self.assertEqual(await self.client(session).get_xml("https://example.org"), xml)
+        self.assertEqual(session.calls[0][1]["headers"], {"Accept": "application/xml, text/xml"})
+        self.assertFalse(session.calls[0][1]["allow_redirects"])
+        with self.assertRaises(ApiResponseError):
+            await self.client(Session(Response(raw=xml, headers=headers)), max_bytes=8).get_xml(
+                "https://example.org"
+            )
+        with self.assertRaises(ApiResponseError):
+            await self.client(Session(Response())).get_xml("https://example.org")
+
     async def test_retry(self):
         sleep = AsyncMock()
         session = Session(Response(503), TimeoutError(), Response(200, []))
