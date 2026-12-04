@@ -93,21 +93,22 @@ async def test_two_years_with_real_recorder(recorder_mock, hass, capsys):
     tracing_started = not tracemalloc.is_tracing()
     if tracing_started:
         tracemalloc.start(1)
-    baseline = tracemalloc.get_traced_memory()[0]
-    tracemalloc.reset_peak()
+    baseline, prior_peak = tracemalloc.get_traced_memory()
     began = perf_counter()
     try:
         # A new job manager reads the same versioned HA storage on the second request.
         await HistoryJobs(hass, source).run(first)
         await HistoryJobs(hass, source).run(second)
         elapsed = perf_counter() - began
-        peak_bytes = max(0, tracemalloc.get_traced_memory()[1] - baseline)
+        traced_peak = tracemalloc.get_traced_memory()[1]
+        peak_bytes = traced_peak - baseline if traced_peak > prior_peak else 0
     finally:
         if tracing_started:
             tracemalloc.stop()
         monitor.cancel()
         await asyncio.gather(monitor, return_exceptions=True)
 
+    # The monitor must run during import, independently of timing on the runner.
     assert ticks > 0
     assert source.batch_count == 106
     assert await HistoryCheckpoints(hass).load(first) == BOUNDARY
