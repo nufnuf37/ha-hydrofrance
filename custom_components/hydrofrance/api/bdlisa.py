@@ -2,8 +2,9 @@
 from dataclasses import dataclass
 from xml.etree import ElementTree
 
-from .http import ApiResponseError
+from .http import ApiResponseError, JsonClient
 
+WPS_URL = "https://reseau.eaufrance.fr/geotraitements/bdlisa/services/wps/"
 MAX_LOG_BYTES = 128 * 1024
 
 
@@ -42,3 +43,18 @@ def parse_bdlisa_log(payload: bytes) -> BdlisaLog:
         if level.get("id") == "3":
             codes.add(code)
     return BdlisaLog(version, frozenset(codes))
+
+async def fetch_bdlisa_log(client: JsonClient, latitude: float, longitude: float) -> BdlisaLog:
+    """Request the BDLISA log in WGS 84, where X is longitude and Y is latitude."""
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        raise ValueError("Invalid coordinates")
+
+    payload = await client.get_xml(WPS_URL, {
+        "Service": "WPS",
+        "Version": "1.0.0",
+        "Request": "Execute",
+        "Identifier": "log_hydro",
+        "DataInputs": f"X={longitude};Y={latitude};CRS=EPSG:4326",
+        "RawDataOutput": "log@MimeType=application/xml",
+    })
+    return parse_bdlisa_log(payload)

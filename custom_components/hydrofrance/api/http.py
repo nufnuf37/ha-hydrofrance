@@ -1,4 +1,4 @@
-"""Bounded asynchronous JSON transport using an injected aiohttp-compatible session."""
+"""Bounded asynchronous transport using an injected aiohttp-compatible session."""
 from __future__ import annotations
 
 import asyncio
@@ -73,12 +73,28 @@ class JsonClient:
             raise ValueError("Unapproved upstream URL")
 
     async def get(self, url: str, params: Mapping[str, str | int | float] | None = None) -> Any:
+        body = await self._get_body(url, params, ("application/json",), "json")
+        try:
+            return json.loads(body)
+        except (ValueError, UnicodeError) as exc:
+            raise ApiResponseError("Invalid JSON response") from exc
+
+    async def get_xml(
+        self, url: str, params: Mapping[str, str | int | float] | None = None,
+    ) -> bytes:
+        """Fetch bounded XML through the same HTTPS policy as JSON."""
+        return await self._get_body(url, params, ("application/xml", "text/xml"), "xml")
+
+    async def _get_body(
+        self, url: str, params: Mapping[str, str | int | float] | None,
+        accepted: tuple[str, ...], codec: str,
+    ) -> bytes:
         self._validate_url(url)
         for attempt in range(self._attempts):
             try:
                 async with asyncio.timeout(self._timeout):
                     async with self._session.get(url, params=params, allow_redirects=False,
-                                                 headers={"Accept": "application/json"}) as response:
+                                                 headers={"Accept": ", ".join(accepted)}) as response:
                         if response.status == 429:
                             raise RateLimited(retry_delay(response.headers.get("Retry-After")))
                         if response.status >= 500 or response.status == 408:
@@ -86,17 +102,14 @@ class JsonClient:
                         if response.status not in (200, 206):
                             raise ApiResponseError(f"Unexpected HTTP status {response.status}")
                         media = response.headers.get("Content-Type", "").split(";")[0].strip().lower()
-                        if media != "application/json" and not media.endswith("+json"):
-                            raise ApiResponseError("Expected JSON response")
+                        if media not in accepted and not media.endswith(f"+{codec}"):
+                            raise ApiResponseError(f"Expected {codec.upper()} response")
                         body = bytearray()
                         async for chunk in response.content.iter_chunked(65536):
                             body.extend(chunk)
                             if len(body) > self._max_bytes:
                                 raise ApiResponseError("Response exceeds size limit")
-                        try:
-                            return json.loads(body)
-                        except (ValueError, UnicodeError) as exc:
-                            raise ApiResponseError("Invalid JSON response") from exc
+                        return bytes(body)
             except RateLimited:
                 # The coordinator must honor Retry-After; no immediate retry storm.
                 raise
