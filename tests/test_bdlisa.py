@@ -1,7 +1,14 @@
 """Contract tests for the BDLISA XML subset."""
-from unittest import TestCase
+from unittest import IsolatedAsyncioTestCase, TestCase
+from unittest.mock import AsyncMock
 
-from custom_components.hydrofrance.api.bdlisa import MAX_LOG_BYTES, BdlisaLog, parse_bdlisa_log
+from custom_components.hydrofrance.api.bdlisa import (
+    MAX_LOG_BYTES,
+    WPS_URL,
+    BdlisaLog,
+    fetch_bdlisa_log,
+    parse_bdlisa_log,
+)
 from custom_components.hydrofrance.api.http import ApiResponseError
 
 HEADER = b"<ResultatLog><Donnee><Version>3</Version></Donnee>"
@@ -39,3 +46,23 @@ class BdlisaLogTests(TestCase):
         ):
             with self.subTest(payload=payload[:64]), self.assertRaises(ApiResponseError):
                 parse_bdlisa_log(payload)
+
+class BdlisaRequestTests(IsolatedAsyncioTestCase):
+    async def test_wps_axis_order_and_empty_result(self):
+        client = AsyncMock()
+        client.get_xml.return_value = HEADER + b"<ListeEntites/>" + FOOTER
+        self.assertEqual(await fetch_bdlisa_log(client, 46, -4), BdlisaLog("3", frozenset()))
+        client.get_xml.assert_awaited_once_with(WPS_URL, {
+            "Service": "WPS",
+            "Version": "1.0.0",
+            "Request": "Execute",
+            "Identifier": "log_hydro",
+            "DataInputs": "X=-4;Y=46;CRS=EPSG:4326",
+            "RawDataOutput": "log@MimeType=application/xml",
+        })
+
+    async def test_rejects_coordinates_before_request(self):
+        client = AsyncMock()
+        with self.assertRaises(ValueError):
+            await fetch_bdlisa_log(client, float("nan"), 2)
+        client.get_xml.assert_not_awaited()
