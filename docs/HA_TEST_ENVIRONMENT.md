@@ -42,5 +42,9 @@ Le workflow **HA DEV sandbox** redéploie l’intégration sur un push touchant 
 
 **Actions → HA DEV sandbox → Run workflow** permet aussi de sélectionner une branche DEV ou `main`. Laisser `ha_version` vide pour redémarrer avec l’image installée. Une version stable exacte plus récente peut être demandée à l’occasion d’une mise à niveau planifiée après sauvegarde de la configuration. Un retour à une version plus ancienne nécessite une sauvegarde de configuration compatible. La vérification automatique couvre la réponse HTTP et la correspondance des fichiers. Contrôler ensuite les entités et l’historique Recorder via l’API HA.
 
+## Vérification de mise à niveau et de restauration Recorder
+
+Le workflow **Recorder upgrade and rollback** écrit deux points sentinelles sous HA 2026.10.3, sauvegarde le fichier SQLite après arrêt de Recorder, puis le relit et ajoute un point sous 2026.10.4. Un nouveau processus 2026.10.3 lit une copie de la sauvegarde et vérifie les valeurs d’origine. Il utilise un dossier temporaire du runner et les API Recorder. Le registre d’une entrée v1 est contrôlé séparément dans les tests natifs. [Run de référence](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47372873747).
+
 ## Suite
 Tester config entry setup/retry/unload, coordinators HydroFrance, erreurs aiohttp réelles simulées, entités, diagnostics, OptionsFlow, migrations et Recorder. Élargir la matrice après choix de versions supportées. Refs #17 #22 #23 #29 #93 #94. Documentation : https://pypi.org/project/pytest-homeassistant-custom-component/0.13.375/ .
