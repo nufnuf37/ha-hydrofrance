@@ -5,14 +5,18 @@ La matrice `ha-tests.yml` utilise Python 3.14 et deux dépendances épinglées. 
 
 ## Contrôles Scaffold (Python 3.12)
 
-Scaffold exécute Ruff avec les règles E4, E7, E9 et F, les tests unittest et la compilation sur les PR vers `main` et les push vers `main` ou `dev/**`. Depuis un environnement Python de développement dédié, lancer les mêmes contrôles.
+Scaffold exécute Ruff, mypy, les tests unittest, la mesure de couverture et la compilation sur les PR vers `main` et les push vers `main` ou `dev/**`. Depuis un environnement Python de développement dédié, lancer les mêmes contrôles.
 
 ```sh
-python -m pip install ruff==0.17.6
+python -m pip install ruff==0.17.6 mypy==2.4.1 coverage==7.18.0
 python -m ruff check --select E4,E7,E9,F custom_components tests scripts dev
-python -m unittest discover -s tests -v
+python -m mypy
+python -m coverage run -m unittest discover -s tests -v
+python -m coverage report
 python -m compileall -q custom_components
 ```
+
+Le seuil est de 90 % de couverture de lignes sur les cinq modules métier de `pyproject.toml`. Le [run de référence](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47365687560) a mesuré 95 %. Les tests natifs HA valident séparément les adaptateurs et le cycle de vie.
 
 ## Exécution locale (Linux/WSL, Python 3.14)
 Depuis la racine du dépôt :
