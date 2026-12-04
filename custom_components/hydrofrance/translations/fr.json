@@ -7,7 +7,8 @@
           "home": "Utiliser le domicile Home Assistant",
           "coordinates": "Saisir des coordonnées",
           "commune": "Rechercher une commune ou un code postal",
-          "bss": "Saisir un identifiant BSS"
+          "bss": "Saisir un identifiant BSS",
+          "udi": "Configurer les réseaux d’eau potable"
         }
       },
       "home": {
@@ -62,6 +63,28 @@
         "data": {
           "bss_id": "Piézomètre"
         }
+      },
+      "udi": {
+        "title": "Réseaux d’eau potable",
+        "description": "Saisissez le code INSEE et le millésime de l’export DIS. Le mode manuel enregistre une déclaration utilisateur.",
+        "data": {
+          "commune_code": "Code INSEE",
+          "edition_year": "Millésime DIS",
+          "manual": "Saisir les réseaux manuellement"
+        }
+      },
+      "udi_selection": {
+        "title": "Choisir les réseaux",
+        "description": "Sélectionnez un ou plusieurs réseaux. Les dates indiquées sont les débuts d’alimentation du fichier DIS.",
+        "data": {
+          "networks": "Réseaux à configurer"
+        }
+      },
+      "udi_manual": {
+        "title": "Déclarer les codes réseau",
+        "data": {
+          "network_codes": "Codes UDI à neuf chiffres, séparés par des virgules"
+        }
       }
     },
     "error": {
@@ -75,10 +98,18 @@
       "invalid_commune_query": "Saisissez un nom de commune ou un code postal à cinq chiffres.",
       "no_communes": "Aucune commune utilisable trouvée. Vérifiez la saisie.",
       "invalid_bss_id": "Saisissez un identifiant de type BSS001HMAP.",
-      "bss_not_found": "Aucun piézomètre trouvé pour cet identifiant."
+      "bss_not_found": "Aucun piézomètre trouvé pour cet identifiant.",
+      "udi_invalid_commune": "Code INSEE invalide.",
+      "udi_invalid_edition": "Millésime DIS invalide.",
+      "udi_unavailable": "L’index DIS est indisponible. Réessayez ou utilisez le mode manuel.",
+      "udi_no_networks": "Aucun réseau pour ce code et ce millésime.",
+      "udi_choose_networks": "Sélectionnez au moins un réseau proposé.",
+      "udi_invalid_network_codes": "Saisissez de 1 à 50 codes UDI à neuf chiffres."
     },
     "abort": {
-      "already_configured": "Cette station est déjà configurée."
+      "already_configured": "Cette station est déjà configurée.",
+      "reconfigure_successful": "Réseaux mis à jour.",
+      "reconfigure_station_options": "Utilisez les options du piézomètre."
     }
   },
   "options": {
@@ -137,7 +168,8 @@
       "history_no_result": "Aucun résultat d’import n’est disponible pour cette station.",
       "history_result_completed": "Import terminé. {completed} jours traités sur {total} du {start} au {end} exclu.",
       "history_result_cancelled": "Import annulé. {completed} jours traités sur {total} du {start} au {end} exclu. Utilisez les mêmes dates pour reprendre.",
-      "history_result_failed": "L’import a échoué. {completed} jours traités sur {total} du {start} au {end} exclu. Consultez les journaux de Home Assistant et utilisez les mêmes dates pour réessayer."
+      "history_result_failed": "L’import a échoué. {completed} jours traités sur {total} du {start} au {end} exclu. Consultez les journaux de Home Assistant et utilisez les mêmes dates pour réessayer.",
+      "reconfigure_udi": "Ouvrez Reconfigurer dans le menu de cette entrée."
     }
   },
   "entity": {
@@ -209,6 +241,9 @@
             "name": "Heures avec mesure"
           }
         }
+      },
+      "distribution_network": {
+        "name": "Réseau d’eau potable"
       }
     },
     "binary_sensor": {

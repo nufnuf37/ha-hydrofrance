@@ -16,6 +16,7 @@ from .const import CONF_ADES_TRENDS, DOMAIN
 from .coordinator import PiezometryCoordinator
 from .history_ha import HistoryJobs
 from .polling import SharedPolling
+from .udi_flow import UDI_ENTRY_TYPE
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 
@@ -78,6 +79,9 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 
 async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
+        await hass.config_entries.async_forward_entry_setups(entry, [Platform.SENSOR])
+        return True
     runtime = hass.data.get(DOMAIN)
     if runtime is None:
         client = create_client(hass)
@@ -106,6 +110,8 @@ async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
+        return await hass.config_entries.async_unload_platforms(entry, [Platform.SENSOR])
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     await entry.runtime_data.async_shutdown()

@@ -7,7 +7,8 @@
           "home": "Use the Home Assistant home location",
           "coordinates": "Enter coordinates",
           "commune": "Search by town or postal code",
-          "bss": "Enter a BSS identifier"
+          "bss": "Enter a BSS identifier",
+          "udi": "Set up drinking water networks"
         }
       },
       "home": {
@@ -62,6 +63,28 @@
         "data": {
           "bss_id": "Groundwater station"
         }
+      },
+      "udi": {
+        "title": "Drinking water networks",
+        "description": "Enter the INSEE code and DIS edition year. Manual mode records a user declaration.",
+        "data": {
+          "commune_code": "INSEE code",
+          "edition_year": "DIS edition year",
+          "manual": "Enter networks manually"
+        }
+      },
+      "udi_selection": {
+        "title": "Choose networks",
+        "description": "Select one or more networks. Dates shown are supply start dates from the DIS file.",
+        "data": {
+          "networks": "Networks to set up"
+        }
+      },
+      "udi_manual": {
+        "title": "Declare network codes",
+        "data": {
+          "network_codes": "Nine-digit UDI codes, separated by commas"
+        }
       }
     },
     "error": {
@@ -75,10 +98,18 @@
       "invalid_commune_query": "Enter a town name or a five-digit postal code.",
       "no_communes": "No usable town found. Check the search text.",
       "invalid_bss_id": "Enter an identifier such as BSS001HMAP.",
-      "bss_not_found": "No groundwater station found for this identifier."
+      "bss_not_found": "No groundwater station found for this identifier.",
+      "udi_invalid_commune": "Invalid INSEE code.",
+      "udi_invalid_edition": "Invalid DIS edition year.",
+      "udi_unavailable": "The DIS index is unavailable. Try again or use manual mode.",
+      "udi_no_networks": "No networks for this code and edition.",
+      "udi_choose_networks": "Select at least one listed network.",
+      "udi_invalid_network_codes": "Enter 1 to 50 nine-digit UDI codes."
     },
     "abort": {
-      "already_configured": "This station is already configured."
+      "already_configured": "This station is already configured.",
+      "reconfigure_successful": "Networks updated.",
+      "reconfigure_station_options": "Use the groundwater station options."
     }
   },
   "options": {
@@ -137,7 +168,8 @@
       "history_no_result": "There is no import result available for this station.",
       "history_result_completed": "Import finished. {completed} of {total} days processed from {start} through {end} (exclusive).",
       "history_result_cancelled": "Import cancelled. {completed} of {total} days processed from {start} through {end} (exclusive). Use the same dates to resume.",
-      "history_result_failed": "Import failed. {completed} of {total} days processed from {start} through {end} (exclusive). Check the Home Assistant logs and use the same dates to retry."
+      "history_result_failed": "Import failed. {completed} of {total} days processed from {start} through {end} (exclusive). Check the Home Assistant logs and use the same dates to retry.",
+      "reconfigure_udi": "Open Reconfigure from this entry’s menu."
     }
   },
   "entity": {
@@ -209,6 +241,9 @@
             "name": "Hours with measurements"
           }
         }
+      },
+      "distribution_network": {
+        "name": "Drinking water network"
       }
     },
     "binary_sensor": {

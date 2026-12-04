@@ -4,11 +4,20 @@ from datetime import datetime, timezone
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import UnitOfLength
 from homeassistant.helpers.entity import EntityCategory
+from homeassistant.helpers.device_registry import DeviceInfo, DeviceEntryType
 
+from .const import DOMAIN
 from .entity import StationEntity
+from .udi_flow import UDI_ENTRY_TYPE
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
+        async_add_entities([
+            DistributionNetworkSensor(entry.data, code, network)
+            for code, network in entry.data["networks"].items()
+        ])
+        return
     async_add_entities([
         GroundwaterSensor(entry.runtime_data, "groundwater_depth", "depth_m"),
         GroundwaterSensor(entry.runtime_data, "groundwater_elevation", "elevation_ngf_m"),
@@ -72,3 +81,27 @@ class ObservationDateSensor(StationEntity, SensorEntity):
             "investigation_depth_m": metadata.investigation_depth_m,
         }
         return {key: value for key, value in attributes.items() if value is not None}
+
+
+class DistributionNetworkSensor(SensorEntity):
+    """Describe a configured UDI with its stated source."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "distribution_network"
+
+    def __init__(self, data, code, network):
+        commune = data["commune_code"]
+        self._attr_unique_id = f"udi:{commune}:{code}"
+        self._attr_native_value = code
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, self._attr_unique_id)},
+            name=network["name"],
+            entry_type=DeviceEntryType.SERVICE,
+        )
+        self._attr_extra_state_attributes = {
+            "commune_code": commune,
+            "edition_year": data["edition_year"],
+            "supply_start_dates": network["starts"],
+            "source": network["source"],
+            "provenance": "official" if network["source"] else "user_declaration",
+        }
