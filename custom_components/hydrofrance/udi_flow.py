@@ -63,6 +63,7 @@ class DistributionNetworkFlow:
         return self.async_show_form(step_id="udi", data_schema=schema, errors=errors)
 
     async def async_step_udi_selection(self, user_input=None):
+        # One selection per UDI, even if the source lists several supply start dates.
         options = {
             code: " / ".join(sorted({
                 f"{link.network_name} · {link.commune_name} · {code} · "
