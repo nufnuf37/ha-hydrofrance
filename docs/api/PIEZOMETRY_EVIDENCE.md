@@ -38,7 +38,27 @@ La [fiche publique de l’API Piézométrie](https://www.data.gouv.fr/dataservic
 
 ### Tentative du 4 décembre 2026
 
-La première page de `chroniques` pour BSS001HMAP, du 25 novembre au 2 décembre 2025, avec `size=4` et `sort=asc`, a expiré après 25 s sans octet reçu. Le contrôle n’a produit aucun relevé comparable. La référence exploitable publiée pour l’instant est l’observation du 29 novembre 2025 à 21 h UTC. Les totaux des deux fenêtres ci-dessus ne permettent pas de reconstituer les autres lignes.
+La première requête a expiré après 25 s sans octet reçu. La reprise sur les deux fenêtres avec `size=4` et `sort=asc` a récupéré deux pages par fenêtre. Les filtres `bss_id=BSS001HMAP` et `code_bss=04862X0003/FAEP` donnent les mêmes lignes (API 1.4.3). Avec `bss_id`, les quatre pages ont renvoyé HTTP 206. Les totaux bruts sont stables à 7 et 8. La dernière page de chaque fenêtre a `next: null`. Les horodatages sont croissants et distincts. La ligne du 9 décembre à 00 h UTC est hors de la deuxième fenêtre et laisse 7 lignes dans chacune, comme dans la recette DEV. Les deux filtres ont été relus lors de la même session, ce qui vérifie leur concordance. L’observation de référence du 29 novembre à 21 h UTC est inchangée.
+
+Relevé de référence pour une future comparaison dans le temps. Toutes les lignes sont « Correcte », « Donnée contrôlée niveau 2 ».
+
+| Mesure UTC | Profondeur (m) | Niveau NGF (m) | Dans la fenêtre |
+|---|---:|---:|---|
+| 2025-11-25T02:00:00Z | 3.20 | 29.13 | Oui |
+| 2025-11-26T03:00:00Z | 3.21 | 29.12 | Oui |
+| 2025-11-27T02:00:00Z | 3.21 | 29.12 | Oui |
+| 2025-11-28T21:00:00Z | 3.21 | 29.12 | Oui |
+| 2025-11-29T21:00:00Z | 3.16 | 29.17 | Oui |
+| 2025-11-30T22:00:00Z | 3.14 | 29.19 | Oui |
+| 2025-12-01T21:00:00Z | 3.13 | 29.20 | Oui |
+| 2025-12-02T02:00:00Z | 3.13 | 29.20 | Oui |
+| 2025-12-03T00:00:00Z | 3.14 | 29.19 | Oui |
+| 2025-12-04T02:00:00Z | 3.15 | 29.18 | Oui |
+| 2025-12-05T02:00:00Z | 3.15 | 29.18 | Oui |
+| 2025-12-06T23:00:00Z | 3.14 | 29.19 | Oui |
+| 2025-12-07T23:00:00Z | 3.12 | 29.21 | Oui |
+| 2025-12-08T23:00:00Z | 3.11 | 29.22 | Oui |
+| 2025-12-09T00:00:00Z | 3.11 | 29.22 | Non, borne de fin |
 
 ### Protocole de comparaison
 
@@ -48,4 +68,4 @@ La première page de `chroniques` pour BSS001HMAP, du 25 novembre au 2 décembre
 
 Les relevés de qualification restent en lecture seule. La détection d’un écart ne déclenche aucune réécriture ou suppression Recorder.
 
-**English.** Hub’Eau documents a daily ADES refresh. The BRGM report describes change tracking in a separate ADES service. No change feed or deletion marker was identified in the public `chroniques` references reviewed. The December 4 replay of the first Bourgueil window timed out before receiving data. Compare complete captures on identical UTC windows before applying quality filters. Recheck any changed or missing observation in a separate complete capture. API absence alone leaves the cause open.
+**English.** Hub’Eau documents a daily ADES refresh. The BRGM report describes change tracking in a separate ADES service. No change feed or deletion marker was identified in the public `chroniques` references reviewed. The first December 4 request timed out. A successful retry matched both station filters across all four pages (15 raw rows, 14 inside the UTC windows). The table records the baseline for a future comparison. Compare complete captures on identical UTC windows before applying quality filters. Recheck any changed or missing observation in a separate complete capture. API absence alone leaves the cause open.
