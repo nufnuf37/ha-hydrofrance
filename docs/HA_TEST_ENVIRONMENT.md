@@ -5,11 +5,11 @@ Workflow ha-tests.yml : Python 3.14, pytest-homeassistant-custom-component 0.13.
 
 ## Contrôles Scaffold (Python 3.12)
 
-Scaffold exécute Ruff, les tests unittest et la compilation sur les PR vers `main` et les push vers `main` ou `dev/**`. Depuis un environnement Python de développement dédié, lancer les mêmes contrôles.
+Scaffold exécute Ruff avec les règles E4, E7, E9 et F, les tests unittest et la compilation sur les PR vers `main` et les push vers `main` ou `dev/**`. Depuis un environnement Python de développement dédié, lancer les mêmes contrôles.
 
 ```sh
 python -m pip install ruff==0.17.6
-python -m ruff check custom_components tests scripts dev
+python -m ruff check --select E4,E7,E9,F custom_components tests scripts dev
 python -m unittest discover -s tests -v
 python -m compileall -q custom_components
 ```
