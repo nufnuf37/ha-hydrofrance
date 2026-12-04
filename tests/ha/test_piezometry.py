@@ -282,8 +282,8 @@ async def test_commune_selection_is_explicit(hass):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("lookup", ["off", "match", "unavailable"])
-async def test_commune_bdlisa_ranking_is_optional(hass, lookup):
+@pytest.mark.parametrize("lookup", ["off", "match", "empty", "unavailable"])
+async def test_commune_bdlisa_ranking_is_optional(hass, lookup, caplog):
     commune = CommuneCentre("37261", "Tours", "37", 47.394, 0.684)
     nearest = replace(STATION, aquifer_codes=("121AB05",), distance_km=1)
     matching = replace(STATION, bss_id="BSS001HMAP", distance_km=3)
@@ -299,8 +299,10 @@ async def test_commune_bdlisa_ranking_is_optional(hass, lookup):
         ) as fetch,
     ):
         fetch.return_value = BdlisaLog("3", frozenset({"123AE05"}))
+        if lookup == "empty":
+            fetch.return_value = BdlisaLog("3", frozenset())
         if lookup == "unavailable":
-            fetch.side_effect = ApiUnavailable("Simulated outage")
+            fetch.side_effect = ApiUnavailable("Simulated outage at 47.394,0.684 token=fake-token")
         form = await open_commune_form(hass)
         form = await hass.config_entries.flow.async_configure(form["flow_id"], {"query": "Tours"})
         form = await hass.config_entries.flow.async_configure(form["flow_id"], {
@@ -319,6 +321,13 @@ async def test_commune_bdlisa_ranking_is_optional(hass, lookup):
             assert "BDLISA: 123AE05" in choices[matching.bss_id]
         else:
             assert list(choices) == [nearest.bss_id, matching.bss_id]
+        if lookup == "unavailable":
+            messages = [
+                record.getMessage() for record in caplog.records
+                if record.name == "custom_components.hydrofrance.config_flow"
+            ]
+            assert "BDLISA lookup failed: ApiUnavailable" in messages
+            assert all("47.394" not in msg and "0.684" not in msg and "fake-token" not in msg for msg in messages)
         assert not hass.config_entries.async_entries(DOMAIN)
         hass.config_entries.flow.async_abort(form["flow_id"])
 
