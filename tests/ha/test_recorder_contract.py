@@ -159,22 +159,57 @@ async def test_history_job_resumes_with_real_recorder_and_store(recorder_mock, h
 
 
 @pytest.mark.asyncio
-async def test_read_ades_depth_trends_from_external_series(recorder_mock, hass):
-    """Use imported hourly depth means, even when the native series is newer."""
+async def test_read_ades_depth_trends_after_import(recorder_mock, hass):
+    """Read hourly import aggregates from Recorder, ignoring the newer native sample."""
+    from unittest.mock import AsyncMock
+
+    from custom_components.hydrofrance.api.piezometry import HistoricalObservation
+    from custom_components.hydrofrance.historical_import import ImportRange
+    from custom_components.hydrofrance.history_ha import HistoryCheckpoints, HistoryJobs
+    from custom_components.hydrofrance.models import GroundwaterObservation
     from custom_components.hydrofrance.trend_ha import read_depth_trends
 
+    station = "BSS001HMAP"
+    oldest = START - timedelta(days=30)
+    week = START - timedelta(days=7, hours=3)
+    day = START - timedelta(hours=26)
+    readings = [
+        (oldest, 9.0),
+        (week, 8.0),
+        (day, 6.0),
+        (START, 4.0),
+        (START + timedelta(minutes=30), 6.0),
+    ]
+
+    async def observations(station_id, start, end):
+        assert station_id == station
+        return [
+            HistoricalObservation(
+                GroundwaterObservation(station, "TEST", instant, instant, depth, None),
+                instant.date(),
+                "Correcte",
+                "Donnée contrôlée niveau 2",
+            )
+            for instant, depth in readings
+            if start <= instant.date() < end
+        ]
+
+    client = AsyncMock()
+    client.historical_window.side_effect = observations
     native = metadata(NATIVE_ID, "recorder")
-    external = metadata(EXTERNAL_ID, "hydrofrance")
     async_import_statistics(hass, native, [sample(START + timedelta(days=1), 99.0)])
-    async_add_external_statistics(hass, external, [
-        sample(START - timedelta(days=30), 9.0),
-        sample(START - timedelta(days=7, hours=3), 8.0),
-        sample(START - timedelta(hours=26), 6.0),
-        sample(START, 5.0),
-    ])
     await async_recorder_block_till_done(hass)
-    trends = await read_depth_trends(hass, "BSS001HMAP")
-    assert [result.rise_m for result in trends.values()] == [1, 3, 4]
-    assert [result.sample_count for result in trends.values()] == [2, 3, 4]
-    assert all(result.latest_at == START for result in trends.values())
+    request = ImportRange(station, oldest.date(), START.date() + timedelta(days=1))
+    await HistoryJobs(hass, client).run(request)
+    assert await HistoryCheckpoints(hass).load(request) == request.end
+
+    trends = await read_depth_trends(hass, station)
+    for window, previous, rise, count in (
+        (timedelta(days=1), day, 1.0, 2),
+        (timedelta(days=7), week, 3.0, 3),
+        (timedelta(days=30), oldest, 4.0, 4),
+    ):
+        result = trends[window]
+        assert (result.previous_at, result.latest_at) == (previous, START)
+        assert (result.rise_m, result.sample_count) == (rise, count)
     assert await read_depth_trends(hass, "BSS003FVEA") == {}
