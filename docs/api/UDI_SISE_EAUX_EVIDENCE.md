@@ -31,12 +31,18 @@ Pour Lesges (`02421`), le millésime 2025 rattache la commune au réseau `002000
 
 Deux nouveaux GET Hub’Eau pour Tours et Paris avec `size=1` ont expiré après 25 secondes, sans réponse HTTP ni octet reçu. Le CSV qualifie la cardinalité et un changement interannuel dans l’export DIS. Le contrat JSON Hub’Eau reste à vérifier.
 
+## Jointure réelle avec les prélèvements
+
+Le [fichier public Prélèvements](https://www.data.gouv.fr/datasets/agregation-des-resultats-du-controle-sanitaire-de-leau-distribuee) a été contrôlé le 5 décembre 2026. SHA-256 du fichier compressé : `c36ee4220f32a60bf207009a9b9d315296147fbdb4b5e5604924da8aac84de59`. Licence Ouverte 2.0. L’[extrait PLV](../../tests/fixtures/sise_eaux/plv.csv) contient deux prélèvements du 13 mars 2026, tous deux rattachés par `cdreseau` à l’UDI `002001261` de Lesges dans COM_UDI 2026. Le premier a ses champs amont vides. Le second indique l’installation `002001260` et la contribution déclarée `100 %`. La date est celle du prélèvement. Le pourcentage ne décrit pas une contribution actuelle ou permanente.
+
+Les requêtes UDI avec `annee=2022&code_commune=34116&size=1` et `annee=2026&code_commune=75056&size=1` ont expiré après 20 secondes sans réponse HTTP. Dans la même série, la requête témoin à l’API piézométrie sur le même hôte a retourné HTTP 206. Le défaut observé concerne donc les deux requêtes UDI testées.
+
 ## Vérifications restantes
 
 1. Obtenir des réponses réelles sur un panel de communes urbaines et rurales, dont au moins une commune multi-UDI confirmée. Garder des extraits de données officielles dépourvus de coordonnées de domicile et de données personnelles.
 2. Forcer plusieurs pages, suivre le lien de continuation documenté et vérifier le dédoublonnage par code réseau. Contrôler les dates absentes, les changements de réseau, les réponses vides, les délais et une interruption de pagination.
-3. Vérifier les jointures sur des extraits réels de l’export DIS, avec un prélèvement sur UDI et un prélèvement en amont. Utiliser les extraits vérifiés dans les tests de contrat avant l’implémentation du #31.
+3. Vérifier la jointure vers RESULT si le parcours l’utilise. Utiliser les extraits vérifiés dans les tests de contrat avant l’implémentation du #31.
 
 ## English summary
 
-The official DIS tables join commune-to-network links and samples on `cdreseau`, and samples and results on `referenceprel`. Upstream sampling fields describe the source installation in the context of a sample. Preserve all candidate distribution networks and require explicit selection. Six live requests timed out. The official aggregate CSV confirms one-to-many links and a network identifier change between the 2025 and 2026 editions. The extracted fixture preserves the source values. API dates, pagination and representative fixtures remain to be verified.
+The official DIS tables join commune-to-network links and samples on `cdreseau`, and samples and results on `referenceprel`. Upstream sampling fields describe the source installation in the context of a sample. Preserve all candidate distribution networks and require explicit selection. Eight live UDI requests timed out, while a groundwater control request on the same host returned HTTP 206. Two real DIS sample rows cover direct and upstream sampling for the same distribution network. The official aggregate CSV confirms one-to-many links and a network identifier change between the 2025 and 2026 editions. The extracted fixture preserves the source values. API dates, pagination and representative fixtures remain to be verified.
