@@ -3,6 +3,17 @@
 ## CI automatisée
 Workflow ha-tests.yml : Python 3.14, pytest-homeassistant-custom-component 0.13.375 épinglé, résolution de HA par le paquet, pip check, affichage de la version HA réellement installée, tests avec fixture hass, rapport JUnit 14 jours. Ce choix initial ne définit pas la version minimale supportée. Ne pas installer pytest-homeassistant simultanément. Les tests existants unittest restent séparés et sans HA. Les tests HA initiaux vérifient le loader du manifeste, l'accès à la session HTTP partagée et un DataUpdateCoordinator natif ; ils ne prouvent pas encore le fonctionnement de HydroFrance. La CI n'utilise aucune installation de production.
 
+## Contrôles Scaffold (Python 3.12)
+
+Scaffold exécute Ruff, les tests unittest et la compilation sur les PR vers `main` et les push vers `main` ou `dev/**`. Depuis un environnement Python de développement dédié, lancer les mêmes contrôles.
+
+```sh
+python -m pip install ruff==0.17.6
+python -m ruff check custom_components tests scripts dev
+python -m unittest discover -s tests -v
+python -m compileall -q custom_components
+```
+
 ## Exécution locale (Linux/WSL, Python 3.14)
 Depuis la racine du dépôt :
 ```sh
