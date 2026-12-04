@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant import config_entries
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -57,6 +57,28 @@ async def test_config_flow(hass):
         assert result["data"]["bss_id"] == STATION.bss_id
         assert "latitude" not in result["data"]
         await hass.async_block_till_done()
+
+
+@pytest.mark.asyncio
+async def test_abort_before_confirming_station_leaves_no_entry(hass):
+    client = AsyncMock()
+    client.discover.return_value = [STATION]
+    client.latest.return_value = observation()
+    flow = hass.config_entries.flow
+
+    with patch("custom_components.hydrofrance.config_flow.create_client", return_value=client):
+        result = await flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+        flow_id = result["flow_id"]
+        await flow.async_configure(flow_id, {"next_step_id": "coordinates"})
+        result = await flow.async_configure(flow_id, {
+            "latitude": 47.394, "longitude": 0.684, "radius_km": 20,
+        })
+        assert result["step_id"] == "station"
+
+        flow.async_abort(flow_id)
+        with pytest.raises(UnknownFlow):
+            await flow.async_configure(flow_id, {"bss_id": STATION.bss_id})
+        assert not hass.config_entries.async_entries(DOMAIN)
 
 
 @pytest.mark.asyncio
