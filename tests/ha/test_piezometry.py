@@ -713,7 +713,7 @@ async def test_two_entries_isolate_failure_and_recover(hass):
 
 @pytest.mark.asyncio
 async def test_original_station_entry_reloads_with_same_entities(hass):
-    """The first released config shape still loads with the current options defaults."""
+    """The original config shape still loads with the current options defaults."""
     legacy_data = {
         "bss_id": STATION.bss_id,
         "code_bss": STATION.code_bss,
