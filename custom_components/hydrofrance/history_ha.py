@@ -100,29 +100,38 @@ async def write_statistics(
 
     if not expected:
         return
+    start = min(points[0]["start"] for points in expected.values())
+    end = max(points[-1]["start"] for points in expected.values()) + timedelta(hours=1)
+
+    def matches(actual) -> bool:
+        for statistic_id, points in expected.items():
+            by_time = {row["start"]: row for row in actual.get(statistic_id, [])}
+            for point in points:
+                stored = by_time.get(point["start"].timestamp(), {})
+                if any(
+                    stored.get(key) is None
+                    or not isclose(stored[key], point[key], rel_tol=1e-12, abs_tol=1e-12)
+                    for key in ("mean", "min", "max")
+                ):
+                    return False
+        return True
+
     async with asyncio.timeout(30):
         await recorder.async_block_till_done()
-        actual = await recorder.async_add_executor_job(
-            statistics_during_period,
-            hass,
-            min(points[0]["start"] for points in expected.values()),
-            max(points[-1]["start"] for points in expected.values()) + timedelta(hours=1),
-            set(expected),
-            "hour",
-            None,
-            {"mean", "min", "max"},
-        )
-    for statistic_id, points in expected.items():
-        by_time = {row["start"]: row for row in actual.get(statistic_id, [])}
-        for point in points:
-            stored = by_time.get(point["start"].timestamp(), {})
-            if any(
-                stored.get(key) is None or not isclose(stored[key], point[key], rel_tol=1e-12, abs_tol=1e-12)
-                for key in ("mean", "min", "max")
-            ):
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN, translation_key="history_unconfirmed"
-                )
+        # The queue can be empty while Recorder is still committing the dequeued write.
+        for delay in (0, 0.05, 0.1, 0.2):
+            if delay:
+                await asyncio.sleep(delay)
+            actual = await recorder.async_add_executor_job(
+                statistics_during_period, hass, start, end, set(expected), "hour",
+                None, {"mean", "min", "max"},
+            )
+            if matches(actual):
+                return
+
+    raise HomeAssistantError(
+        translation_domain=DOMAIN, translation_key="history_unconfirmed"
+    )
 
 
 @dataclass(slots=True)
