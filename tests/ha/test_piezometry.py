@@ -605,7 +605,8 @@ async def test_two_entries_isolate_failure_and_recover(hass):
     second = replace(first, bss_id=second_station.bss_id, code_bss=second_station.code_bss, depth_m=3.0)
     recovered = replace(first, depth_m=13.0)
     client = AsyncMock()
-    client.latest.side_effect = [first, second, ApiUnavailable("Simulated outage"), recovered]
+    transport_message = "Simulated outage: lat=45.01 lon=1.02 token=fake-token"
+    client.latest.side_effect = [first, second, ApiUnavailable(transport_message), recovered]
     client.station_by_id.return_value = None
     clock = 0.0
     entries = [
@@ -669,8 +670,15 @@ async def test_two_entries_isolate_failure_and_recover(hass):
         assert failed["last_collection_success_at"] == initial["last_collection_success_at"]
         assert failed["last_collection_attempt_at"] >= initial["last_collection_attempt_at"]
         assert failed["measured_at"] == initial["measured_at"]
-        assert "Simulated outage" not in str(failed)
-        assert STATION.bss_id not in str(failed)
+        assert set(failed) == {
+            "source_available", "has_observation", "measured_at", "status",
+            "retrieved_at", "freshness", "measurement_age_seconds",
+            "freshness_limit_hours", "collection_interval_minutes", "collection_status",
+            "last_collection_attempt_at", "last_collection_success_at",
+        }
+        exported = str(failed)
+        for private_value in ("45.01", "1.02", "fake-token", STATION.bss_id):
+            assert private_value not in exported
 
         clock = 3899
         await first_coordinator.async_refresh()
