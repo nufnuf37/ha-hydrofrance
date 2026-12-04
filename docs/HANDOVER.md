@@ -1,6 +1,6 @@
 # Reprise du développement HydroFrance
 
-Dernière mise à jour : 3 décembre 2026. Pour tout agent IA ou développeur reprenant le projet.
+Dernière mise à jour : 4 décembre 2026. Pour tout agent IA ou développeur reprenant le projet.
 
 ## Démarrage
 1. Lire AGENTS.md puis docs/PROJECT_STATUS.md, docs/ROADMAP.md, docs/BACKLOG.md, docs/ARCHITECTURE.md, docs/DATA_MODEL.md, docs/CONFIG_FLOW.md et docs/API_CONTRACTS.md. Lire les ADR et documents de module pertinents.
@@ -15,7 +15,7 @@ La visibilité privée, l'absence de release externe et la séparation de la pro
 ## Validation
 - Hors ligne : python -m unittest discover -s tests -v ; python -m compileall -q custom_components.
 - HA natif : Python 3.14, environnement virtuel dédié, python -m pip install -r requirements-test-ha.txt ; python -m pip check ; python -m pytest -v tests/ha.
-- CI : .github/workflows/scaffold.yml et ha-tests.yml ; laboratoire API séparé. Les réponses API vides, erreurs et timeouts sont des résultats de qualification, même si le workflow est vert.
+- CI : .github/workflows/scaffold.yml et ha-tests.yml ; laboratoire API séparé. Sur un commit de fusion, chercher les runs avec l’événement `push` et le SHA complet. Scaffold couvre les PR vers `main` et les push sur `dev/**`, tandis que HA natif couvre aussi les push sur `main`. Ouvrir les logs du job natif pour la ligne `ADES_RECORDER_VOLUME` et noter le SHA, la version HA et les limites de la mesure. Identifier séparément la mesure autonome sur DEV et la qualification API réelle. Les réponses API vides, erreurs et timeouts sont des résultats de qualification, même si le workflow est vert.
 - Icônes et diagnostics piézométriques : contrôler le rendu des cinq entités et télécharger le diagnostic de l’entrée depuis Home Assistant. Vérifier la distinction entre âge et disponibilité, puis comparer les identifiants et quelques points Recorder de BSS003FVEA avant et après le redémarrage DEV. Les horodatages de collecte concernent les appels terminés et sont conservés en mémoire. Pour simuler une panne, employer les tests automatisés ou une instance isolée.
 - Données réelles : consulter docs/api/PIEZOMETRY_EVIDENCE.md et les runs dans PROJECT_STATUS.md. Utiliser uniquement des coordonnées de référence publiques et des identifiants publics, jamais les coordonnées du domicile dans les fixtures/logs.
 - Recette HA DEV : conserver BSS003FVEA et les cinq entités ; vérifier mise à jour, redémarrage, IDs stables, Recorder, états en cas de panne, récupération, nouvelle configuration sans stations inactives. Demander des logs expurgés si nécessaire. Depuis un poste autorisé sur le LAN, vérifier l'accès SSH au LXC DEV et le workflow de déploiement GitHub avant toute mise à jour. Le workflow **HA DEV sandbox** redéploie sur les push concernés vers main et dev/**. Pour une installation manuelle, sauvegarder l'intégration, garder le volume de configuration et redémarrer uniquement le conteneur DEV. L'API HA authentifiée permet de vérifier les états, l'historique et les formulaires temporaires de recherche. Annuler les formulaires après le test.
@@ -23,6 +23,10 @@ La visibilité privée, l'absence de release externe et la séparation de la pro
 ## Import historique ADES
 
 Voir [le guide FR/EN](HISTORICAL_IMPORT.md) pour les actions d’import et d’annulation. Le démarrage et le redémarrage de l’intégration ne déclenchent pas de collecte historique. En recette, relever les cinq identifiants de BSS003FVEA et des points Recorder natifs avant et après le déploiement. Pour vérifier le chemin d’import sans toucher à ces séries, utiliser un Recorder de test isolé. Le test natif de reprise recrée le moteur et relit le checkpoint écrit sur disque.
+
+Pour la recette des tendances, utiliser une station de test distincte de BSS003FVEA dans une session HA DEV authentifiée. Importer une période ADES qui couvre les heures de comparaison des trois fenêtres. Vérifier le résultat d’import, activer les tendances et comparer les trois capteurs, leurs horodatages et leur couverture aux moyennes horaires ADES. Consigner aussi les états indisponibles lorsque la couverture est insuffisante. Garder l’entrée, les cinq identifiants et les données natives de BSS003FVEA.
+
+Pour qualifier les révisions Hub’Eau, conserver un relevé de référence pour une station publique et des fenêtres UTC fixes de sept jours. Comparer les relevés réussis et entièrement paginés par horodatage, valeurs et qualification. Confirmer tout écart par une nouvelle lecture complète. Un timeout, une pagination incomplète ou une seule réponse vide ne prouve pas une suppression. Faire la qualification en lecture seule et consigner les observations dans les [preuves API](api/PIEZOMETRY_EVIDENCE.md).
 
 ## Contrats de sécurité et de données
 Voir AGENTS.md. L'intégration utilise la session HA partagée, async I/O, HTTPS vérifié, limites de réponse, cache borné, Retry-After. Aucune valeur fictive à zéro, aucun accès SQL Recorder direct. Distinguer profondeur de la nappe, altitude NGF, profondeur du forage, date de mesure, date de collecte et fraîcheur. Une proximité géographique n'établit pas l'origine de l'eau distribuée. Ne jamais remplacer automatiquement une station et fusionner ses séries. Les capteurs distants ne suffisent pas à établir une décision de santé ou de sécurité.
