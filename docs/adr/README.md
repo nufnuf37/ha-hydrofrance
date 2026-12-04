@@ -11,3 +11,5 @@ Statuts : proposé, accepté, remplacé, rejeté. Une décision proposée n'est 
 | 0006 | Distribution privée, sécurité et compatibilité | Proposé |
 
 Chaque ADR contient contexte, décision, alternatives, conséquences et critères de validation. Toute modification importante crée un ADR ou remplace explicitement un ADR existant ; ne pas réécrire silencieusement l'historique.
+
+- [Une entrée Home Assistant par piézomètre](PIEZOMETRY_STATION_ENTRY.md)
