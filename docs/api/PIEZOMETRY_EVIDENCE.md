@@ -18,3 +18,14 @@ L’attribut publié est la profondeur d’investigation du forage, distincte de
 - Exemple public de la page 3 : `{"bss_id":"BSS001HMAP","code_bss":"04862X0003/FAEP","date_mesure":"2025-11-29","timestamp_mesure":1764450000000,"profondeur_nappe":3.16,"niveau_nappe_eau":29.17,"qualification":"Correcte","statut":"Donnée contrôlée niveau 2","code_continuite":"2"}`. Le timestamp en millisecondes correspond à 21 h UTC. `date_mesure` donne seulement le jour. Le champ d’altitude de ce flux est `niveau_nappe_eau`, tandis que le flux temps réel qualifié renvoie `niveau_eau_ngf`.
 - Une fenêtre du 1er au 2 janvier 1900 renvoie HTTP 200 et zéro ligne pour cette station. Avec la fenêtre du premier point, `chroniques_tr` renvoie également zéro ligne alors que `chroniques` fournit des données contrôlées.
 - Trois requêtes complémentaires sur les dates de cette station renvoient zéro ligne pour 29 → 29 novembre, le 29 seul pour 29 → 30 et le 30 seul pour 30 novembre → 1er décembre. Le 3 décembre à 00 h UTC est cependant présent à la fois dans la fenêtre du 1er au 3 et dans celle du 3 au 4 décembre. Le service peut donc inclure le minuit final. Le lecteur garde les fenêtres UTC disjointes en affectant ce point uniquement à la fenêtre suivante. Les cas nuls/censurés, les révisions, la couverture multi-annuelle et toutes les combinaisons de qualification restent à vérifier. Ne pas traiter les séries temps réel et historiques comme interchangeables.
+
+## Relecture des chroniques ADES — 4 décembre 2026
+
+Le lecteur HydroFrance et les agrégats ont été exécutés en lecture seule depuis DEV pour la station publique BSS001HMAP. Un premier essai sur une fenêtre de 31 jours a expiré après 12 s avant de produire un résultat. Le nouvel essai a utilisé des fenêtres de sept jours, comme le moteur d’import, un délai de 20 s et quatre observations par page.
+
+| Fenêtre UTC (fin exclue) | Pages | Observations distinctes | Heures par grandeur | Observations écartées |
+|---|---:|---:|---:|---:|
+| 25 nov. → 2 déc. 2025 | 2 | 7 | 7 | 0 |
+| 2 → 9 déc. 2025 | 2 | 7 | 7 | 0 |
+
+Chaque observation est dans sa fenêtre UTC et aucun horodatage n’est commun aux deux fenêtres. Au 29 novembre 2025 à 21 h UTC, les valeurs relues correspondent à l’extrait précédent (3,16 m de profondeur et 29,17 m NGF, « Correcte », niveau de contrôle 2). Cette concordance porte sur un point de référence. Elle n’établit pas le comportement de la source en cas de révision ou de suppression. Le processus de qualification n’a pas écrit dans Recorder.
