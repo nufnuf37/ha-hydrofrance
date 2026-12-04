@@ -12,6 +12,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.hydrofrance.api.bdlisa import BdlisaLog
 from custom_components.hydrofrance.api.geo import CommuneCentre
 from custom_components.hydrofrance.api.http import ApiUnavailable, RateLimited
 from custom_components.hydrofrance.api.piezometry import Station, StationReference
@@ -278,6 +279,48 @@ async def test_commune_selection_is_explicit(hass):
         assert result["step_id"] == "station"
         client.discover.assert_awaited_once_with(47.2388, 0.4343, 10)
         hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("lookup", ["off", "match", "unavailable"])
+async def test_commune_bdlisa_ranking_is_optional(hass, lookup):
+    commune = CommuneCentre("37261", "Tours", "37", 47.394, 0.684)
+    nearest = replace(STATION, aquifer_codes=("121AB05",), distance_km=1)
+    matching = replace(STATION, bss_id="BSS001HMAP", distance_km=3)
+    client = AsyncMock()
+    client.discover.return_value = [nearest, matching]
+    client.latest.side_effect = lambda station, code: replace(observation(), bss_id=station)
+
+    with (
+        patch("custom_components.hydrofrance.config_flow.search_communes", return_value=[commune]),
+        patch("custom_components.hydrofrance.config_flow.create_client", return_value=client),
+        patch(
+            "custom_components.hydrofrance.config_flow.fetch_bdlisa_log", new_callable=AsyncMock
+        ) as fetch,
+    ):
+        fetch.return_value = BdlisaLog("3", frozenset({"123AE05"}))
+        if lookup == "unavailable":
+            fetch.side_effect = ApiUnavailable("Simulated outage")
+        form = await open_commune_form(hass)
+        form = await hass.config_entries.flow.async_configure(form["flow_id"], {"query": "Tours"})
+        form = await hass.config_entries.flow.async_configure(form["flow_id"], {
+            "commune_code": commune.code, "radius_km": 10, "match_bdlisa": lookup != "off",
+        })
+        assert form["step_id"] == "station"
+        selector = next(iter(form["data_schema"].schema.values()))
+        choices = selector.container
+        if lookup == "off":
+            fetch.assert_not_awaited()
+        else:
+            assert fetch.await_count == 1
+            assert fetch.await_args.args[1:] == (commune.latitude, commune.longitude)
+        if lookup == "match":
+            assert list(choices) == [matching.bss_id, nearest.bss_id]
+            assert "BDLISA: 123AE05" in choices[matching.bss_id]
+        else:
+            assert list(choices) == [nearest.bss_id, matching.bss_id]
+        assert not hass.config_entries.async_entries(DOMAIN)
+        hass.config_entries.flow.async_abort(form["flow_id"])
 
 
 @pytest.mark.asyncio
