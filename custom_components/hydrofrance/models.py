@@ -16,8 +16,8 @@ class GroundwaterObservation:
     def __post_init__(self) -> None:
         if not self.bss_id or not self.code_bss:
             raise ValueError("Missing station identity")
-        for value in (self.measured_at, self.retrieved_at):
-            if value.utcoffset() is None:
+        for timestamp in (self.measured_at, self.retrieved_at):
+            if timestamp.utcoffset() is None:
                 raise ValueError("Timestamp must be timezone aware")
         for value in (self.depth_m, self.elevation_ngf_m):
             if value is not None and (isinstance(value, bool) or not isfinite(value)):

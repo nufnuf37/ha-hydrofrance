@@ -1,0 +1,23 @@
+[tool.mypy]
+python_version = "3.12"
+follow_imports = "silent"
+files = [
+  "custom_components/hydrofrance/models.py",
+  "custom_components/hydrofrance/polling.py",
+  "custom_components/hydrofrance/historical_import.py",
+  "custom_components/hydrofrance/historical_statistics.py",
+  "custom_components/hydrofrance/trends.py",
+]
+
+[tool.coverage.run]
+include = [
+  "custom_components/hydrofrance/models.py",
+  "custom_components/hydrofrance/polling.py",
+  "custom_components/hydrofrance/historical_import.py",
+  "custom_components/hydrofrance/historical_statistics.py",
+  "custom_components/hydrofrance/trends.py",
+]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
