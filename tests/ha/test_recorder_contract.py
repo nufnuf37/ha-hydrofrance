@@ -161,7 +161,7 @@ async def test_history_job_resumes_with_real_recorder_and_store(recorder_mock, h
 @pytest.mark.asyncio
 async def test_read_ades_depth_trends_after_import(recorder_mock, hass):
     """Read hourly import aggregates from Recorder, ignoring the newer native sample."""
-    from unittest.mock import AsyncMock
+    from unittest.mock import AsyncMock, patch
 
     from custom_components.hydrofrance.api.piezometry import HistoricalObservation
     from custom_components.hydrofrance.historical_import import ImportRange
@@ -200,7 +200,17 @@ async def test_read_ades_depth_trends_after_import(recorder_mock, hass):
     async_import_statistics(hass, native, [sample(START + timedelta(days=1), 99.0)])
     await async_recorder_block_till_done(hass)
     request = ImportRange(station, oldest.date(), START.date() + timedelta(days=1))
-    await HistoryJobs(hass, client).run(request)
+    def simulate_pending_commit(*args):
+        if readback.call_count == 1:
+            return {}
+        return statistics_during_period(*args)
+
+    with patch(
+        "homeassistant.components.recorder.statistics.statistics_during_period",
+        side_effect=simulate_pending_commit,
+    ) as readback:
+        await HistoryJobs(hass, client).run(request)
+    assert readback.call_args_list[0] == readback.call_args_list[1]
     assert await HistoryCheckpoints(hass).load(request) == request.end
 
     trends = await read_depth_trends(hass, station)
