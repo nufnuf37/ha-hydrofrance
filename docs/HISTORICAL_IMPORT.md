@@ -33,3 +33,9 @@ The admin action `hydrofrance.history_status` takes the same `station` field. Du
 Separate depth and NGF elevation external series contain hourly arithmetic means, minima and maxima in metres. Only correct, level 1 or 2 controlled observations are eligible. Identical observations at the same instant are counted once. Conflicts stop a batch. Missing values and empty hours yield no rows. The five existing entities retain their IDs and native Recorder history. Upstream coverage can be partial. Resynchronization of upstream revisions and deletions is outside this import.
 
 [Contrat Recorder / Recorder contract](adr/HISTORICAL_STATISTICS.md) · [Preuves Hub’Eau / Hub’Eau evidence](api/PIEZOMETRY_EVIDENCE.md) · [Documentation Hub’Eau](https://hubeau.eaufrance.fr/page/api-piezometrie)
+
+## Validation pluriannuelle / Multi-year validation
+
+Le test de volume du #73 utilise deux fenêtres annuelles adjacentes totalisant 731 jours, 35 088 observations synthétiques et 17 544 heures par grandeur. Il exerce le lecteur paginé et le moteur avec des lots de sept jours, vérifie les moyennes et les extrema contre des valeurs calculables indépendamment, puis simule une défaillance en deuxième page. Le lot incomplet n’est pas écrit et la reprise redemande le lot à partir du checkpoint. Une fenêtre distincte qui chevauche une période terminée réécrit les heures corrigées dans le writer de test. La relance à dates identiques d’une demande achevée reste sans effet.
+
+The #73 volume test uses adjacent yearly ranges spanning 731 days. It exercises the real paging and import logic with a synthetic source and an in-memory upsert writer. It checks aggregate values and bounds, retry after a mid-window failure, and replay of corrected hours through a distinct overlapping range. The 731-day scenario does not measure live Recorder throughput, process memory, or upstream revision and deletion coverage.
