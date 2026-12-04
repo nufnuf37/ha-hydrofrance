@@ -1,8 +1,18 @@
 """Minimal allowlisted diagnostics; never include coordinates or response bodies."""
 from datetime import datetime, timezone
 
+from .udi_flow import UDI_ENTRY_TYPE
+
 
 async def async_get_config_entry_diagnostics(hass, entry):
+    if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
+        return {
+            "edition_year": entry.data["edition_year"],
+            "network_count": len(entry.data["networks"]),
+            "manual_count": sum(
+                network["source"] is None for network in entry.data["networks"].values()
+            ),
+        }
     coordinator = entry.runtime_data
     result = coordinator.data
     observation = result.observation if result else None
