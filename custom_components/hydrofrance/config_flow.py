@@ -14,6 +14,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.selector import DateSelector
 
+from .api.bdlisa import fetch_bdlisa_log
 from .api.geo import CommuneCentre, search_communes
 from .api.http import ApiError, RateLimited
 from .api.piezometry import Station, StationReference
@@ -31,7 +32,7 @@ from .const import (
 )
 from .historical_import import ImportRange
 from .history_ha import HistoryJobs
-from .runtime import create_client, create_geo_client
+from .runtime import create_bdlisa_client, create_client, create_geo_client
 
 MAX_PROBES = 24
 DISCOVERY_TIMEOUT = 90
@@ -50,6 +51,7 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._stations: dict[str, Station | StationReference] = {}
         self._labels: dict[str, str] = {}
         self._communes: dict[str, CommuneCentre] = {}
+        self._local_aquifer_codes: frozenset[str] = frozenset()
 
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
@@ -119,6 +121,7 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             self._stations.clear()
             self._labels.clear()
+            self._local_aquifer_codes = frozenset()
             try:
                 async with asyncio.timeout(DISCOVERY_TIMEOUT):
                     client = create_client(self.hass)
@@ -128,12 +131,28 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     elif step_id == "commune_selection":
                         commune = self._communes[user_input["commune_code"]]
                         latitude, longitude = commune.latitude, commune.longitude
+                        if user_input.get("match_bdlisa"):
+                            try:
+                                log = await fetch_bdlisa_log(
+                                    create_bdlisa_client(self.hass), commune.latitude, commune.longitude
+                                )
+                            except ApiError as exc:
+                                _LOGGER.debug("BDLISA lookup failed: %s", type(exc).__name__)
+                            else:
+                                self._local_aquifer_codes = log.local_codes
                     else:
                         latitude = user_input[CONF_LATITUDE]
                         longitude = user_input[CONF_LONGITUDE]
                     stations = await client.discover(latitude, longitude, user_input["radius_km"])
                     # Recent reference dates help prioritize, but cannot prove telemetry.
-                    ranked = sorted(stations, key=lambda s: s.last_reference_date or "", reverse=True)
+                    ranked = sorted(
+                        stations,
+                        key=lambda station: (
+                            not self._local_aquifer_codes.isdisjoint(station.aquifer_codes),
+                            station.last_reference_date or "",
+                        ),
+                        reverse=True,
+                    )
                     failed = False
                     checked = 0
                     empty = 0
@@ -165,6 +184,9 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             f"{station.bss_id} · {hours:.0f} h · "
                             f"{', '.join(station.aquifer_codes) or '—'}"
                         )
+                        shared_codes = self._local_aquifer_codes.intersection(station.aquifer_codes)
+                        if shared_codes:
+                            self._labels[station.bss_id] += f" · BDLISA: {', '.join(sorted(shared_codes))}"
             except TimeoutError:
                 _LOGGER.debug("Discovery time budget expired; usable stations: %d", len(self._stations))
                 if self._stations:
@@ -193,6 +215,7 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 for code, commune in self._communes.items()
             }
             fields[vol.Required("commune_code")] = vol.In(choices)
+            fields[vol.Optional("match_bdlisa", default=False)] = bool
         fields[vol.Required("radius_km", default=values.get("radius_km", 20))] = (
             vol.All(vol.Coerce(int), vol.Range(min=1, max=100))
         )
@@ -237,7 +260,10 @@ class HydroFranceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if step_id == "station":
             nearby = sorted(
                 (station for station in self._stations.values() if isinstance(station, Station)),
-                key=lambda station: station.distance_km,
+                key=lambda station: (
+                    self._local_aquifer_codes.isdisjoint(station.aquifer_codes),
+                    station.distance_km,
+                ),
             )
             choices = {station.bss_id: self._labels[station.bss_id] for station in nearby}
         return self.async_show_form(
