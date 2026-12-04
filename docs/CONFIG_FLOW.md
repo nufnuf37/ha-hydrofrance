@@ -5,6 +5,8 @@ Statut : spécification UX ; implémentation #23 #24 #36 #44 #51. [Documentation
 
 Le formulaire propose le domicile configuré dans Home Assistant et la saisie manuelle de coordonnées. Confirmer le rayon lance la découverte Hub’Eau. La recherche n’enregistre pas les coordonnées dans l’entrée. Le choix du piézomètre reste explicite. Le mode commune transmet le nom ou le code postal à API Géo. Choisir explicitement une commune parmi les résultats puis confirmer le rayon. Le centre officiel sert de point de départ à la recherche Hub’Eau. Le formulaire ne conserve ni le texte de recherche ni les coordonnées dans l’entrée.
 
+Dans le mode commune, l’option BDLISA est désactivée par défaut. Si elle est cochée, seul le centre public fourni par API Géo est envoyé au service Eaufrance. Parmi les stations à mesure récente, les codes locaux partagés sont indiqués et ces stations apparaissent d’abord, puis le classement utilise la distance. Si BDLISA est indisponible ou vide, le choix Hub’Eau reste disponible par distance. Les parcours domicile, coordonnées et identifiant BSS n’utilisent pas BDLISA. Une concordance de codes ne prouve pas l’aquifère capté ni l’origine de l’eau potable.
+
 Le mode identifiant accepte les identifiants nationaux de forme `BSS001HMAP`. Il recherche la station exacte et ne requiert ni coordonnées ni rayon. La confirmation déclenche le contrôle de télémétrie habituel. Le code historique est récupéré auprès de Hub’Eau pour le repli de collecte.
 
 ## Parcours initial

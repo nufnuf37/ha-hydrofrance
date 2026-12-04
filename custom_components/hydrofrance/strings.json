@@ -42,10 +42,11 @@
       },
       "commune_selection": {
         "title": "Choose the town",
-        "description": "Choose a town. The Hub’Eau search uses its centre as the starting point.",
+        "description": "The search uses the public town centre. The BDLISA option sends that centre to Eaufrance to compare reference codes.",
         "data": {
           "commune_code": "Town",
-          "radius_km": "Search radius (km)"
+          "radius_km": "Search radius (km)",
+          "match_bdlisa": "Compare BDLISA codes at the town centre"
         }
       },
       "bss": {

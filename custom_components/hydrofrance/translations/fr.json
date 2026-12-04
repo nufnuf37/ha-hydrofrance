@@ -42,10 +42,11 @@
       },
       "commune_selection": {
         "title": "Choisir la commune",
-        "description": "Choisissez la commune. La recherche Hub’Eau utilisera son centre comme point de départ.",
+        "description": "La recherche utilise le centre public de la commune. L’option BDLISA envoie ce centre à Eaufrance pour comparer les codes du référentiel.",
         "data": {
           "commune_code": "Commune",
-          "radius_km": "Rayon de recherche (km)"
+          "radius_km": "Rayon de recherche (km)",
+          "match_bdlisa": "Comparer les codes BDLISA au centre de la commune"
         }
       },
       "bss": {

@@ -9,6 +9,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .api.bdlisa import MAX_LOG_BYTES
 from .api.http import JsonClient
 from .api.piezometry import PiezometryClient
 from .const import CONF_ADES_TRENDS, DOMAIN
@@ -32,6 +33,17 @@ def create_geo_client(hass: HomeAssistant) -> JsonClient:
         async_get_clientsession(hass),
         allowed_hosts=frozenset({"geo.api.gouv.fr"}),
         timeout=10,
+        attempts=1,
+        transport_errors=(aiohttp.ClientError,),
+    )
+
+
+def create_bdlisa_client(hass: HomeAssistant) -> JsonClient:
+    return JsonClient(
+        async_get_clientsession(hass),
+        allowed_hosts=frozenset({"reseau.eaufrance.fr"}),
+        timeout=4,
+        max_bytes=MAX_LOG_BYTES,
         attempts=1,
         transport_errors=(aiohttp.ClientError,),
     )
