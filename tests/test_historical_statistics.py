@@ -7,6 +7,7 @@ from custom_components.hydrofrance.api.piezometry import HistoricalObservation
 from custom_components.hydrofrance.historical_statistics import (
     HourlyStatistic,
     HistoricalStatistics,
+    external_statistic_id,
     prepare_historical_statistics,
 )
 from custom_components.hydrofrance.models import GroundwaterObservation
@@ -21,6 +22,19 @@ def observation(instant, depth, elevation, qualification="Correcte", status="Don
 
 
 class HistoricalStatisticsTests(unittest.TestCase):
+    def test_external_identity_distinguishes_station_and_quantity(self):
+        ids = {
+            external_statistic_id(station, quantity)
+            for station in ("BSS001HMAP", "BSS003FVEA")
+            for quantity in ("groundwater_depth", "groundwater_elevation")
+        }
+        self.assertEqual(len(ids), 4)
+        self.assertTrue(all(stat_id.startswith("hydrofrance:") for stat_id in ids))
+        self.assertEqual(
+            external_statistic_id("BSS001HMAP", "groundwater_depth"),
+            external_statistic_id("bss001hmap", "groundwater_depth"),
+        )
+
     def test_hours_use_utc_and_keep_series_separate(self):
         later = START + timedelta(hours=2)
         samples = [

@@ -17,3 +17,13 @@ Les URL suivantes sont des points de départ documentaires ; aucun contrat JSON 
 | SISPEA | Tarifs, rendement | https://www.services.eaufrance.fr/ |
 
 Pour chaque source, documenter : version, endpoints, paramètres, pagination, unités, dates et fuseaux, fréquence de publication, limites de requêtes, licence, attribution, couverture géographique, authenticité des résultats, exemples anonymisés et erreurs. Tester les réponses réelles avant codage. Les liens amont SISE-Eaux ne constituent pas une cartographie exhaustive des captages.
+
+## Attribution des données du MVP
+
+| Données | Provenance à conserver | Conditions documentées |
+|---|---|---|
+| Communes | API Découpage administratif (API Géo) et jeu Contours administratifs, data.gouv.fr | Le [jeu de données utilisé par l’API](https://www.data.gouv.fr/datasets/contours-administratifs) est diffusé sous ODbL. La licence [MIT du logiciel API Géo](https://github.com/datagouv/api-geo) couvre le code. |
+| Entités hydrogéologiques locales | BDLISA v3, BRGM et OFB, diffusion Eaufrance/Sandre | La [notice du référentiel](https://www.brgm.fr/fr/reference-projet-acheve/referentiel-hydrogeologique-francais-bdlisa) renvoie à la licence ouverte applicable aux informations publiques. Indiquer le millésime et la source du résultat WPS. |
+| Stations et mesures piézométriques | Hub’Eau, banque ADES, Système d’information sur l’eau | Le [BRGM](https://assistance.brgm.fr/fr/aide/HubEau) indique que les données publiques diffusées par ses API relèvent de la licence ouverte interministérielle. Consigner le flux utilisé et la date de collecte. |
+
+Les [preuves datées et requêtes reproductibles](API_CONTRACTS.md) distinguent les extraits réels des fixtures synthétiques. Les géométries administratives, limites d’aquifères et coordonnées du domicile ne sont pas redistribuées par le MVP.

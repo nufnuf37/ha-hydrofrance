@@ -132,6 +132,20 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ApiResponseError):
                 parse_observation(row, datetime.now(timezone.utc))
 
+    def test_depth_and_elevation_preserve_zero_null_and_utc(self):
+        retrieved = datetime(2026, 12, 2, tzinfo=timezone.utc)
+        record = observation(date="2026-12-02T00:00:00+01:00", depth=0)
+        record["niveau_eau_ngf"] = None
+        parsed = parse_observation(record, retrieved)
+        self.assertEqual(parsed.depth_m, 0.0)
+        self.assertIsNone(parsed.elevation_ngf_m)
+        self.assertEqual(parsed.measured_at, datetime(2026, 12, 1, 23, tzinfo=timezone.utc))
+        self.assertEqual(parsed.retrieved_at, retrieved)
+
+        record["profondeur_nappe"] = "<0.01"
+        with self.assertRaises(ApiResponseError):
+            parse_observation(record, retrieved)
+
     async def test_discovery(self):
         http = AsyncMock()
         def station(identity, x, y):
