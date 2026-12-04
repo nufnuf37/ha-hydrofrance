@@ -29,3 +29,23 @@ Le lecteur HydroFrance et les agrégats ont été exécutés en lecture seule de
 | 2 → 9 déc. 2025 | 2 | 7 | 7 | 0 |
 
 Chaque observation est dans sa fenêtre UTC et aucun horodatage n’est commun aux deux fenêtres. Au 29 novembre 2025 à 21 h UTC, les valeurs relues correspondent à l’extrait précédent (3,16 m de profondeur et 29,17 m NGF, « Correcte », niveau de contrôle 2). Cette concordance porte sur un point de référence. Elle n’établit pas le comportement de la source en cas de révision ou de suppression. Le processus de qualification n’a pas écrit dans Recorder.
+
+## Révisions et suppressions visibles dans Hub’Eau / Revisions and removals visible in Hub’Eau
+
+### Contrat documentaire
+
+La [fiche publique de l’API Piézométrie](https://www.data.gouv.fr/dataservices/hubeau-piezometrie) annonce une intégration quotidienne des mises à jour ADES. Le [rapport BRGM sur les services Web ADES, §4.3–4.4](https://infoterre.brgm.fr/rapports/RP-61860-FR.pdf#page=41) décrit une date de mise à jour des chroniques dans ADES lors d’un ajout, d’une modification ou d’une suppression. Il décrit un service ADES distinct. La [demande publique Hub’Eau #131](https://github.com/BRGM/hubeau/issues/131) concerne précisément l’absence de filtre par date de mise à jour. Aucun flux de changements ni marqueur de suppression n’a été identifié dans les sources consultées pour l’opération publique `chroniques`.
+
+### Tentative du 4 décembre 2026
+
+La première page de `chroniques` pour BSS001HMAP, du 25 novembre au 2 décembre 2025, avec `size=4` et `sort=asc`, a expiré après 25 s sans octet reçu. Le contrôle n’a produit aucun relevé comparable. La référence exploitable publiée pour l’instant est l’observation du 29 novembre 2025 à 21 h UTC. Les totaux des deux fenêtres ci-dessus ne permettent pas de reconstituer les autres lignes.
+
+### Protocole de comparaison
+
+1. Reprendre les deux fenêtres documentées pour BSS001HMAP via `chroniques`. Conserver pour chaque relevé l’heure UTC de collecte, les bornes, le filtre station, le tri, la taille de page, le statut HTTP, le total annoncé et toutes les pages. Vérifier la dernière page, le total brut avant filtrage et les éventuels doublons ou conflits. Rejeter le relevé pour la comparaison si une page manque, si le total change ou si la pagination ne se termine pas.
+2. Appliquer les bornes locales UTC `[début, fin)` et comparer les observations par station et `timestamp_mesure` avant tout filtre de qualification. Comparer les profondeurs, les niveaux NGF, la qualification et le statut de contrôle, en gardant les valeurs absentes distinctes de zéro.
+3. Une modification de valeur ou de qualification au même instant est une révision visible. Une observation historique nouvellement visible est un ajout. Une observation absente est un retrait possible du flux. Confirmer tout écart sur une autre lecture complète, si possible après le cycle quotidien de mise à jour. Pour attribuer un retrait à une suppression dans ADES, obtenir une preuve indépendante de la source. Une mesure devenue inéligible reste une révision de qualification si la ligne brute est toujours présente.
+
+Les relevés de qualification restent en lecture seule. La détection d’un écart ne déclenche aucune réécriture ou suppression Recorder.
+
+**English.** Hub’Eau documents a daily ADES refresh. The BRGM report describes change tracking in a separate ADES service. No change feed or deletion marker was identified in the public `chroniques` references reviewed. The December 4 replay of the first Bourgueil window timed out before receiving data. Compare complete captures on identical UTC windows before applying quality filters. Recheck any changed or missing observation in a separate complete capture. API absence alone leaves the cause open.
