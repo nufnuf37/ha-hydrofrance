@@ -1,6 +1,6 @@
 # État du projet HydroFrance
 
-Dernière mise à jour : 3 décembre 2026. Ce document est un instantané : GitHub (branches, PR, issues, CI) prime sur les statuts ci-dessous.
+Dernière mise à jour : 4 décembre 2026. Ce document est un instantané : GitHub (branches, PR, issues, CI) prime sur les statuts ci-dessous.
 
 ## Périmètre et état
 Dépôt privé nufnuf37/ha-hydrofrance, domaine hydrofrance, Apache-2.0. Pas de release publiée. Manifeste 0.0.1. Le MVP piézométrique fonctionne sur une instance HA DEV réelle, mais n'est pas encore stabilisé ni destiné à la production. Roadmap : docs/ROADMAP.md ; backlog : docs/BACKLOG.md ; vision : docs/PRODUCT_VISION.md. Les 98 issues initiales ne sont pas toutes terminées : consulter leurs critères avant clôture.
@@ -37,7 +37,7 @@ Une liste de 16 stations a d'abord entraîné de nombreux échecs de configurati
 - Le référentiel a renvoyé un nom de commune incohérent pour BSS004LBWJ (Montendre) ; vérifier les métadonnées et leur provenance, ne pas corriger arbitrairement.
 - BDLISA WPS HTTPS : échec TLS. Aucun fallback HTTP ni désactivation TLS. codes_bdlisa dans stations ne démontrent ni la nappe sous le domicile ni l'origine de l'eau potable.
 - communes_udi : timeout 25 s ; resultats_dis non qualifié. Les autres sources et licences restent à qualifier selon docs/API_CONTRACTS.md.
-- Aucun historique importé, aucune carte personnalisée, aucun calcul IPS validé.
+- Les cartes natives ADES et l’import à la demande sont disponibles (voir les jalons ci-dessous). Aucun calcul IPS validé.
 
 ## Dernier jalon
 PR #106 https://github.com/nufnuf37/ha-hydrofrance/pull/106, dev/station-discovery-fix. Préqualification des mesures avant choix, limite 24 candidats et budget 90 s, commune/âge, fallback code_bss si réponse vide, diagnostics sans coordonnées, conservation des candidats validés sur timeout. La revue a étendu le budget de 90 s à la découverte initiale et borné la durée de vie des alias BSS à celle des entrées chargées. Des tests HA simulés couvrent le délai de découverte et la conservation des résultats partiels sur timeout ou HTTP 429. CI et recette DEV réussies sur le code indiqué ci-dessus. Le déploiement DEV a été effectué via SSH avec une sauvegarde de l'intégration. Le runner était actif, mais le workflow HA DEV sandbox était absent de main et de la branche de la PR lors de la vérification.
@@ -84,9 +84,9 @@ Les PR #117 à #120 sont fusionnées. Les chroniques restent séparées du temps
 
 ## Prochaines priorités
 1. Contrôler les prochains déploiements DEV et valider un changement de version lors d’une mise à niveau planifiée.
-2. Vérifier les icônes, l’export de diagnostic, les identifiants de BSS003FVEA et son historique Recorder après déploiement DEV.
-3. Vérifier les limites de la distribution et élargir la validation des statistiques Recorder.
-4. Tendances 24 h/7 j/30 j, import historique opt-in via interfaces publiques HA après ADR et vérification de couverture. Pas d'IPS inventé.
+2. Valider le rendu des tendances dans une session HA DEV authentifiée sur une station de test distincte de BSS003FVEA. Contrôler la conservation des cinq identifiants et de l’historique natif de BSS003FVEA.
+3. Pour le #73, expliquer l’écart d’allocations et de latence entre le runner et le conteneur DEV. Qualifier les révisions et suppressions Hub’Eau sur des instantanés comparables.
+4. Vérifier les limites de la distribution.
 5. Stabiliser le MVP avant modules suivants : origine eau potable, qualité ARS, hydrométrie, restrictions/vigilance, pluviométrie, qualité environnementale, consommation, dashboards.
 Découpage v0.0.2 (sélection), v0.0.3 (localisation), v0.0.4 (ergonomie), v0.0.5 (options), v0.0.6 (historique/tendances), v0.1.0 (MVP) proposé et non contractuel. Aucune publication sans accord explicite.
 
@@ -100,3 +100,11 @@ La PR #121 ajoute deux actions administrateur pour lancer et annuler un import, 
 ## Options et cartes ADES (#72)
 
 Les PR #122 à #124 ajoutent les exemples de cartes pour les séries externes, la progression par action administrateur et le pilotage de l’import depuis les options de station. Le mainteneur a validé le rendu des deux cartes sur DEV. Sur le commit `17201c88e0c181a68d26581c068fde21a7c0fed9`, les [tests natifs](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47214364466) et le [déploiement DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47214364241) sont verts. Le contrôle après déploiement a retrouvé l’entrée BSS003FVEA, ses cinq identifiants et le même fichier Recorder. La recette visuelle des options et la comparaison de points natifs antérieurs au redémarrage restent à effectuer.
+
+## Tendances et qualification pluriannuelle — 4 décembre 2026
+
+Les PR #121 à #128 sont fusionnées. Le #68 (moteur), le #72 (interface) et le #73 (qualification) restent ouverts. Le #125 affiche le résultat du dernier import. Le #126 expose trois capteurs facultatifs (24 h, 7 j et 30 j) alimentés par les moyennes horaires externes ADES. Le [déploiement DEV de #126](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47216814975) a réussi. Le dernier contrôle DEV transmis confirme les cinq entités et la présence de l’historique natif de BSS003FVEA depuis sa création le 3 décembre vers 4 h. L’option de tendances y était désactivée. Le rendu des tendances reste à observer sur une station de test.
+
+Sur `main` à `d6ce193`, le [run HA natif](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47242760496) a exécuté 26 tests avec succès. Scaffold exécute les tests Python indépendants et la compilation sur les PR vers `main` et les push sur `dev/**`. Il ne se déclenche pas sur les push vers `main`. Les fichiers de #128 ne correspondent pas aux filtres du déploiement automatique DEV.
+
+Le #127 couvre la pagination, les agrégats, la reprise après une erreur et la réécriture sans doublon d’heures corrigées dans une fenêtre distincte qui se chevauche. Le #128 vérifie les deux séries complètes et un point natif sur SQLite. La [validation FR/EN](HISTORICAL_IMPORT.md#validation-pluriannuelle--multi-year-validation) consigne les mesures CI et DEV autonome. Les tests nominaux et dégradés sont documentés et instrumentés. La cause de l’écart de mesures, la borne de mémoire et de latence, ainsi que l’observation de révisions et suppressions réelles restent ouvertes. Les [preuves Hub’Eau](api/PIEZOMETRY_EVIDENCE.md) documentent 14 observations en quatre pages sur deux lots de sept jours, sans doublon entre lots, et un timeout sur une fenêtre de 31 jours.
