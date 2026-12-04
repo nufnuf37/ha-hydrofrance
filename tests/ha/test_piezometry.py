@@ -506,30 +506,70 @@ async def test_ades_trend_sensors_are_opt_in(hass):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         registry = er.async_get(hass)
-        native_id = registry.async_get_entity_id("sensor", DOMAIN, f"{STATION.bss_id}_groundwater_depth")
-        assert native_id
+        native_ids = {
+            entity.entity_id
+            for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
+        }
+        assert len(native_ids) == 5
         assert registry.async_get_entity_id("sensor", DOMAIN, f"{STATION.bss_id}_ades_depth_trend_24h") is None
         read.assert_not_awaited()
 
         hass.config.components.add("recorder")
         try:
             manager = hass.config_entries.options
-            menu = await manager.async_init(entry.entry_id)
-            form = await manager.async_configure(menu["flow_id"], {"next_step_id": "trend_settings"})
-            assert form["step_id"] == "trend_settings"
-            await manager.async_configure(form["flow_id"], {"ades_trends": True})
-            await hass.async_block_till_done()
+            async def set_trends(enabled):
+                menu = await manager.async_init(entry.entry_id)
+                form = await manager.async_configure(
+                    menu["flow_id"], {"next_step_id": "trend_settings"}
+                )
+                assert form["step_id"] == "trend_settings"
+                result = await manager.async_configure(form["flow_id"], {"ades_trends": enabled})
+                assert result["type"] == FlowResultType.CREATE_ENTRY
+                await hass.async_block_till_done()
+
+            def trend_ids():
+                return {
+                    key: registry.async_get_entity_id(
+                        "sensor", DOMAIN, f"{STATION.bss_id}_ades_depth_trend_{key}"
+                    )
+                    for key in ("24h", "7d", "30d")
+                }
+
+            await set_trends(True)
             read.assert_awaited_once_with(hass, STATION.bss_id)
-            assert registry.async_get_entity_id(
-                "sensor", DOMAIN, f"{STATION.bss_id}_groundwater_depth"
-            ) == native_id
+            first_trend_ids = trend_ids()
+            assert all(first_trend_ids.values())
             for key, expected in (("24h", "1.25"), ("7d", "unavailable"), ("30d", "unavailable")):
-                entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{STATION.bss_id}_ades_depth_trend_{key}")
-                state = hass.states.get(entity_id)
-                assert state.state == expected
+                state = hass.states.get(first_trend_ids[key])
+                assert state is not None and state.state == expected
                 if key == "24h":
                     assert state.attributes["sampled_hours"] == 2
                     assert state.attributes["latest_hour_utc"] == hour.isoformat()
+
+            await set_trends(False)
+            assert not entry.runtime_data.ades_trends_enabled
+            read.assert_awaited_once_with(hass, STATION.bss_id)
+            for entity_id in first_trend_ids.values():
+                state = hass.states.get(entity_id)
+                assert state is None or state.state == "unavailable"
+
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await hass.async_block_till_done()
+            assert not entry.runtime_data.ades_trends_enabled
+            read.assert_awaited_once_with(hass, STATION.bss_id)
+
+            await set_trends(True)
+            assert entry.runtime_data.ades_trends_enabled
+            assert read.await_count == 2
+            read.assert_awaited_with(hass, STATION.bss_id)
+            assert trend_ids() == first_trend_ids
+            assert hass.states.get(first_trend_ids["24h"]).state == "1.25"
+            assert {
+                entity.entity_id
+                for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
+            } == native_ids | set(first_trend_ids.values())
+            assert all(hass.states.get(entity_id) is not None for entity_id in native_ids)
             client.historical_window.assert_not_awaited()
             assert await hass.config_entries.async_unload(entry.entry_id)
         finally:
