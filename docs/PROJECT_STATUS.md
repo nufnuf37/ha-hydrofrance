@@ -123,9 +123,13 @@ Après la fusion de #134, la [CI de main](https://github.com/nufnuf37/ha-hydrofr
 
 Le périmètre de travail couvre les fondations v0.0.1 et le MVP piézométrique v0.1.0 de la [feuille de route](ROADMAP.md). Les travaux ADES déjà fusionnés restent suivis dans leurs tickets v0.7.0. La clôture de la phase est suivie dans les epics #1, #2, #3, #4 et #6.
 
-- #22 et #28 sont clos sur les preuves CI et DEV de mutualisation, diagnostic, entités et Recorder. #66 est clos sur le contrat SQLite et l’ADR des séries externes. #20, #27, #29 et #73 étaient déjà clos.
-- #16 et #18 sont clos après déclaration du seuil HA vérifié et ajout des documents de contribution. #17 est couvert par Ruff, mypy et la couverture métier à 95 %. #19 et #25 restent ouverts pour les cas limites des sources et le raccordement de la découverte BDLISA. #21 reste ouvert pour les critères du modèle de données et de ses identifiants.
-- #23 est clos après le test d’annulation. #24 suit le cycle de vie et le rechargement sur l’installation de test. #26 reste ouvert pour les critères du classement hydrogéologique. Reporter dans chaque ticket le test ou le relevé qui démontre ses critères avant clôture.
+- Les 19 tickets du périmètre v0.0.1–v0.1.0, dont les cinq epics, sont fermés. Les dernières preuves lient l’attribution et le modèle au #156, le test SQLite de passage de version et de restauration au #157, et le repli communal BDLISA au #158.
 - Le [run de `2a967ed`](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47340917799) conserve l’échec qui a révélé la course Recorder. Le correctif #135 est validé sur `a2a1711` par les [tests natifs](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47342113405) et le [déploiement DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47342113472).
 
 La matrice CI confirme Home Assistant 2026.10.3 et 2026.10.4 sur Python 3.14. Le rechargement d’une entrée au format v1 du premier MVP est validé en test natif. Les [preuves API du MVP](API_CONTRACTS.md#preuves-du-mvp--4-décembre-2026) recensent les lectures publiques API Géo, BDLISA et Hub’Eau.
+
+### Proposition de validation de la phase 1
+
+La clôture GitHub concerne les critères de développement. La recette de décision sur HA DEV reste à exécuter. Elle doit conserver l’entrée BSS003FVEA et son historique. Vérifier la préservation des cinq identifiants et d’au moins un point Recorder antérieur au déploiement, puis la découverte sur une commune publique avec l’option BDLISA activée et désactivée. Annuler le formulaire après l’observation des candidats. L’absence de résultat ou un échec BDLISA doit laisser disponibles les candidats Hub’Eau. Vérifier le détail du lot de preuves et les limites avant d’approuver tout changement de périmètre.
+
+La mise à niveau et le retour arrière SQLite ont réussi dans la [CI isolée](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47372873747). Le rechargement du registre d’entités d’une entrée v1 est couvert séparément par les tests natifs. Le contrôle visuel des tendances ADES sur Bourgueil relève du #72. Aucune publication ou release n’est engagée par cette recette.
