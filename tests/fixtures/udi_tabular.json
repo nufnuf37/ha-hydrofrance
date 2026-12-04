@@ -1,0 +1,215 @@
+[
+  {
+    "name": "udi-00000-2026",
+    "response": {
+      "data": [],
+      "links": {
+        "profile": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/profile/",
+        "swagger": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/swagger/",
+        "next": null,
+        "prev": null
+      },
+      "meta": {
+        "page": 1,
+        "page_size": 1,
+        "total": 0
+      }
+    }
+  },
+  {
+    "name": "udi-01001-2026",
+    "response": {
+      "data": [
+        {
+          "__id": 1,
+          "inseecommune": "01001",
+          "nomcommune": "ABERGEMENT-CLEMENCIAT (L')",
+          "quartier": "-",
+          "cdreseau": "001000556",
+          "nomreseau": "BDS ST DIDIER/CHALARONNE",
+          "debutalim": "2010-09-07",
+          "annee": 2026
+        }
+      ],
+      "links": {
+        "profile": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/profile/",
+        "swagger": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/swagger/",
+        "next": null,
+        "prev": null
+      },
+      "meta": {
+        "page": 1,
+        "page_size": 1,
+        "total": 1
+      }
+    }
+  },
+  {
+    "name": "udi-02421-2025",
+    "response": {
+      "data": [
+        {
+          "__id": 50463,
+          "inseecommune": "02421",
+          "nomcommune": "LESGES",
+          "quartier": "-",
+          "cdreseau": "002000226",
+          "nomreseau": "UDI DE LESGES",
+          "debutalim": "2010-08-10",
+          "annee": 2025
+        }
+      ],
+      "links": {
+        "profile": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/profile/",
+        "swagger": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/swagger/",
+        "next": null,
+        "prev": null
+      },
+      "meta": {
+        "page": 1,
+        "page_size": 1,
+        "total": 1
+      }
+    }
+  },
+  {
+    "name": "udi-02421-2026",
+    "response": {
+      "data": [
+        {
+          "__id": 957,
+          "inseecommune": "02421",
+          "nomcommune": "LESGES",
+          "quartier": "-",
+          "cdreseau": "002001261",
+          "nomreseau": "UDI  DE LA VALLEE DE LA VESLE",
+          "debutalim": "2026-01-01",
+          "annee": 2026
+        }
+      ],
+      "links": {
+        "profile": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/profile/",
+        "swagger": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/swagger/",
+        "next": null,
+        "prev": null
+      },
+      "meta": {
+        "page": 1,
+        "page_size": 1,
+        "total": 1
+      }
+    }
+  },
+  {
+    "name": "udi-paris-1",
+    "response": {
+      "data": [
+        {
+          "__id": 41936,
+          "inseecommune": "75056",
+          "nomcommune": "PARIS",
+          "quartier": "du 1° au 13°, 15° et 16° arrondissement",
+          "cdreseau": "075000221",
+          "nomreseau": "CENTRE",
+          "debutalim": "2010-09-02",
+          "annee": 2026
+        }
+      ],
+      "links": {
+        "profile": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/profile/",
+        "swagger": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/swagger/",
+        "next": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/data/?inseecommune__exact=75056&annee__exact=2026&page=2&page_size=1",
+        "prev": null
+      },
+      "meta": {
+        "page": 1,
+        "page_size": 1,
+        "total": 4
+      }
+    }
+  },
+  {
+    "name": "udi-paris-2",
+    "response": {
+      "data": [
+        {
+          "__id": 41937,
+          "inseecommune": "75056",
+          "nomcommune": "PARIS",
+          "quartier": "8° à 10°, 16° à 18° arrondissement",
+          "cdreseau": "075000222",
+          "nomreseau": "NORD OUEST",
+          "debutalim": "2010-09-02",
+          "annee": 2026
+        }
+      ],
+      "links": {
+        "profile": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/profile/",
+        "swagger": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/swagger/",
+        "next": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/data/?inseecommune__exact=75056&annee__exact=2026&page=3&page_size=1",
+        "prev": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/data/?inseecommune__exact=75056&annee__exact=2026&page=1&page_size=1"
+      },
+      "meta": {
+        "page": 2,
+        "page_size": 1,
+        "total": 4
+      }
+    }
+  },
+  {
+    "name": "udi-paris-3",
+    "response": {
+      "data": [
+        {
+          "__id": 41938,
+          "inseecommune": "75056",
+          "nomcommune": "PARIS",
+          "quartier": "5°, 6°, 13° à 16° arrondissement",
+          "cdreseau": "075000225",
+          "nomreseau": "SUD OUEST",
+          "debutalim": "2010-09-02",
+          "annee": 2026
+        }
+      ],
+      "links": {
+        "profile": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/profile/",
+        "swagger": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/swagger/",
+        "next": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/data/?inseecommune__exact=75056&annee__exact=2026&page=4&page_size=1",
+        "prev": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/data/?inseecommune__exact=75056&annee__exact=2026&page=2&page_size=1"
+      },
+      "meta": {
+        "page": 3,
+        "page_size": 1,
+        "total": 4
+      }
+    }
+  },
+  {
+    "name": "udi-paris-4",
+    "response": {
+      "data": [
+        {
+          "__id": 41939,
+          "inseecommune": "75056",
+          "nomcommune": "PARIS",
+          "quartier": "12°,19°, 20°, est des 10, 11,18",
+          "cdreseau": "075000227",
+          "nomreseau": "EST",
+          "debutalim": "2010-09-02",
+          "annee": 2026
+        }
+      ],
+      "links": {
+        "profile": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/profile/",
+        "swagger": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/swagger/",
+        "next": null,
+        "prev": "https://tabular-api.data.gouv.fr/api/resources/3b646d13-a9d9-418c-9060-33a9b9cdde50/data/?inseecommune__exact=75056&annee__exact=2026&page=3&page_size=1"
+      },
+      "meta": {
+        "page": 4,
+        "page_size": 1,
+        "total": 4
+      }
+    }
+  }
+]
