@@ -114,3 +114,5 @@ La qualification documentaire des révisions distingue le mécanisme de mise à 
 Pour la recette #72, les [valeurs de référence FR/EN](HISTORICAL_IMPORT.md#recette-des-tendances-ades--ades-trend-acceptance) couvrent les trois fenêtres de BSS001HMAP. Elles ont été calculées hors HA à partir de 35 observations publiques admissibles. La vérification visuelle sur DEV et le contrôle de BSS003FVEA restent à effectuer.
 
 Le test natif #72 de cycle de vie exerce les options réelles de Home Assistant avec une lecture de tendances simulée. Il vérifie la désactivation, le déchargement et rechargement, puis la réactivation avec les mêmes trois identifiants de tendance et les cinq identifiants natifs. Le changement d’option ne lance aucun import ADES. La comparaison des états et de l’historique sur DEV reste une recette distincte.
+
+Un test natif relie le moteur d’import ADES et la lecture des tendances via un Recorder SQLite isolé. Les observations simulées couvrent les trois fenêtres et deux mesures dans la dernière heure. Le test vérifie la moyenne horaire, le checkpoint final, les heures de comparaison, la couverture et l’isolation des séries natives et des stations.
