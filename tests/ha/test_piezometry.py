@@ -710,3 +710,41 @@ async def test_two_entries_isolate_failure_and_recover(hass):
         for entry in entries:
             assert await hass.config_entries.async_unload(entry.entry_id)
         assert DOMAIN not in hass.data
+
+@pytest.mark.asyncio
+async def test_original_station_entry_reloads_with_same_entities(hass):
+    """The original config shape still loads with the current options defaults."""
+    legacy_data = {
+        "bss_id": STATION.bss_id,
+        "code_bss": STATION.code_bss,
+        "aquifer_codes": list(STATION.aquifer_codes),
+    }
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=1, unique_id=STATION.bss_id, data=legacy_data,
+    )
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.latest.return_value = observation()
+    client.station_by_id.return_value = None
+
+    registry = er.async_get(hass)
+
+    def registered_entities():
+        return {
+            entity.unique_id: entity.entity_id
+            for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
+        }
+
+    with patch("custom_components.hydrofrance.runtime.create_client", return_value=client):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        initial = registered_entities()
+        assert len(initial) == 5
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        assert registered_entities() == initial
+        assert entry.data == legacy_data
+        assert not entry.options
+        assert entry.runtime_data.polling_interval == 180 * 60
+        assert entry.runtime_data.freshness_limit == timedelta(hours=48)
+        assert await hass.config_entries.async_unload(entry.entry_id)

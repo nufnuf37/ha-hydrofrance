@@ -41,3 +41,7 @@ Ajouter ou retirer modules et stations, modifier fréquences, seuils, paramètre
 Clés FR/EN pour invalid_coordinates, unsupported_area, cannot_connect, rate_limited, no_candidates, stale_candidates, invalid_station, multiple_udi, duplicate_entry, invalid_entity, invalid_auth. Ne pas afficher données personnelles ni corps d'erreur fournisseur. Un module indisponible ne bloque pas la configuration des autres si choix explicite possible.
 ## Décisions ouvertes
 Config entry par lieu avec subentries par station/module si support et UX validés ; sinon architecture alternative documentée en ADR. Doublons par identité de configuration, pas par libellé. Partage de collecte entre lieux surveillant la même station à étudier sans collision du registre d'entités.
+
+### Compatibilité des entrées piézométriques existantes
+
+Le MVP utilise une entrée Home Assistant par station. Pour changer de station, ajouter la nouvelle station par l’assistant de configuration. L’entrée précédente garde son identité et ses séries Recorder. Les modifications d’intervalle et de fraîcheur restent des options de la même entrée. Les entrées version 1 issues du premier MVP peuvent contenir `aquifer_codes` avec `bss_id` et `code_bss`. Le test natif conserve ce format, les paramètres par défaut et les cinq identifiants après rechargement. Ce scénario vérifie la lecture d’une entrée existante. Il ne couvre pas un rollback de base Recorder.
