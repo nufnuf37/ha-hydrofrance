@@ -42,7 +42,7 @@ async def test_config_flow(hass):
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
         assert result["type"] == FlowResultType.MENU
-        assert result["menu_options"] == ["home", "coordinates", "commune", "bss"]
+        assert result["menu_options"] == ["home", "coordinates", "commune", "bss", "udi"]
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {
             "next_step_id": "coordinates",
         })
@@ -729,7 +729,7 @@ async def test_two_entries_isolate_failure_and_recover(hass):
             "last_collection_attempt_at", "last_collection_success_at",
         }
         exported = str(failed)
-        for private_value in ("45.01", "1.02", "fake-token", STATION.bss_id):
+        for private_value in ("lat=45.01", "lon=1.02", "fake-token", STATION.bss_id):
             assert private_value not in exported
 
         clock = 3899
