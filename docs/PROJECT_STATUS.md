@@ -118,3 +118,12 @@ Le test natif #72 de cycle de vie exerce les options réelles de Home Assistant 
 Un test natif relie le moteur d’import ADES et la lecture des tendances via un Recorder SQLite isolé. Les observations simulées couvrent les trois fenêtres et deux mesures dans la dernière heure. Le test vérifie la moyenne horaire, le checkpoint final, les heures de comparaison, la couverture et l’isolation des séries natives et des stations.
 
 Après la fusion de #134, la [CI de main](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47340917799) a observé une première relecture vide alors que le thread Recorder terminait le commit. La confirmation relit le même lot jusqu’à quatre fois dans le délai existant. Les trois pauses totalisent 350 ms. Le lot est écrit une seule fois et le checkpoint reste conditionné à la vérification des valeurs. Le test simule la première relecture vide avant de lire SQLite.
+
+## Suivi de la phase 1
+
+Le périmètre de travail couvre les fondations v0.0.1 et le MVP piézométrique v0.1.0 de la [feuille de route](ROADMAP.md). Les travaux ADES déjà fusionnés restent suivis dans leurs tickets v0.7.0. La clôture de la phase est suivie dans les epics #1, #2, #3, #4 et #6.
+
+- #22 et #28 sont clos sur les preuves CI et DEV de mutualisation, diagnostic, entités et Recorder. #66 est clos sur le contrat SQLite et l’ADR des séries externes. #20, #27, #29 et #73 étaient déjà clos.
+- #16–#18 restent ouverts pour la compatibilité minimale, les contrôles d’outillage et les documents contributeurs. #19 et #25 restent ouverts pour les preuves API, dont BDLISA. #21 reste ouvert pour les critères du modèle de données et de ses identifiants.
+- #23 et #24 suivent la configuration et son cycle de vie. #26 reste ouvert pour les critères du classement hydrogéologique. Reporter dans chaque ticket le test ou le relevé qui démontre ses critères avant clôture.
+- Le [run de `2a967ed`](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47340917799) conserve l’échec qui a révélé la course Recorder. Le correctif #135 est validé sur `a2a1711` par les [tests natifs](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47342113405) et le [déploiement DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47342113472).
