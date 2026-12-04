@@ -1,0 +1,49 @@
+name: Recorder upgrade and rollback
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/recorder-upgrade.yml'
+      - '.github/requirements/ha-2026.10.3.txt'
+      - 'requirements-test-ha.txt'
+      - 'tests/upgrade/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sqlite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: |
+            requirements-test-ha.txt
+            .github/requirements/ha-2026.10.3.txt
+      - name: Check upgrade and restored backup on an isolated SQLite file
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe="$(mktemp -d "$RUNNER_TEMP/recorder-upgrade.XXXXXX")"
+          python -m venv "$probe/old"
+          python -m venv "$probe/new"
+          "$probe/old/bin/python" -m pip install -r .github/requirements/ha-2026.10.3.txt
+          "$probe/new/bin/python" -m pip install -r requirements-test-ha.txt
+          "$probe/old/bin/python" -m pip check
+          "$probe/new/bin/python" -m pip check
+          mkdir "$probe/volume"
+          run_probe() {
+            local version="$1" stage="$2" volume="$3"
+            HYDROFRANCE_RECORDER_STAGE="$stage" "$probe/$version/bin/python" -m pytest -q \
+              tests/upgrade/check_recorder.py --dburl "sqlite:///$volume/recorder.db"
+          }
+          run_probe old seed "$probe/volume"
+          cp -a "$probe/volume" "$probe/backup"
+          run_probe new upgrade "$probe/volume"
+          cp -a "$probe/backup" "$probe/restored"
+          run_probe old rollback "$probe/restored"
