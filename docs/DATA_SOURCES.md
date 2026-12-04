@@ -6,6 +6,7 @@ Les URL suivantes sont des points de départ documentaires ; aucun contrat JSON 
 |---|---|---|
 | API Géo | Communes | https://geo.api.gouv.fr/decoupage-administratif/communes |
 | BDLISA | Aquifères | https://bdlisa.eaufrance.fr/ |
+| Sandre / BNPE | Ouvrages et points de prélèvement publics, rapprochement par code BSS | [Contrat et preuves](api/BNPE_BDLISA_EVIDENCE.md) · Licence Ouverte 2.0 |
 | Hub’Eau | Piézométrie | https://hubeau.eaufrance.fr/page/api-piezometrie |
 | Hub’Eau | Hydrométrie | https://hubeau.eaufrance.fr/page/api-hydrometrie |
 | Hub’Eau | Eau potable | https://hubeau.eaufrance.fr/page/api-qualite-eau-potable |
