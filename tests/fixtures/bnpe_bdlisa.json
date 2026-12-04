@@ -1,0 +1,13 @@
+{
+  "sandre": {
+    "TypePointPrelevement": "SOUT",
+    "CdNationalPTE": "BSS000HYEN",
+    "CdEuMasseDEau": "FRHG308"
+  },
+  "hubeau": {
+    "bss_id": "BSS000HYEN",
+    "code_bss": "01194X0149/FEA7",
+    "codes_bdlisa": ["139AC02"],
+    "codes_masse_eau_edl": ["HG308"]
+  }
+}
