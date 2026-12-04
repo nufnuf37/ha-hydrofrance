@@ -1,5 +1,5 @@
 # Contrats des sources externes
-Statut : plan de qualification et preuves ciblées. Les résultats d’API Géo ci-dessous couvrent la recherche par nom ou code postal. Voir #19 #30 #38 #47 #53 #57 #61 #74 #75 #79. Ce document définit les preuves à collecter avant le développement des adaptateurs, non des garanties sur les endpoints.
+Statut : plan de qualification et preuves ciblées. Les résultats d’API Géo couvrent la recherche par nom, code postal et coordonnées. Les réponses HTTPS BDLISA sont qualifiées sur deux points publics. Voir #19 #30 #38 #47 #53 #57 #61 #74 #75 #79. Ce document définit les preuves à collecter avant le développement des adaptateurs, non des garanties sur les endpoints.
 
 ## Registre de qualification
 | Source | Opération candidate | Champs ou propriétés à vérifier | Ticket |
@@ -19,6 +19,12 @@ Statut : plan de qualification et preuves ciblées. Les résultats d’API Géo 
 | SISPEA | fichiers open data actuels | service, communes, tarifs, rendement, millésime et périmètre | #79 |
 
 Les noms de champs et opérations ci-dessus sont des candidats de qualification ; ils ne doivent pas être codés sur la seule foi de cette liste. Documentation officielle : [DATA_SOURCES](DATA_SOURCES.md). Ne pas réutiliser une ancienne version d'API sans vérifier son support.
+
+## Preuves du MVP — 4 décembre 2026
+
+- [API Géo par coordonnées](api/GEO_EVIDENCE.md) : résultats valides à Tours et Lille, cas vide en mer.
+- [BDLISA WPS](api/BDLISA_EVIDENCE.md) : capacités HTTPS, hiérarchie XML à Tours et réponse vide en mer. Le classement du formulaire reste suivi dans #25 et #26.
+- [Hub’Eau Piézométrie](api/PIEZOMETRY_EVIDENCE.md) : référentiel, chroniques temps réel, chroniques ADES et limites de qualification.
 
 ## Protocole de validation par source
 1. Identifier documentation officielle, version, base URL HTTPS, licence, attribution, limites d'accès et date de consultation.
