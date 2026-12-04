@@ -1,6 +1,7 @@
 """Measure a multi-year synthetic ADES import with an isolated HA Recorder."""
 import asyncio
 from datetime import date, datetime, time, timedelta, timezone
+import logging
 from time import perf_counter
 import tracemalloc
 
@@ -58,7 +59,7 @@ class SyntheticChronicle:
 
 
 @pytest.mark.asyncio
-async def test_two_years_with_real_recorder(recorder_mock, hass, capsys):
+async def test_two_years_with_real_recorder(recorder_mock, hass, capsys, caplog):
     """Measure writes and confirmed checkpoints, then verify every recorded hour."""
     start = datetime.combine(BEGIN, time.min, timezone.utc)
     end = datetime.combine(END, time.min, timezone.utc)
@@ -89,26 +90,26 @@ async def test_two_years_with_real_recorder(recorder_mock, hass, capsys):
     source = SyntheticChronicle()
     first = ImportRange(STATION, BEGIN, BOUNDARY)
     second = ImportRange(STATION, BOUNDARY, END)
-    monitor = asyncio.create_task(heartbeat())
-    tracing_started = not tracemalloc.is_tracing()
-    if tracing_started:
-        tracemalloc.start(1)
-    baseline, prior_peak = tracemalloc.get_traced_memory()
-    before = tracemalloc.take_snapshot()
-    began = perf_counter()
-    try:
-        # A new job manager reads the same versioned HA storage on the second request.
-        await HistoryJobs(hass, source).run(first)
-        await HistoryJobs(hass, source).run(second)
-        elapsed = perf_counter() - began
-        live_bytes, traced_peak = tracemalloc.get_traced_memory()
-        retained = tracemalloc.take_snapshot().compare_to(before, "filename")
-        peak_bytes = traced_peak - baseline if traced_peak > prior_peak else 0
-    finally:
+    # The HA pytest plugin enables SQL logging, which pytest retains during the test.
+    with caplog.at_level(logging.WARNING, logger="sqlalchemy.engine"):
+        monitor = asyncio.create_task(heartbeat())
+        tracing_started = not tracemalloc.is_tracing()
         if tracing_started:
-            tracemalloc.stop()
-        monitor.cancel()
-        await asyncio.gather(monitor, return_exceptions=True)
+            tracemalloc.start(1)
+        baseline, prior_peak = tracemalloc.get_traced_memory()
+        began = perf_counter()
+        try:
+            # A new job manager reads the same versioned HA storage on the second request.
+            await HistoryJobs(hass, source).run(first)
+            await HistoryJobs(hass, source).run(second)
+            elapsed = perf_counter() - began
+            traced_peak = tracemalloc.get_traced_memory()[1]
+            peak_bytes = traced_peak - baseline if traced_peak > prior_peak else 0
+        finally:
+            if tracing_started:
+                tracemalloc.stop()
+            monitor.cancel()
+            await asyncio.gather(monitor, return_exceptions=True)
 
     # The monitor must run during import, independently of timing on the runner.
     assert ticks > 0
@@ -133,9 +134,5 @@ async def test_two_years_with_real_recorder(recorder_mock, hass, capsys):
             f"ADES_RECORDER_VOLUME elapsed_s={elapsed:.3f} "
             f"hourly_rows={hours * 2} rows_per_s={hours * 2 / elapsed:.1f} "
             f"python_peak_delta_mib={peak_bytes / 2**20:.3f} "
-            f"python_live_delta_mib={(live_bytes - baseline) / 2**20:.3f} "
             f"event_loop_max_extra_delay_ms={worst_delay * 1000:.1f} ticks={ticks}"
         )
-        for entry in retained[:8]:
-            if entry.size_diff > 0:
-                print(f"ADES_RECORDER_RETAINED {entry.traceback[0].filename} {entry.size_diff / 2**20:.3f} MiB")
