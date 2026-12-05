@@ -115,11 +115,13 @@
   "options": {
     "step": {
       "init": {
-        "title": "Consulter les prélèvements amont",
-        "description": "Choisissez un réseau configuré et une date de prélèvement. Pour modifier la sélection, utilisez Reconfigurer dans le menu de l’entrée.",
-        "data": {
-          "network": "Réseau",
-          "sample_date": "Date du prélèvement"
+        "title": "Station piézométrique",
+        "menu_options": {
+          "collection": "Paramètres de collecte",
+          "history_start": "Importer l’historique ADES",
+          "history_cancel": "Voir la progression ou annuler l’import",
+          "history_result": "Voir le résultat du dernier import",
+          "trend_settings": "Tendances de profondeur ADES"
         }
       },
       "collection": {
@@ -159,6 +161,14 @@
       "upstream_empty": {
         "title": "Aucune installation amont observée",
         "description": "Aucune relation amont dans les relevés retournés pour le réseau `{network}` le {sample_date}.\n\n[Source des relevés DIS]({source})."
+      },
+      "upstream_lookup": {
+        "title": "Consulter les prélèvements amont",
+        "description": "Choisissez un réseau configuré et une date de prélèvement. Pour modifier la sélection, utilisez Reconfigurer dans le menu de l’entrée.",
+        "data": {
+          "network": "Réseau",
+          "sample_date": "Date du prélèvement"
+        }
       }
     },
     "error": {
