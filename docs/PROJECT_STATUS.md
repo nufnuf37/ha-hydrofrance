@@ -136,6 +136,8 @@ La mise à niveau et le retour arrière SQLite ont réussi dans la [CI isolée](
 
 ## Phase 2 — découverte dans ConfigFlow
 
+Sur `main` à `8beaa20`, [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47510421331), les [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47510421336) et le [déploiement DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47510421288) sont verts. Les lectures réelles de [`communes_udi`](api/UDI_SISE_EAUX_EVIDENCE.md#nouvelle-lecture-hubeau-du-5-décembre-2026) ont donné quatre HTTP 503 et un délai dépassé. La [jointure BSS–BNPE à Ciry-Salsogne](SISE_UPSTREAM.md#lesges-et-la-vallée-de-la-vesle) donne quatre ouvrages candidats. Leur mobilisation au 13 mars 2026 reste à confirmer. Les critères correspondants de #30, #33 et #5 restent ouverts.
+
 Au 5 décembre 2026, la #168 est fusionnée dans `4359453`. Les contrôles Scaffold, HA natif et déploiement DEV de ce commit sont verts. Les preuves Lesges et Paris Centre sont proposées dans la #169. La #170 expose la consultation amont par date et UDI et documente sa recette DEV. Les deux PR ont une CI verte sur leurs révisions contrôlées.
 
 Le #36 ajoute un choix explicite de contexte et de ressources dans le parcours UDI. Les déclarations utilisateur, l’inconnu, les erreurs de lecture et les branches documentées sont distincts. Paris Centre conserve l’incertitude sur le mélange et les captages actifs. Lesges reste inconnu tant que le lien daté SISE-Eaux–BNPE manque. Voir [le guide UDI](UDI_HOME_ASSISTANT.md).

@@ -37,6 +37,12 @@ Le [fichier public Prélèvements](https://www.data.gouv.fr/datasets/agregation-
 
 Les requêtes UDI avec `annee=2022&code_commune=34116&size=1` et `annee=2026&code_commune=75056&size=1` ont expiré après 20 secondes sans réponse HTTP. Dans la même série, la requête témoin à l’API piézométrie sur le même hôte a retourné HTTP 206. Le défaut observé concerne donc les deux requêtes UDI testées.
 
+## Nouvelle lecture Hub’Eau du 5 décembre 2026
+
+Sur `/api/v1/qualite_eau_potable/communes_udi`, quatre lectures avec `size=1` ont renvoyé HTTP 503 et un corps HTML. Les couples commune/millésime testés étaient Paris `75056` / 2025, L’Abergement-Clémenciat `01001` / 2025, Lesges `02421` / 2026 et le code `00000` sans filtre de millésime. Une requête distincte pour Lesges / 2025 a expiré après 40 secondes, sans octet reçu. Le créneau des réponses 503 est 14 h 40, heure de Paris. Ces essais documentent un échec d’accès. La couverture, la pagination et le schéma JSON restent à qualifier sur des réponses réussies. Les [preuves de l’API tabulaire](../UDI_DISCOVERY.md) restent valides pour cette autre interface.
+
+**English.** On 5 December 2026, the Hub’Eau JSON endpoint returned four HTTP 503 responses with HTML bodies. A separate Lesges 2025 request timed out after 40 seconds without receiving bytes. Successful JSON responses are still needed to verify the schema, pagination and coverage. The documented Tabular API responses cover that interface.
+
 ## Vérifications restantes
 
 1. Obtenir des réponses réelles sur un panel de communes urbaines et rurales, dont au moins une commune multi-UDI confirmée. Garder des extraits de données officielles dépourvus de coordonnées de domicile et de données personnelles.

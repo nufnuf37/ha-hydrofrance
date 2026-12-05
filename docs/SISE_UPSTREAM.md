@@ -24,7 +24,18 @@ The public sample lookup uses one network and one date. It rejects incomplete re
 
 Cette piste apporte une preuve documentaire historique distincte de l’observation DIS 2026. Pour attribuer une ressource à Lesges, il manque une preuve datée reliant explicitement `002001260` aux ouvrages en service au moment du prélèvement. Le logiciel doit conserver l’origine détaillée en état inconnu en attendant cette preuve.
 
-**English.** DIS records a dated upstream treatment installation. Historical reports describe the well field and treatment plant, but the inspected public crosswalks have no SISE-Eaux treatment identifier. An explicit dated treatment-to-abstraction link is still needed before attributing an aquifer to this UDI.
+Le [RPQS SESV 2024, § 2.3.2](https://www.services.eaufrance.fr/sispea/referential/download-rpqs.action?collectivityId=332054&rpqsId=977433#page=17) rattache quatre forages à la station de traitement de Ciry-Salsogne. L’[avis d’étude du SESV du 29 avril 2026](https://www.francemarches.com/files/BOAMP/26-43678.html) énumère les mêmes forages pour le champ captant. La jointure par égalité exacte de `CdNationalPTE` dans l’[export Sandre des points 2026](https://services.sandre.eaufrance.fr/telechargement/geo/PRL/2026/CSV/PointPrelevement_FRA.csv) donne les quatre résultats suivants. SHA-256 de l’export `ae36aaef55b30b441cf71706c71e64191d4f9a7e2c1d933b7a1b8a8878338474`. Licence Ouverte 2.0.
+
+| Forage | Identifiant BSS | Ouvrage BNPE |
+|---|---|---|
+| F1 | `BSS000HGJX` | `OPR0000034600` |
+| F2 | `BSS000HGRA` | `OPR0000628209` |
+| F3 | `BSS000HGSW` | `OPR0000628210` |
+| F6 | `BSS000HGZZ` | `OPR0000628212` |
+
+Les quatre lignes indiquent un point souterrain et la masse d’eau `FRHG106`. Les dates de connexion point–ouvrage couvrent uniquement l’année 2023 dans l’export. Le millésime de publication 2026 ne prolonge pas leur portée. L’[arrêté du 27 mai 2013, art. 1-2](https://www.aisne.gouv.fr/content/download/7764/42270/file/mai#page=19) réservait l’utilisation de F2 aux ruptures d’approvisionnement d’un autre ouvrage. L’avis de 2026 établit le périmètre de l’étude. Pour confirmer les ouvrages effectivement mobilisés le 13 mars 2026, il reste à obtenir le relevé d’exploitation ou une attestation SESV ou ARS reliant le traitement `002001260` aux codes BSS ou BNPE pour cette date. `FRHG106` identifie une masse d’eau, avec un référentiel distinct de BDLISA.
+
+**English.** DIS identifies the Ciry-Salsogne treatment installation on 13 March 2026. The 2024 operator report links the plant to four wells, and the April 2026 operator notice lists the same wells in the well field. An exact BSS match identifies one BNPE structure per well in the Sandre extract, whose point-to-structure dates cover 2023. Operating records or confirmation from SESV or ARS are still needed to establish which structures supplied the plant on the sample date.
 
 
 ## Paris Centre et Montsouris
