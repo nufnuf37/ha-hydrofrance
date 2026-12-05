@@ -117,3 +117,83 @@ async def test_upstream_options_show_dated_source_without_saving(hass):
         empty = await hass.config_entries.options.async_configure(result["flow_id"], request)
         assert empty["step_id"] == "upstream_empty"
         assert read.await_count == 3
+
+
+async def _start_resources(hass, code, commune):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER},
+    )
+    flow_id = result["flow_id"]
+    await hass.config_entries.flow.async_configure(flow_id, {"next_step_id": "udi"})
+    await hass.config_entries.flow.async_configure(flow_id, {
+        "commune_code": commune, "edition_year": 2025, "manual": True,
+        "configure_resources": True,
+    })
+    result = await hass.config_entries.flow.async_configure(flow_id, {"network_codes": code})
+    assert result["step_id"] == "resource_kind"
+    return flow_id
+
+
+async def test_manual_resource_contexts(hass):
+    for index, kind in enumerate(("local_aquifer", "personal_well", "watercourse", "unknown")):
+        flow_id = await _start_resources(hass, "075000221", f"7505{index}")
+        result = await hass.config_entries.flow.async_configure(flow_id, {"kind": kind})
+        if kind == "unknown":
+            assert result["data"]["resource"] == {"kind": "unknown", "status": "unknown"}
+            continue
+        assert result["step_id"] == "resource_manual"
+        invalid = await hass.config_entries.flow.async_configure(
+            flow_id, {"resource_codes": "48.1, 2.4"},
+        )
+        assert invalid["errors"] == {"resource_codes": "invalid_resource_codes"}
+        result = await hass.config_entries.flow.async_configure(
+            flow_id, {"resource_codes": "ref_a, REF_B, REF_A"},
+        )
+        assert result["data"]["resource"] == {
+            "kind": kind, "status": "user_declaration", "ids": ["REF_A", "REF_B"],
+        }
+    await hass.async_block_till_done()
+
+
+async def test_paris_documented_branch_requires_an_explicit_choice(hass):
+    flow_id = await _start_resources(hass, "075000221", "75056")
+    result = await hass.config_entries.flow.async_configure(flow_id, {"kind": "distributed"})
+    assert result["step_id"] == "resource_lookup"
+    day = date(2026, 1, 27)
+    observation = UpstreamObservation("075000221", "075000211", "sample", day, 100)
+    with patch(
+        "custom_components.hydrofrance.udi_flow.read_upstream_observations",
+        side_effect=[ApiUnavailable("Temporary outage"), (observation,)],
+    ):
+        query = {"network": "075000221", "sample_date": day.isoformat()}
+        unavailable = await hass.config_entries.flow.async_configure(flow_id, query)
+        assert unavailable["errors"] == {"base": "upstream_unavailable"}
+        found = await hass.config_entries.flow.async_configure(flow_id, query)
+        assert found["step_id"] == "resource_result"
+        assert not hass.config_entries.async_entries(DOMAIN)
+        result = await hass.config_entries.flow.async_configure(
+            flow_id, {"resources": ["voulzie_champigny"]},
+        )
+        assert result["data"]["resource"] == {
+            "kind": "distributed", "status": "documented", "ids": ["voulzie_champigny"],
+            "network": "075000221", "sample_date": "2026-01-27",
+        }
+    await hass.async_block_till_done()
+
+
+async def test_lesges_treatment_observation_leaves_resource_unknown(hass):
+    flow_id = await _start_resources(hass, "002001261", "02421")
+    await hass.config_entries.flow.async_configure(flow_id, {"kind": "distributed"})
+    observation = UpstreamObservation("002001261", "002001260", "sample", date(2026, 3, 13), 100)
+    with patch(
+        "custom_components.hydrofrance.udi_flow.read_upstream_observations",
+        return_value=(observation,),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            flow_id, {"network": "002001261", "sample_date": "2026-03-13"},
+        )
+        assert result["step_id"] == "resource_lesges"
+        result = await hass.config_entries.flow.async_configure(flow_id, {})
+        assert result["data"]["resource"]["status"] == "unknown"
+        assert result["data"]["resource"]["ids"] == []
+    await hass.async_block_till_done()

@@ -70,7 +70,8 @@
         "data": {
           "commune_code": "Code INSEE",
           "edition_year": "Millésime DIS",
-          "manual": "Saisir les réseaux manuellement"
+          "manual": "Saisir les réseaux manuellement",
+          "configure_resources": "Choisir les ressources à décrire"
         }
       },
       "udi_selection": {
@@ -85,6 +86,43 @@
         "data": {
           "network_codes": "Codes UDI à neuf chiffres, séparés par des virgules"
         }
+      },
+      "resource_kind": {
+        "title": "Type de ressource",
+        "description": "Choisissez le contexte à documenter. Une ressource locale ou déclarée ne prouve aucune relation avec l’UDI.",
+        "data": {
+          "kind": "Contexte"
+        }
+      },
+      "resource_manual": {
+        "title": "Déclaration utilisateur",
+        "description": "Saisissez des codes publics ou des alias anonymes, sans adresse ni coordonnées.",
+        "data": {
+          "resource_codes": "Identifiants séparés par des virgules"
+        }
+      },
+      "resource_lookup": {
+        "title": "Ressources documentées du réseau",
+        "description": "Choisissez un réseau et une date de prélèvement DIS. En cas d’erreur, vous pouvez réessayer.",
+        "data": {
+          "network": "Réseau",
+          "sample_date": "Date du prélèvement"
+        }
+      },
+      "resource_result": {
+        "title": "Choisir les branches documentées",
+        "description": "Le prélèvement du {sample_date} pour {network} désigne Montsouris (075000211). Eau de Paris et le BRGM documentent la branche Voulzie–calcaires de Champigny. Les captages actifs et les parts des aquifères ce jour-là restent inconnus. [DIS]({dis_source}). Laissez la sélection vide pour conserver une ressource inconnue. [Eau de Paris]({operator_source}) · [BRGM]({brgm_source}).",
+        "data": {
+          "resources": "Branches à retenir"
+        }
+      },
+      "resource_empty": {
+        "title": "Ressource inconnue",
+        "description": "Aucune preuve ne relie le réseau {network} à une ressource pour le prélèvement du {sample_date}."
+      },
+      "resource_lesges": {
+        "title": "Ressource inconnue",
+        "description": "Aucune preuve ne relie le réseau {network} à une ressource pour le prélèvement du {sample_date}. Pour Lesges, le lien daté entre le traitement SISE-Eaux et les ouvrages BNPE actifs reste à établir."
       }
     },
     "error": {
@@ -104,7 +142,10 @@
       "udi_unavailable": "L’index DIS est indisponible. Réessayez ou utilisez le mode manuel.",
       "udi_no_networks": "Aucun réseau pour ce code et ce millésime.",
       "udi_choose_networks": "Sélectionnez au moins un réseau proposé.",
-      "udi_invalid_network_codes": "Saisissez de 1 à 50 codes UDI à neuf chiffres."
+      "udi_invalid_network_codes": "Saisissez de 1 à 50 codes UDI à neuf chiffres.",
+      "invalid_resource_codes": "Saisissez 1 à 10 identifiants de 32 caractères maximum, séparés par des virgules.",
+      "upstream_invalid_date": "Saisissez une date comprise entre 2016 et aujourd’hui.",
+      "upstream_unavailable": "Impossible d’obtenir un relevé complet pour ce réseau et cette date."
     },
     "abort": {
       "already_configured": "Cette station est déjà configurée.",
@@ -331,6 +372,17 @@
     },
     "history_recorder_required": {
       "message": "Activez Recorder pour importer l’historique ADES."
+    }
+  },
+  "selector": {
+    "resource_kind": {
+      "options": {
+        "distributed": "Ressource documentée du réseau distribué",
+        "local_aquifer": "Aquifère local",
+        "personal_well": "Puits personnel",
+        "watercourse": "Cours d’eau",
+        "unknown": "Inconnu"
+      }
     }
   }
 }
