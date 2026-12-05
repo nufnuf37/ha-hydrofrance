@@ -34,3 +34,5 @@ Les [preuves datées et requêtes reproductibles](API_CONTRACTS.md) distinguent 
 Le parcours UDI réutilise la [lecture datée des prélèvements DIS](SISE_UPSTREAM.md). L’association documentaire Voulzie–calcaires de Champigny associe une observation DIS de Montsouris aux publications d’Eau de Paris et du BRGM. Sa portée est limitée à une branche documentée, avec état inconnu pour les captages actifs, le mélange et l’attribution de Lesges. Les codes saisis manuellement sont des déclarations utilisateur.
 
 The UDI flow uses dated DIS observations and separately attributes the documented Voulzie–Champigny branch to Eau de Paris and BRGM. Active abstractions, sample mix and Lesges resource attribution remain unknown. Manually entered identifiers are user declarations.
+
+Le capteur de ressource restitue les liens DIS, Eau de Paris et BRGM séparément et identifie la confiance documentaire. Les déclarations utilisateur ont une confiance inconnue. / The resource sensor shows DIS, Eau de Paris and BRGM links separately. User declarations have unknown confidence.

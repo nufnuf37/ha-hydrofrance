@@ -139,3 +139,8 @@ La mise à niveau et le retour arrière SQLite ont réussi dans la [CI isolée](
 Au 5 décembre 2026, la #168 est fusionnée dans `4359453`. Les contrôles Scaffold, HA natif et déploiement DEV de ce commit sont verts. Les preuves Lesges et Paris Centre sont proposées dans la #169. La #170 expose la consultation amont par date et UDI et documente sa recette DEV. Les deux PR ont une CI verte sur leurs révisions contrôlées.
 
 Le #36 ajoute un choix explicite de contexte et de ressources dans le parcours UDI. Les déclarations utilisateur, l’inconnu, les erreurs de lecture et les branches documentées sont distincts. Paris Centre conserve l’incertitude sur le mélange et les captages actifs. Lesges reste inconnu tant que le lien daté SISE-Eaux–BNPE manque. Voir [le guide UDI](UDI_HOME_ASSISTANT.md).
+
+
+La PR #171 (code `da9e76c`) a réussi 84 tests Python locaux, [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47460627593) et la [matrice HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47460627624). Sur DEV 2026.10.4, le script de déploiement a vérifié l’empreinte des fichiers. Dans Chrome, le parcours de reconfiguration de Paris a affiché les quatre contextes, proposé la branche Voulzie–Champigny et confirmé la mise à jour. Les 18 identifiants d’entités du registre, les trois entrées et le fichier Recorder ont été retrouvés à l’identique. Le cas Lesges et les déclarations multiples sont couverts par des tests natifs simulés.
+
+Le #37 ajoute des capteurs descriptifs et l’attribution des sources, un diagnostic borné et un exemple de carte Lovelace. Les entités existantes conservent leurs identifiants.

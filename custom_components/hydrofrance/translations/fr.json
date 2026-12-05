@@ -303,6 +303,38 @@
       },
       "distribution_network": {
         "name": "Réseau d’eau potable"
+      },
+      "water_resource": {
+        "name": "Ressource en eau",
+        "state_attributes": {
+          "resource_kind": {
+            "name": "Contexte de la ressource"
+          },
+          "dis_sample_date": {
+            "name": "Date du prélèvement DIS"
+          },
+          "dis_source": {
+            "name": "Source DIS"
+          },
+          "source": {
+            "name": "Source"
+          },
+          "reference": {
+            "name": "Référence"
+          },
+          "provenance": {
+            "name": "Provenance"
+          },
+          "confidence": {
+            "name": "Confiance"
+          },
+          "active_abstractions": {
+            "name": "Captages actifs"
+          },
+          "aquifer_proportions": {
+            "name": "Parts des aquifères"
+          }
+        }
       }
     },
     "binary_sensor": {

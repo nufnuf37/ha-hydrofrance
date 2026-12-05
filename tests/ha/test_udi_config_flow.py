@@ -12,6 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.hydrofrance.api.http import ApiUnavailable
 from custom_components.hydrofrance.api.udi import UDI_URL, NetworkLink
 from custom_components.hydrofrance.const import DOMAIN
+from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
 from custom_components.hydrofrance.sise_upstream import PLV_URL, UpstreamObservation
 
 
@@ -197,3 +198,91 @@ async def test_lesges_treatment_observation_leaves_resource_unknown(hass):
         assert result["data"]["resource"]["status"] == "unknown"
         assert result["data"]["resource"]["ids"] == []
     await hass.async_block_till_done()
+
+
+async def test_resource_entity_provenance_and_stable_reconfigure(hass):
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="udi:75056", data={
+        "entry_type": "distribution_networks", "commune_code": "75056",
+        "edition_year": 2026,
+        "networks": {"075000221": {"name": "CENTRE", "starts": [], "source": UDI_URL}},
+        "resource": {
+            "kind": "distributed", "status": "documented", "ids": ["voulzie_champigny"],
+            "network": "075000221", "sample_date": "2026-01-27",
+        },
+    })
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    registry = er.async_get(hass)
+    udi = registry.async_get_entity_id("sensor", DOMAIN, "udi:75056:075000221")
+    resource = registry.async_get_entity_id(
+        "sensor", DOMAIN, "resource:75056:075000221:voulzie_champigny",
+    )
+    assert registry.async_get(udi).device_id == registry.async_get(resource).device_id
+    assert hass.states.get(udi).state == "075000221"
+    state = hass.states.get(resource)
+    assert state.state == "Voulzie · Calcaires de Champigny"
+    assert state.attributes["dis_sample_date"] == "2026-01-27"
+    assert state.attributes["dis_source"] == PLV_URL
+    assert state.attributes["provenance"] == "dated_document"
+    assert state.attributes["confidence"] == "documented"
+    assert state.attributes["active_abstractions"] == "unknown"
+    assert state.attributes["aquifer_proportions"] == "unknown"
+
+    flow = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
+    )
+    await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"edition_year": 2026, "manual": True},
+    )
+    result = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"network_codes": "075000221"},
+    )
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert hass.states.get(udi).state == "075000221"
+    assert hass.states.get(resource).state == state.state
+    diagnostic = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostic["resource_status"] == "documented"
+    assert diagnostic["resource_count"] == 1
+    assert diagnostic["dis_sample_date"] == "2026-01-27"
+
+
+async def test_declared_and_unknown_resource_states_and_diagnostics(hass):
+    entry = MockConfigEntry(domain=DOMAIN, data={
+        "entry_type": "distribution_networks", "commune_code": "02421",
+        "edition_year": 2026,
+        "networks": {"002001261": {"name": "VESLE", "starts": [], "source": UDI_URL}},
+        "resource": {
+            "kind": "distributed", "status": "unknown", "ids": [],
+            "network": "002001261", "sample_date": "2026-03-13",
+        },
+    })
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    registry = er.async_get(hass)
+    resource = registry.async_get_entity_id(
+        "sensor", DOMAIN, "resource:02421:002001261:unknown",
+    )
+    state = hass.states.get(resource)
+    assert state.state == "unknown"
+    assert state.attributes["provenance"] == "unknown"
+    assert "source" not in state.attributes
+
+    hass.config_entries.async_update_entry(entry, data={
+        **entry.data,
+        "resource": {"kind": "personal_well", "status": "user_declaration", "ids": ["FIXTURE"]},
+    })
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    resource = registry.async_get_entity_id(
+        "sensor", DOMAIN, "resource:02421:personal_well:FIXTURE",
+    )
+    state = hass.states.get(resource)
+    assert state.state == "FIXTURE"
+    assert state.attributes["provenance"] == "user_declaration"
+    assert state.attributes["confidence"] == "unknown"
+    diagnostic = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostic["resource_status"] == "user_declaration"
+    assert "FIXTURE" not in str(diagnostic)

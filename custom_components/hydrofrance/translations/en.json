@@ -303,6 +303,38 @@
       },
       "distribution_network": {
         "name": "Drinking water network"
+      },
+      "water_resource": {
+        "name": "Water resource",
+        "state_attributes": {
+          "resource_kind": {
+            "name": "Resource context"
+          },
+          "dis_sample_date": {
+            "name": "DIS sampling date"
+          },
+          "dis_source": {
+            "name": "DIS source"
+          },
+          "source": {
+            "name": "Source"
+          },
+          "reference": {
+            "name": "Reference"
+          },
+          "provenance": {
+            "name": "Provenance"
+          },
+          "confidence": {
+            "name": "Confidence"
+          },
+          "active_abstractions": {
+            "name": "Active abstraction points"
+          },
+          "aquifer_proportions": {
+            "name": "Aquifer proportions"
+          }
+        }
       }
     },
     "binary_sensor": {

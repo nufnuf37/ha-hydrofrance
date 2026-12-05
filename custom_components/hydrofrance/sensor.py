@@ -8,14 +8,20 @@ from homeassistant.helpers.device_registry import DeviceInfo, DeviceEntryType
 
 from .const import DOMAIN
 from .entity import StationEntity
+from .provenance import EvidenceKind
+from .resource_evidence import BRGM_URL, DOCUMENTED_LABELS, EAU_DE_PARIS_URL
+from .sise_upstream import PLV_URL
 from .udi_flow import UDI_ENTRY_TYPE
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
         async_add_entities([
-            DistributionNetworkSensor(entry.data, code, network)
-            for code, network in entry.data["networks"].items()
+            *(
+                DistributionNetworkSensor(entry.data, code, network)
+                for code, network in entry.data["networks"].items()
+            ),
+            *_configured_resource_sensors(entry.data),
         ])
         return
     async_add_entities([
@@ -105,3 +111,76 @@ class DistributionNetworkSensor(SensorEntity):
             "source": network["source"],
             "provenance": "official" if network["source"] else "user_declaration",
         }
+
+
+def _configured_resource_sensors(data):
+    resource = data.get("resource", {})
+    network = resource.get("network")
+    if network is not None and network not in data["networks"]:
+        return []
+    kind = resource.get("kind", "unknown")
+    if resource.get("status") == "user_declaration":
+        return [
+            WaterResourceSensor(data, kind, code=code)
+            for code in resource.get("ids", ())
+        ]
+    if kind == "distributed" and network is not None:
+        if resource.get("status") == "documented":
+            documented = [
+                WaterResourceSensor(data, kind, network=network, code=code)
+                for code in resource.get("ids", ()) if code in DOCUMENTED_LABELS
+            ]
+            if documented:
+                return documented
+        return [WaterResourceSensor(data, kind, network=network)]
+    if resource:
+        return [WaterResourceSensor(data, "unknown")]
+    return []
+
+
+class WaterResourceSensor(SensorEntity):
+    """Describe a configured resource without changing the existing UDI sensor."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "water_resource"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, data, kind, *, network=None, code=None):
+        commune = data["commune_code"]
+        scope = network if network is not None else kind
+        if network is not None:
+            device_id = f"udi:{commune}:{network}"
+            device_name = data["networks"][network]["name"]
+        else:
+            device_id = f"resource:{commune}:{scope}:{code or 'unknown'}"
+            device_name = code or f"HydroFrance · {commune}"
+        self._attr_unique_id = f"resource:{commune}:{scope}:{code or 'unknown'}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, device_id)},
+            name=device_name,
+            entry_type=DeviceEntryType.SERVICE,
+        )
+        self._attr_native_value = DOCUMENTED_LABELS.get(code, code) if network else code
+        attributes = {"resource_kind": kind}
+        if network is not None:
+            attributes.update({
+                "dis_sample_date": data["resource"]["sample_date"],
+                "dis_source": PLV_URL,
+            })
+        if network is not None and code is not None:
+            attributes.update({
+                "source": EAU_DE_PARIS_URL,
+                "reference": BRGM_URL,
+                "provenance": EvidenceKind.DATED_DOCUMENT.value,
+                "confidence": "documented",
+                "active_abstractions": "unknown",
+                "aquifer_proportions": "unknown",
+            })
+        else:
+            attributes.update({
+                "provenance": (
+                    EvidenceKind.USER_DECLARATION.value if code else EvidenceKind.UNKNOWN.value
+                ),
+                "confidence": "unknown",
+            })
+        self._attr_extra_state_attributes = attributes
