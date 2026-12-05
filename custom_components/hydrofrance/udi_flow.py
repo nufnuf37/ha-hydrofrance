@@ -132,6 +132,9 @@ class DistributionNetworkOptionsFlow(config_entries.OptionsFlow):
     """Show dated upstream observations without saving them in the config entry."""
 
     async def async_step_init(self, user_input=None):
+        return await self.async_step_upstream_lookup()
+
+    async def async_step_upstream_lookup(self, user_input=None):
         networks = self.config_entry.data["networks"]
         labels = {code: f'{network["name"]} · {code}' if network["name"] != code else code
                   for code, network in networks.items()}
@@ -169,7 +172,7 @@ class DistributionNetworkOptionsFlow(config_entries.OptionsFlow):
             vol.Required("network"): vol.In(labels),
             vol.Required("sample_date"): DateSelector(),
         }), user_input or {})
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="upstream_lookup", data_schema=schema, errors=errors)
 
     async def async_step_upstream_result(self, user_input=None):
         if user_input is not None:
