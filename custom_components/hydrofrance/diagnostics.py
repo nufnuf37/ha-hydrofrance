@@ -14,6 +14,13 @@ async def async_get_config_entry_diagnostics(hass, entry):
             "dis_sample_date": resource.get("sample_date"),
             "edition_year": entry.data["edition_year"],
             "network_count": len(entry.data["networks"]),
+            "quality_source_status": [
+                {
+                    "available": coordinator.last_update_success,
+                    "observations": len(coordinator.data or ()),
+                }
+                for coordinator in (getattr(entry, "runtime_data", None) or {}).values()
+            ],
             "manual_count": sum(
                 network["source"] is None for network in entry.data["networks"].values()
             ),

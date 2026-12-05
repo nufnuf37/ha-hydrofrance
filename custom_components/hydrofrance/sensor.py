@@ -16,6 +16,8 @@ from .udi_flow import UDI_ENTRY_TYPE
 
 async def async_setup_entry(hass, entry, async_add_entities):
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
+        from .drinking_water_ha import quality_sensors
+
         async_add_entities([
             *(
                 DistributionNetworkSensor(entry.data, code, network)
@@ -23,6 +25,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
             ),
             *_configured_resource_sensors(entry.data),
         ])
+        async_add_entities(await quality_sensors(hass, entry))
         return
     async_add_entities([
         GroundwaterSensor(entry.runtime_data, "groundwater_depth", "depth_m"),

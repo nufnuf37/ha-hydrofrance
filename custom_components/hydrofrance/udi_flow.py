@@ -271,7 +271,53 @@ class DistributionNetworkOptionsFlow(config_entries.OptionsFlow):
     """Show dated upstream observations without saving them in the config entry."""
 
     async def async_step_init(self, user_input=None):
-        return await self.async_step_upstream_lookup()
+        return self.async_show_menu(
+            step_id="udi_menu", menu_options=["upstream_lookup", "drinking_water"],
+        )
+
+    async def async_step_udi_menu(self, user_input=None):
+        return await self.async_step_init()
+
+    async def async_step_drinking_water(self, user_input=None):
+        from .drinking_water_catalog import PARAMETER_GROUPS
+        from .drinking_water_ha import (
+            CONF_QUALITY_AGE, CONF_QUALITY_GROUPS, CONF_QUALITY_INTERVAL, CONF_QUALITY_PARAMETERS,
+        )
+        from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode
+
+        options = self.config_entry.options
+        errors = {}
+        if user_input is not None:
+            parameters = list(dict.fromkeys(
+                item.strip().upper() for item in user_input.get(CONF_QUALITY_PARAMETERS, "").split(",")
+                if item.strip()
+            ))
+            if len(parameters) <= 30 and all(re.fullmatch(r"[A-Z0-9_-]{1,30}", p) for p in parameters):
+                return self.async_create_entry(
+                    title="",
+                    data={**options, **user_input, CONF_QUALITY_PARAMETERS: parameters},
+                )
+            errors[CONF_QUALITY_PARAMETERS] = "invalid_quality_parameters"
+        return self.async_show_form(
+            step_id="drinking_water",
+            data_schema=vol.Schema({
+                vol.Optional(
+                    CONF_QUALITY_PARAMETERS, default=", ".join(options.get(CONF_QUALITY_PARAMETERS, ())),
+                ): str,
+                vol.Optional(CONF_QUALITY_GROUPS, default=options.get(CONF_QUALITY_GROUPS, [])):
+                    SelectSelector(SelectSelectorConfig(
+                        options=list(PARAMETER_GROUPS), multiple=True,
+                        mode=SelectSelectorMode.LIST, translation_key="quality_groups",
+                    )),
+                vol.Required(
+                    CONF_QUALITY_INTERVAL, default=options.get(CONF_QUALITY_INTERVAL, 24),
+                ): vol.All(vol.Coerce(int), vol.Range(min=6, max=168)),
+                vol.Required(
+                    CONF_QUALITY_AGE, default=options.get(CONF_QUALITY_AGE, 90),
+                ): vol.All(vol.Coerce(int), vol.Range(min=1, max=365)),
+            }),
+            errors=errors,
+        )
 
     async def async_step_upstream_lookup(self, user_input=None):
         networks = self.config_entry.data["networks"]

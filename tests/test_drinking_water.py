@@ -1,9 +1,10 @@
 import csv
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 import unittest
 
-from custom_components.hydrofrance.drinking_water import parse_dis_results
+from custom_components.hydrofrance.drinking_water import describe_parameter, parse_dis_results
 
 
 class TestDisResults(unittest.TestCase):
@@ -31,6 +32,16 @@ class TestDisResults(unittest.TestCase):
 
     def test_network_isolation(self):
         self.assertEqual(parse_dis_results(self.samples, self.results, "000000000"), ())
+
+    def test_statistics_deduplicate_and_convert_compatible_mass_units(self):
+        readings = parse_dis_results(self.samples, self.results, "075000221")
+        first, second = [row for row in readings if row.parameter_code == "CA"]
+        second = replace(second, value=Decimal("102000"), unit="µg/L")
+        stats = describe_parameter((first, first, second))
+        self.assertEqual((stats.count, stats.mean, stats.unit), (2, Decimal(108000), "µg/L"))
+        self.assertIsNone(describe_parameter((first, replace(second, unit="unit pH"))).mean)
+        censored = [row for row in readings if row.parameter_code == "12DCLE"]
+        self.assertEqual(describe_parameter(censored).count, 0)
 
     def test_conflicting_sample_records_are_rejected(self):
         duplicate = {**self.samples[0], "dateprel": "2026-01-01"}

@@ -203,6 +203,23 @@
         "title": "Aucune installation amont observée",
         "description": "Aucune relation amont dans les relevés retournés pour le réseau `{network}` le {sample_date}.\n\n[Source des relevés DIS]({source})."
       },
+      "udi_menu": {
+        "title": "Réseau de distribution",
+        "menu_options": {
+          "upstream_lookup": "Consulter les installations amont",
+          "drinking_water": "Analyses de l’eau potable"
+        }
+      },
+      "drinking_water": {
+        "title": "Analyses de l’eau potable",
+        "description": "Saisissez les codes SISE-Eaux séparés par des virgules. Laissez ce champ vide pour désactiver la collecte.",
+        "data": {
+          "quality_parameters": "Codes des paramètres",
+          "quality_groups": "Groupes de paramètres",
+          "quality_interval_hours": "Fréquence de collecte (heures)",
+          "quality_age_days": "Seuil d’ancienneté (jours)"
+        }
+      },
       "upstream_lookup": {
         "title": "Consulter les prélèvements amont",
         "description": "Choisissez un réseau configuré et une date de prélèvement. Pour modifier la sélection, utilisez Reconfigurer dans le menu de l’entrée.",
@@ -217,7 +234,8 @@
       "history_busy": "Un import est déjà en cours pour cette station.",
       "trends_recorder_required": "Activez Recorder pour utiliser les tendances de profondeur ADES.",
       "upstream_invalid_date": "Saisissez une date comprise entre 2016 et aujourd’hui.",
-      "upstream_unavailable": "Impossible d’obtenir un relevé complet pour ce réseau et cette date."
+      "upstream_unavailable": "Impossible d’obtenir un relevé complet pour ce réseau et cette date.",
+      "invalid_quality_parameters": "Saisissez au plus 30 codes de paramètres valides."
     },
     "abort": {
       "history_unavailable": "La station doit être chargée et Recorder actif.",
@@ -233,6 +251,9 @@
   },
   "entity": {
     "sensor": {
+      "quality_conclusion": {"name": "Conclusion officielle ARS"},
+      "quality_microbiological_compliance": {"name": "Conformité microbiologique ARS"},
+      "quality_chemical_compliance": {"name": "Conformité physico-chimique ARS"},
       "groundwater_depth": {
         "name": "Profondeur de la nappe"
       },
@@ -407,6 +428,17 @@
     }
   },
   "selector": {
+    "quality_groups": {
+      "options": {
+        "mineralization": "Minéralisation",
+        "disinfection": "Désinfection",
+        "nitrates": "Nitrates",
+        "pesticides": "Pesticides",
+        "pfas": "PFAS",
+        "metals": "Métaux",
+        "microbiology": "Microbiologie"
+      }
+    },
     "resource_kind": {
       "options": {
         "distributed": "Ressource documentée du réseau distribué",

@@ -100,6 +100,9 @@ async def test_upstream_options_show_dated_source_without_saving(hass):
         side_effect=[ApiUnavailable("Temporary outage"), (observation,), ()],
     ) as read:
         result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"next_step_id": "upstream_lookup"},
+        )
         assert result["step_id"] == "upstream_lookup"
         flow_id = result["flow_id"]
         request = {"network": "002001261", "sample_date": "2026-03-13"}
@@ -115,6 +118,9 @@ async def test_upstream_options_show_dated_source_without_saving(hass):
         assert closed["type"] is FlowResultType.ABORT
         assert entry.options == {}
         result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"next_step_id": "upstream_lookup"},
+        )
         empty = await hass.config_entries.options.async_configure(result["flow_id"], request)
         assert empty["step_id"] == "upstream_empty"
         assert read.await_count == 3

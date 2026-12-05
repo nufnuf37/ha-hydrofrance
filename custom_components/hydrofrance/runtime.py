@@ -78,9 +78,14 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
     coordinator.async_update_listeners()
 
 
+async def _async_udi_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
 async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
         await hass.config_entries.async_forward_entry_setups(entry, [Platform.SENSOR])
+        entry.async_on_unload(entry.add_update_listener(_async_udi_options_updated))
         return True
     runtime = hass.data.get(DOMAIN)
     if runtime is None:
