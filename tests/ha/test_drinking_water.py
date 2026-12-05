@@ -8,6 +8,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hydrofrance.const import DOMAIN
+from custom_components.hydrofrance.api.http import RateLimited
 
 
 async def test_quality_entities_keep_censoring_and_official_conclusion(hass):
@@ -42,4 +43,17 @@ async def test_quality_entities_keep_censoring_and_official_conclusion(hass):
     assert float(state("CA").state) == 102.0
     assert state("PFOS").state == "unknown"
     assert state("official:conclusion").state == samples[-1]["conclusionprel"]
+    coordinator = entry.runtime_data["075000221"]
+    with (
+        patch("custom_components.hydrofrance.drinking_water_ha.archive_urls",
+              return_value={2026: "https://static.data.gouv.fr/dis-2026-dept.zip"}),
+        patch("custom_components.hydrofrance.drinking_water_ha.read_department",
+              side_effect=[RateLimited(30), (samples, results)]),
+    ):
+        await coordinator.async_refresh()
+        assert not coordinator.last_update_success
+        assert state("CA").state == "unavailable"
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        assert float(state("CA").state) == 102.0
     assert await hass.config_entries.async_unload(entry.entry_id)

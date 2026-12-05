@@ -217,7 +217,8 @@
           "quality_parameters": "Codes des paramètres",
           "quality_groups": "Groupes de paramètres",
           "quality_interval_hours": "Fréquence de collecte (heures)",
-          "quality_age_days": "Seuil d’ancienneté (jours)"
+          "quality_age_days": "Seuil d’ancienneté (jours)",
+          "quality_age_overrides": "Seuil par paramètre, par ex. NO3=60, PFOS=180"
         }
       },
       "upstream_lookup": {
@@ -235,7 +236,8 @@
       "trends_recorder_required": "Activez Recorder pour utiliser les tendances de profondeur ADES.",
       "upstream_invalid_date": "Saisissez une date comprise entre 2016 et aujourd’hui.",
       "upstream_unavailable": "Impossible d’obtenir un relevé complet pour ce réseau et cette date.",
-      "invalid_quality_parameters": "Saisissez au plus 30 codes de paramètres valides."
+      "invalid_quality_parameters": "Saisissez au plus 30 codes de paramètres valides.",
+      "invalid_quality_age_overrides": "Indiquez les seuils sous la forme CODE=jours, entre 1 et 365."
     },
     "abort": {
       "history_unavailable": "La station doit être chargée et Recorder actif.",

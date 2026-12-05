@@ -21,6 +21,7 @@ CONF_QUALITY_PARAMETERS = "quality_parameters"
 CONF_QUALITY_INTERVAL = "quality_interval_hours"
 CONF_QUALITY_AGE = "quality_age_days"
 CONF_QUALITY_GROUPS = "quality_groups"
+CONF_QUALITY_AGE_OVERRIDES = "quality_age_overrides"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -37,6 +38,7 @@ class DrinkingWaterCoordinator(DataUpdateCoordinator):
         )
         super().__init__(
             hass, _LOGGER,
+            config_entry=entry,
             name=f"{DOMAIN} DIS {network}",
             update_interval=timedelta(hours=entry.options.get(CONF_QUALITY_INTERVAL, 24)),
         )
@@ -114,6 +116,9 @@ class DrinkingWaterSensor(CoordinatorEntity, SensorEntity):
             return {"source": CATALOG_URL}
         sample = row.sample
         age = self.coordinator.entry.options.get(CONF_QUALITY_AGE, 90)
+        age = self.coordinator.entry.options.get(CONF_QUALITY_AGE_OVERRIDES, {}).get(
+            self.parameter, age,
+        )
         attrs = {
             "source": CATALOG_URL,
             "sample_date": sample.sampled_on.isoformat(),

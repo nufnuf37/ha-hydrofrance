@@ -217,7 +217,8 @@
           "quality_parameters": "Parameter codes",
           "quality_groups": "Parameter groups",
           "quality_interval_hours": "Collection interval (hours)",
-          "quality_age_days": "Age threshold (days)"
+          "quality_age_days": "Age threshold (days)",
+          "quality_age_overrides": "Per-parameter threshold, e.g. NO3=60, PFOS=180"
         }
       },
       "upstream_lookup": {
@@ -235,7 +236,8 @@
       "trends_recorder_required": "Enable Recorder to use ADES depth trends.",
       "upstream_invalid_date": "Enter a date between 2016 and today.",
       "upstream_unavailable": "A complete result could not be retrieved for this network and date.",
-      "invalid_quality_parameters": "Enter up to 30 valid parameter codes."
+      "invalid_quality_parameters": "Enter up to 30 valid parameter codes.",
+      "invalid_quality_age_overrides": "Enter thresholds as CODE=days, from 1 through 365."
     },
     "abort": {
       "history_unavailable": "The station must be loaded and Recorder enabled.",
