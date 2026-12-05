@@ -7,3 +7,10 @@ Utiliser **Reconfigurer** sur l’entrée UDI pour changer le millésime ou la s
 ## English
 
 Add a HydroFrance entry and choose **Set up drinking water networks**. Enter an INSEE code and edition year, then explicitly select the networks to add. Manual nine-digit codes are stored as user declarations. **Reconfigure** updates the edition and selection. Entity identity uses both commune and network codes.
+
+
+## Consulter les installations amont
+
+Ouvrir **Configurer** sur l’entrée UDI, choisir un réseau configuré et renseigner la date du prélèvement. Le résultat affiche le code de l’installation amont, la contribution déclarée en pourcentage lorsqu’elle est renseignée, la date et la source DIS. Un résultat vide est indiqué séparément d’une réponse incomplète ou indisponible. La consultation se termine sans modifier la configuration.
+
+**English.** Open **Configure** on a UDI entry, choose a configured network, and enter a sampling date. The result shows upstream installation codes, reported sample contributions, the date and source. Empty results and retrieval errors have separate messages. No options are saved.
