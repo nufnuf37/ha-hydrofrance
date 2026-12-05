@@ -70,7 +70,8 @@
         "data": {
           "commune_code": "INSEE code",
           "edition_year": "DIS edition year",
-          "manual": "Enter networks manually"
+          "manual": "Enter networks manually",
+          "configure_resources": "Choose resources to describe"
         }
       },
       "udi_selection": {
@@ -85,6 +86,43 @@
         "data": {
           "network_codes": "Nine-digit UDI codes, separated by commas"
         }
+      },
+      "resource_kind": {
+        "title": "Resource type",
+        "description": "Choose a resource context. Local and declared resources do not establish a link to the distribution network.",
+        "data": {
+          "kind": "Context"
+        }
+      },
+      "resource_manual": {
+        "title": "User declaration",
+        "description": "Enter public codes or anonymous aliases, without addresses or coordinates.",
+        "data": {
+          "resource_codes": "Comma-separated identifiers"
+        }
+      },
+      "resource_lookup": {
+        "title": "Documented network resources",
+        "description": "Choose a network and DIS sampling date. If retrieval fails, you can retry.",
+        "data": {
+          "network": "Network",
+          "sample_date": "Sampling date"
+        }
+      },
+      "resource_result": {
+        "title": "Select documented branches",
+        "description": "The {sample_date} sample for {network} identifies Montsouris (075000211). Eau de Paris and BRGM document the Voulzie–Champigny limestone branch. Active abstraction points and aquifer proportions for that day remain unknown. [DIS]({dis_source}). Leave the selection empty to keep the resource unknown. [Eau de Paris]({operator_source}) · [BRGM]({brgm_source}).",
+        "data": {
+          "resources": "Branches to retain"
+        }
+      },
+      "resource_empty": {
+        "title": "Unknown resource",
+        "description": "No evidence links network {network} to a resource for the {sample_date} sample."
+      },
+      "resource_lesges": {
+        "title": "Unknown resource",
+        "description": "No evidence links network {network} to a resource for the {sample_date} sample. For Lesges, the dated link from the SISE-Eaux treatment facility to active BNPE abstraction points remains unverified."
       }
     },
     "error": {
@@ -104,7 +142,10 @@
       "udi_unavailable": "The DIS index is unavailable. Try again or use manual mode.",
       "udi_no_networks": "No networks for this code and edition.",
       "udi_choose_networks": "Select at least one listed network.",
-      "udi_invalid_network_codes": "Enter 1 to 50 nine-digit UDI codes."
+      "udi_invalid_network_codes": "Enter 1 to 50 nine-digit UDI codes.",
+      "invalid_resource_codes": "Enter 1 to 10 comma-separated identifiers, up to 32 characters each.",
+      "upstream_invalid_date": "Enter a date between 2016 and today.",
+      "upstream_unavailable": "A complete result could not be retrieved for this network and date."
     },
     "abort": {
       "already_configured": "This station is already configured.",
@@ -331,6 +372,17 @@
     },
     "history_recorder_required": {
       "message": "Enable Recorder to import ADES history."
+    }
+  },
+  "selector": {
+    "resource_kind": {
+      "options": {
+        "distributed": "Documented distribution resource",
+        "local_aquifer": "Local aquifer",
+        "personal_well": "Personal well",
+        "watercourse": "Watercourse",
+        "unknown": "Unknown"
+      }
     }
   }
 }

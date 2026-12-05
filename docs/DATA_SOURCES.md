@@ -28,3 +28,9 @@ Pour chaque source, documenter : version, endpoints, paramètres, pagination, un
 | Stations et mesures piézométriques | Hub’Eau, banque ADES, Système d’information sur l’eau | Le [BRGM](https://assistance.brgm.fr/fr/aide/HubEau) indique que les données publiques diffusées par ses API relèvent de la licence ouverte interministérielle. Consigner le flux utilisé et la date de collecte. |
 
 Les [preuves datées et requêtes reproductibles](API_CONTRACTS.md) distinguent les extraits réels des fixtures synthétiques. Les géométries administratives, limites d’aquifères et coordonnées du domicile ne sont pas redistribuées par le MVP.
+
+## Ressources du réseau / Distribution resources
+
+Le parcours UDI réutilise la [lecture datée des prélèvements DIS](SISE_UPSTREAM.md). L’association documentaire Voulzie–calcaires de Champigny associe une observation DIS de Montsouris aux publications d’Eau de Paris et du BRGM. Sa portée est limitée à une branche documentée, avec état inconnu pour les captages actifs, le mélange et l’attribution de Lesges. Les codes saisis manuellement sont des déclarations utilisateur.
+
+The UDI flow uses dated DIS observations and separately attributes the documented Voulzie–Champigny branch to Eau de Paris and BRGM. Active abstractions, sample mix and Lesges resource attribution remain unknown. Manually entered identifiers are user declarations.

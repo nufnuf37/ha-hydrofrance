@@ -34,3 +34,7 @@ Voir AGENTS.md. L'intégration utilise la session HA partagée, async I/O, HTTPS
 
 ## Mise à jour des documents
 Actualiser PROJECT_STATUS.md à chaque jalon, fusion importante, qualification API ou recette réelle, avec SHA/run/PR, limites et prochaine action. Actualiser HANDOVER.md lorsque la procédure de reprise change. Garder les détails techniques dans les documents spécialisés et les décisions dans les ADR. Ne pas y copier d'informations privées, secrets, adresses LAN ou coordonnées personnelles. Les issues et PR restent le journal du travail.
+
+## Phase 2 — origine de l’eau potable
+
+Reprendre dans cet ordre : preuves #169, lecture amont #170, choix de ressources #36, exposition #37. Vérifier les SHA et les runs dans GitHub avant de déployer. Dans le parcours UDI, choisir Paris Centre `075000221` au 27 janvier 2026, relever Montsouris `075000211` et la branche Voulzie–Champigny avec ses limites. Tester Lesges `002001261` au 13 mars 2026 (ressource inconnue), une déclaration à plusieurs identifiants et une collecte en échec. Conserver les entrées UDI et piézométriques existantes. Comparer les identifiants et des points Recorder avant et après le déploiement DEV.

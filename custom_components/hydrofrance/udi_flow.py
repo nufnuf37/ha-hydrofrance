@@ -8,11 +8,12 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import DateSelector
+from homeassistant.helpers.selector import DateSelector, SelectSelector, SelectSelectorConfig
 
 from .api.http import ApiError, JsonClient
 from .api.udi import UDI_HOST, UDI_URL, NetworkLink, discover_networks
 
+from .resource_evidence import BRGM_URL, EAU_DE_PARIS_URL, documented_resources, manual_resource_codes
 from .sise_upstream import PLV_URL, read_upstream_observations
 
 UDI_ENTRY_TYPE = "distribution_networks"
@@ -23,6 +24,16 @@ def _create_dis_client(hass):
         async_get_clientsession(hass), allowed_hosts=frozenset({UDI_HOST}),
         timeout=8, attempts=1, transport_errors=(aiohttp.ClientError,),
     )
+
+
+def _sample_date(value: str) -> date:
+    try:
+        sampled_on = date.fromisoformat(value)
+    except TypeError as error:
+        raise ValueError("Invalid date") from error
+    if not date(2016, 1, 1) <= sampled_on <= date.today():
+        raise ValueError("Date outside available DIS editions")
+    return sampled_on
 
 
 class DistributionNetworkFlow:
@@ -47,6 +58,7 @@ class DistributionNetworkFlow:
             else:
                 self._udi_commune, self._udi_year = commune, year
                 self._udi_links = {}
+                self._udi_configure_resources = user_input.get("configure_resources", False)
                 if user_input["manual"]:
                     return await self.async_step_udi_manual()
                 client = _create_dis_client(self.hass)
@@ -64,6 +76,7 @@ class DistributionNetworkFlow:
         fields = {
             vol.Required("edition_year", default=default_year): vol.Coerce(int),
             vol.Required("manual", default=False): bool,
+            vol.Optional("configure_resources", default=False): bool,
         }
         if entry is None:
             fields = {vol.Required("commune_code"): str, **fields}
@@ -81,7 +94,7 @@ class DistributionNetworkFlow:
         if user_input is not None:
             selected = list(dict.fromkeys(user_input["networks"]))
             if selected and all(code in options for code in selected):
-                return await self._async_save_udi({
+                return await self._async_confirm_udi({
                     code: {
                         "name": " / ".join(sorted({link.network_name for link in self._udi_links[code]})),
                         "starts": sorted({
@@ -104,7 +117,7 @@ class DistributionNetworkFlow:
         if user_input is not None:
             selected = list(dict.fromkeys(code.strip() for code in user_input["network_codes"].split(",")))
             if 1 <= len(selected) <= 50 and all(re.fullmatch(r"[0-9]{9}", code) for code in selected):
-                return await self._async_save_udi({
+                return await self._async_confirm_udi({
                     code: {"name": code, "starts": [], "source": None} for code in selected
                 })
             errors["network_codes"] = "udi_invalid_network_codes"
@@ -113,7 +126,122 @@ class DistributionNetworkFlow:
         )
         return self.async_show_form(step_id="udi_manual", data_schema=schema, errors=errors)
 
-    async def _async_save_udi(self, networks):
+    async def _async_confirm_udi(self, networks):
+        self._udi_selected = networks
+        if self._udi_configure_resources:
+            return await self.async_step_resource_kind()
+        return await self._async_save_udi()
+
+    async def async_step_resource_kind(self, user_input=None):
+        if user_input is not None:
+            self._resource_kind = user_input["kind"]
+            if self._resource_kind == "distributed":
+                return await self.async_step_resource_lookup()
+            if self._resource_kind == "unknown":
+                return await self._async_save_udi(
+                    {"kind": "unknown", "status": "unknown"},
+                )
+            return await self.async_step_resource_manual()
+        return self.async_show_form(
+            step_id="resource_kind",
+            data_schema=vol.Schema({
+                vol.Required("kind"): SelectSelector(SelectSelectorConfig(
+                    options=["distributed", "local_aquifer", "personal_well", "watercourse", "unknown"],
+                    translation_key="resource_kind",
+                )),
+            }),
+        )
+
+    async def async_step_resource_manual(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            try:
+                codes = manual_resource_codes(user_input["resource_codes"])
+            except ValueError:
+                errors["resource_codes"] = "invalid_resource_codes"
+            else:
+                return await self._async_save_udi({
+                    "kind": self._resource_kind,
+                    "status": "user_declaration",
+                    "ids": codes,
+                })
+        return self.async_show_form(
+            step_id="resource_manual",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Required("resource_codes"): str}), user_input or {},
+            ),
+            errors=errors,
+        )
+
+    async def async_step_resource_lookup(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            code = user_input["network"]
+            try:
+                day = _sample_date(user_input["sample_date"])
+            except ValueError:
+                errors["sample_date"] = "upstream_invalid_date"
+            else:
+                self._resource_lookup = {
+                    "kind": "distributed", "network": code, "sample_date": day.isoformat(),
+                }
+                try:
+                    observations = await read_upstream_observations(
+                        _create_dis_client(self.hass), code, day,
+                    )
+                except ApiError:
+                    errors["base"] = "upstream_unavailable"
+                else:
+                    self._resource_candidates = documented_resources(code, day, observations)
+                    return await self.async_step_resource_result()
+        return self.async_show_form(
+            step_id="resource_lookup",
+            data_schema=self.add_suggested_values_to_schema(vol.Schema({
+                vol.Required("network"): vol.In({
+                    code: f'{network["name"]} · {code}'
+                    for code, network in self._udi_selected.items()
+                }),
+                vol.Required("sample_date"): DateSelector(),
+            }), user_input or {}),
+            errors=errors,
+        )
+
+    async def async_step_resource_result(self, user_input=None):
+        candidates = self._resource_candidates
+        if user_input is not None:
+            selected = list(dict.fromkeys(user_input.get("resources", [])))
+            if all(code in candidates for code in selected):
+                return await self._async_save_udi({
+                    **self._resource_lookup,
+                    "status": "documented" if selected else "unknown",
+                    "ids": selected,
+                })
+        schema = {}
+        if candidates:
+            schema[vol.Optional("resources")] = cv.multi_select(candidates)
+        return self.async_show_form(
+            step_id=(
+                "resource_result" if candidates else
+                "resource_lesges" if self._resource_lookup["network"] == "002001261" else
+                "resource_empty"
+            ),
+            data_schema=vol.Schema(schema),
+            description_placeholders={
+                **self._resource_lookup,
+                "dis_source": PLV_URL,
+                "operator_source": EAU_DE_PARIS_URL,
+                "brgm_source": BRGM_URL,
+            },
+        )
+
+    async def async_step_resource_empty(self, user_input=None):
+        return await self.async_step_resource_result(user_input)
+
+    async def async_step_resource_lesges(self, user_input=None):
+        return await self.async_step_resource_result(user_input)
+
+    async def _async_save_udi(self, resource=None):
+        networks = self._udi_selected
         data = {
             "entry_type": UDI_ENTRY_TYPE,
             "commune_code": self._udi_commune,
@@ -123,7 +251,18 @@ class DistributionNetworkFlow:
         await self.async_set_unique_id(f"udi:{self._udi_commune}")
         if self.context.get("source") == "reconfigure":
             self._abort_if_unique_id_mismatch()
-            return self.async_update_reload_and_abort(self._get_reconfigure_entry(), data=data)
+            entry = self._get_reconfigure_entry()
+            old_resource = entry.data.get("resource")
+            if (
+                resource is None and old_resource
+                and old_resource.get("network") in (None, *networks)
+            ):
+                resource = old_resource
+            if resource is not None:
+                data["resource"] = resource
+            return self.async_update_reload_and_abort(entry, data=data)
+        if resource is not None:
+            data["resource"] = resource
         self._abort_if_unique_id_configured()
         return self.async_create_entry(title=f"UDI · {self._udi_commune}", data=data)
 
@@ -142,10 +281,8 @@ class DistributionNetworkOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             code = user_input["network"]
             try:
-                sampled_on = date.fromisoformat(user_input["sample_date"])
-                if not date(2016, 1, 1) <= sampled_on <= date.today():
-                    raise ValueError("Date outside available DIS editions")
-            except (TypeError, ValueError):
+                sampled_on = _sample_date(user_input["sample_date"])
+            except ValueError:
                 errors["sample_date"] = "upstream_invalid_date"
             else:
                 try:

@@ -133,3 +133,9 @@ La matrice CI confirme Home Assistant 2026.10.3 et 2026.10.4 sur Python 3.14. Le
 La clôture GitHub concerne les critères de développement. La recette de décision sur HA DEV reste à exécuter. Elle doit conserver l’entrée BSS003FVEA et son historique. Vérifier la préservation des cinq identifiants et d’au moins un point Recorder antérieur au déploiement, puis la découverte sur une commune publique avec l’option BDLISA activée et désactivée. Annuler le formulaire après l’observation des candidats. L’absence de résultat ou un échec BDLISA doit laisser disponibles les candidats Hub’Eau. Vérifier le détail du lot de preuves et les limites avant d’approuver tout changement de périmètre.
 
 La mise à niveau et le retour arrière SQLite ont réussi dans la [CI isolée](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47372873747). Le rechargement du registre d’entités d’une entrée v1 est couvert séparément par les tests natifs. Le contrôle visuel des tendances ADES sur Bourgueil relève du #72. Aucune publication ou release n’est engagée par cette recette.
+
+## Phase 2 — découverte dans ConfigFlow
+
+Au 5 décembre 2026, la #168 est fusionnée dans `4359453`. Les contrôles Scaffold, HA natif et déploiement DEV de ce commit sont verts. Les preuves Lesges et Paris Centre sont proposées dans la #169. La #170 expose la consultation amont par date et UDI et documente sa recette DEV. Les deux PR ont une CI verte sur leurs révisions contrôlées.
+
+Le #36 ajoute un choix explicite de contexte et de ressources dans le parcours UDI. Les déclarations utilisateur, l’inconnu, les erreurs de lecture et les branches documentées sont distincts. Paris Centre conserve l’incertitude sur le mélange et les captages actifs. Lesges reste inconnu tant que le lien daté SISE-Eaux–BNPE manque. Voir [le guide UDI](UDI_HOME_ASSISTANT.md).
