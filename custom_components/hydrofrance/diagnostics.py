@@ -6,7 +6,12 @@ from .udi_flow import UDI_ENTRY_TYPE
 
 async def async_get_config_entry_diagnostics(hass, entry):
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
+        resource = entry.data.get("resource", {})
         return {
+            "resource_kind": resource.get("kind", "unknown"),
+            "resource_status": resource.get("status", "unknown"),
+            "resource_count": len(resource.get("ids", ())),
+            "dis_sample_date": resource.get("sample_date"),
             "edition_year": entry.data["edition_year"],
             "network_count": len(entry.data["networks"]),
             "manual_count": sum(

@@ -38,3 +38,8 @@ Actualiser PROJECT_STATUS.md à chaque jalon, fusion importante, qualification A
 ## Phase 2 — origine de l’eau potable
 
 Reprendre dans cet ordre : preuves #169, lecture amont #170, choix de ressources #36, exposition #37. Vérifier les SHA et les runs dans GitHub avant de déployer. Dans le parcours UDI, choisir Paris Centre `075000221` au 27 janvier 2026, relever Montsouris `075000211` et la branche Voulzie–Champigny avec ses limites. Tester Lesges `002001261` au 13 mars 2026 (ressource inconnue), une déclaration à plusieurs identifiants et une collecte en échec. Conserver les entrées UDI et piézométriques existantes. Comparer les identifiants et des points Recorder avant et après le déploiement DEV.
+
+
+Après le #37, vérifier les attributs du capteur de ressource et le diagnostic de l’entrée. L’entrée Paris de DEV conserve ses deux UDI et porte la branche documentée choisie pendant la recette de #171. Le [guide UDI](UDI_HOME_ASSISTANT.md) fournit la carte Lovelace et la sémantique de la provenance.
+
+La recette DEV de #172 a conservé les deux UDI de Paris, les deux piézomètres et les 18 identifiants d’origine. Appliquer la séquence de revue #169, #170, #171, #172. Recibler chaque PR empilée vers `main` après fusion de sa base et contrôler la CI de chaque PR reciblée. Voir [le journal de validation](PROJECT_STATUS.md#phase-2--découverte-dans-configflow).

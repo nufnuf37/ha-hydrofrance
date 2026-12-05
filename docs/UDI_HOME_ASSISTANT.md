@@ -23,3 +23,34 @@ Pendant la configuration ou la reconfiguration UDI, cocher **Choisir les ressour
 La sélection décrit un seul contexte à la fois et accepte plusieurs ressources dans ce contexte. La recherche piézométrique locale reste accessible par son propre parcours. Aucune station n’est recommandée pour un réseau à partir de la proximité. Pour Paris Centre, le 27 janvier 2026, DIS identifie Montsouris et la documentation étaye la branche Voulzie–calcaires de Champigny. Les captages actifs et les parts des aquifères restent inconnus. Pour Lesges, le rattachement daté de l’installation de traitement aux ouvrages BNPE actifs reste à établir. Voir [les preuves SISE-Eaux](SISE_UPSTREAM.md).
 
 **English.** Enable **Choose resources to describe** during UDI setup or reconfiguration. Select one context and explicitly choose the resources to keep. Local aquifers, personal wells and watercourses accept public codes or anonymous aliases as user declarations. Network lookup uses a selected UDI and a DIS sampling date. Empty evidence keeps the resource unknown, and failed requests can be retried. The 27 January 2026 Paris Centre sample identifies Montsouris. The Voulzie–Champigny limestone branch is documented, while active abstractions and aquifer proportions remain unknown. Lesges still lacks a dated treatment-to-active-abstraction link. No station is recommended based on proximity.
+
+
+## Appareils, provenance et tableau de bord
+
+Une branche documentée apparaît sous l’appareil de l’UDI, en plus du capteur réseau existant. Les déclarations sont des appareils descriptifs indépendants, avec un capteur par identifiant. Les identifiants des entités dépendent de la commune, du contexte ou de l’UDI et du code de ressource. La date n’entre pas dans l’identifiant. Une sélection explicitement inconnue affiche un état inconnu. Les anciennes entrées UDI restent lisibles avant d’avoir configuré les ressources.
+
+Le capteur du réseau conserve son code et son historique. Le capteur de ressource distingue la date du prélèvement DIS, la provenance documentaire et la confiance de l’attribution. Les sources et limites ne couvrent que la branche documentée. Une déclaration utilisateur reste de confiance inconnue. Les diagnostics donnent le contexte, le statut, le nombre de ressources et la date DIS, sans reproduire les alias ni les réponses sources.
+
+**English.** Documented branches appear on the existing UDI device. Declared identifiers have their own descriptive devices. Entity identity uses the municipality, scope and resource identifier, independently of date. Explicit unknown selections appear as unknown. The UDI sensor keeps its identity and history. Resource entities distinguish the DIS sample date, documentary sources and confidence. Diagnostics omit user aliases and source payloads.
+
+Exemple de carte Lovelace / Lovelace card example. Remplacer les deux identifiants par ceux du registre d’entités / Replace both IDs with the IDs shown in the entity registry.
+
+```yaml
+type: entities
+title: Paris Centre
+entities:
+  - sensor.centre_reseau_deau_potable
+  - sensor.centre_ressource_en_eau
+  - type: attribute
+    entity: sensor.centre_ressource_en_eau
+    attribute: dis_sample_date
+    name: Prélèvement DIS
+  - type: attribute
+    entity: sensor.centre_ressource_en_eau
+    attribute: confidence
+    name: Confiance
+  - type: attribute
+    entity: sensor.centre_ressource_en_eau
+    attribute: source
+    name: Source
+```
