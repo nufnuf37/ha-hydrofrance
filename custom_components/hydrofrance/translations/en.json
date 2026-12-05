@@ -203,6 +203,24 @@
         "title": "No upstream installation observed",
         "description": "The returned records contain no upstream relationship for network `{network}` on {sample_date}.\n\n[DIS sample source]({source})."
       },
+      "udi_menu": {
+        "title": "Distribution network",
+        "menu_options": {
+          "upstream_lookup": "Look up upstream installations",
+          "drinking_water": "Drinking water analyses"
+        }
+      },
+      "drinking_water": {
+        "title": "Drinking water analyses",
+        "description": "Enter comma-separated SISE-Eaux parameter codes. Leave the field empty to disable collection.",
+        "data": {
+          "quality_parameters": "Parameter codes",
+          "quality_groups": "Parameter groups",
+          "quality_interval_hours": "Collection interval (hours)",
+          "quality_age_days": "Age threshold (days)",
+          "quality_age_overrides": "Per-parameter threshold, e.g. NO3=60, PFOS=180"
+        }
+      },
       "upstream_lookup": {
         "title": "Look up upstream samples",
         "description": "Choose a configured network and sampling date. To change network selection, use Reconfigure from the entry menu.",
@@ -217,7 +235,9 @@
       "history_busy": "An import is already running for this station.",
       "trends_recorder_required": "Enable Recorder to use ADES depth trends.",
       "upstream_invalid_date": "Enter a date between 2016 and today.",
-      "upstream_unavailable": "A complete result could not be retrieved for this network and date."
+      "upstream_unavailable": "A complete result could not be retrieved for this network and date.",
+      "invalid_quality_parameters": "Enter up to 30 valid parameter codes.",
+      "invalid_quality_age_overrides": "Enter thresholds as CODE=days, from 1 through 365."
     },
     "abort": {
       "history_unavailable": "The station must be loaded and Recorder enabled.",
@@ -233,6 +253,9 @@
   },
   "entity": {
     "sensor": {
+      "quality_conclusion": {"name": "Official ARS conclusion"},
+      "quality_microbiological_compliance": {"name": "ARS microbiological compliance"},
+      "quality_chemical_compliance": {"name": "ARS chemical compliance"},
       "groundwater_depth": {
         "name": "Groundwater depth"
       },
@@ -407,6 +430,17 @@
     }
   },
   "selector": {
+    "quality_groups": {
+      "options": {
+        "mineralization": "Mineralization",
+        "disinfection": "Disinfection",
+        "nitrates": "Nitrates",
+        "pesticides": "Pesticides",
+        "pfas": "PFAS",
+        "metals": "Metals",
+        "microbiology": "Microbiology"
+      }
+    },
     "resource_kind": {
       "options": {
         "distributed": "Documented distribution resource",

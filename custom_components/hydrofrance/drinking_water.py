@@ -1,5 +1,6 @@
 """Read official DIS sample and analysis records without inferring compliance."""
 
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
@@ -31,6 +32,34 @@ class DrinkingWaterResult:
     unit: str | None
     quality_limit: str | None
     quality_reference: str | None
+
+
+@dataclass(frozen=True)
+class ParameterStatistics:
+    count: int
+    mean: Decimal | None
+    unit: str | None
+
+
+def describe_parameter(results: Iterable[DrinkingWaterResult]) -> ParameterStatistics:
+    """Average one unambiguous, quantified observation per distinct sample."""
+    by_sample = defaultdict(set)
+    for row in results:
+        by_sample[row.sample.reference].add((row.value, row.unit))
+    values = [
+        (value, unit)
+        for choices in by_sample.values() if len(choices) == 1
+        for value, unit in choices if value is not None
+    ]
+    units = {unit for _, unit in values}
+    if len(units) == 1:
+        return ParameterStatistics(
+            len(values), sum(value for value, _ in values) / len(values), units.pop(),
+        )
+    if units == {"mg/L", "µg/L"}:
+        total = sum(value * 1000 if unit == "mg/L" else value for value, unit in values)
+        return ParameterStatistics(len(values), total / len(values), "µg/L")
+    return ParameterStatistics(len(values), None, None)
 
 
 def parse_dis_results(
