@@ -153,12 +153,30 @@
         "data": {
           "ades_trends": "Activer les capteurs de tendance ADES"
         }
+      },
+      "upstream_result": {
+        "title": "Installations amont observées",
+        "description": "Réseau `{network}`, prélèvements du {sample_date}.\n\nCode installation · contribution déclarée en % (— si inconnue)\n\n{observations}\n\n[Source des relevés DIS]({source}). La contribution concerne le prélèvement à cette date."
+      },
+      "upstream_empty": {
+        "title": "Aucune installation amont observée",
+        "description": "Aucune relation amont dans les relevés retournés pour le réseau `{network}` le {sample_date}.\n\n[Source des relevés DIS]({source})."
+      },
+      "upstream_lookup": {
+        "title": "Consulter les prélèvements amont",
+        "description": "Choisissez un réseau configuré et une date de prélèvement. Pour modifier la sélection, utilisez Reconfigurer dans le menu de l’entrée.",
+        "data": {
+          "network": "Réseau",
+          "sample_date": "Date du prélèvement"
+        }
       }
     },
     "error": {
       "history_invalid_range": "Choisissez de 1 à 366 jours UTC complets, avec une date de fin au plus tard aujourd’hui en UTC.",
       "history_busy": "Un import est déjà en cours pour cette station.",
-      "trends_recorder_required": "Activez Recorder pour utiliser les tendances de profondeur ADES."
+      "trends_recorder_required": "Activez Recorder pour utiliser les tendances de profondeur ADES.",
+      "upstream_invalid_date": "Saisissez une date comprise entre 2016 et aujourd’hui.",
+      "upstream_unavailable": "Impossible d’obtenir un relevé complet pour ce réseau et cette date."
     },
     "abort": {
       "history_unavailable": "La station doit être chargée et Recorder actif.",
@@ -169,7 +187,7 @@
       "history_result_completed": "Import terminé. {completed} jours traités sur {total} du {start} au {end} exclu.",
       "history_result_cancelled": "Import annulé. {completed} jours traités sur {total} du {start} au {end} exclu. Utilisez les mêmes dates pour reprendre.",
       "history_result_failed": "L’import a échoué. {completed} jours traités sur {total} du {start} au {end} exclu. Consultez les journaux de Home Assistant et utilisez les mêmes dates pour réessayer.",
-      "reconfigure_udi": "Ouvrez Reconfigurer dans le menu de cette entrée."
+      "upstream_done": "Consultation terminée."
     }
   },
   "entity": {

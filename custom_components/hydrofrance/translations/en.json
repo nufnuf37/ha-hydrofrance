@@ -153,12 +153,30 @@
         "data": {
           "ades_trends": "Enable ADES depth trend sensors"
         }
+      },
+      "upstream_result": {
+        "title": "Observed upstream installations",
+        "description": "Network `{network}`, samples on {sample_date}.\n\nInstallation code · reported contribution in % (— if unknown)\n\n{observations}\n\n[DIS sample source]({source}). The contribution relates to the sample on that date."
+      },
+      "upstream_empty": {
+        "title": "No upstream installation observed",
+        "description": "The returned records contain no upstream relationship for network `{network}` on {sample_date}.\n\n[DIS sample source]({source})."
+      },
+      "upstream_lookup": {
+        "title": "Look up upstream samples",
+        "description": "Choose a configured network and sampling date. To change network selection, use Reconfigure from the entry menu.",
+        "data": {
+          "network": "Network",
+          "sample_date": "Sampling date"
+        }
       }
     },
     "error": {
       "history_invalid_range": "Choose 1 to 366 complete UTC days ending at or before today's UTC date.",
       "history_busy": "An import is already running for this station.",
-      "trends_recorder_required": "Enable Recorder to use ADES depth trends."
+      "trends_recorder_required": "Enable Recorder to use ADES depth trends.",
+      "upstream_invalid_date": "Enter a date between 2016 and today.",
+      "upstream_unavailable": "A complete result could not be retrieved for this network and date."
     },
     "abort": {
       "history_unavailable": "The station must be loaded and Recorder enabled.",
@@ -169,7 +187,7 @@
       "history_result_completed": "Import finished. {completed} of {total} days processed from {start} through {end} (exclusive).",
       "history_result_cancelled": "Import cancelled. {completed} of {total} days processed from {start} through {end} (exclusive). Use the same dates to resume.",
       "history_result_failed": "Import failed. {completed} of {total} days processed from {start} through {end} (exclusive). Check the Home Assistant logs and use the same dates to retry.",
-      "reconfigure_udi": "Open Reconfigure from this entry’s menu."
+      "upstream_done": "Lookup finished."
     }
   },
   "entity": {

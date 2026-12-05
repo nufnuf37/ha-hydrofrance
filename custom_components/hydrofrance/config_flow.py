@@ -34,7 +34,7 @@ from .historical_import import ImportRange
 from .history_ha import HistoryJobs
 from .runtime import create_bdlisa_client, create_client, create_geo_client
 
-from .udi_flow import DistributionNetworkFlow, UDI_ENTRY_TYPE
+from .udi_flow import DistributionNetworkFlow, DistributionNetworkOptionsFlow, UDI_ENTRY_TYPE
 
 MAX_PROBES = 24
 DISCOVERY_TIMEOUT = 90
@@ -428,7 +428,3 @@ class HydroFranceOptionsFlow(config_entries.OptionsFlow):
         }), options)
         return self.async_show_form(step_id="collection", data_schema=schema)
 
-
-class DistributionNetworkOptionsFlow(config_entries.OptionsFlow):
-    async def async_step_init(self, user_input=None):
-        return self.async_abort(reason="reconfigure_udi")
