@@ -10,6 +10,7 @@ Les URL suivantes sont des points de départ documentaires ; aucun contrat JSON 
 | Hub’Eau | Piézométrie | https://hubeau.eaufrance.fr/page/api-piezometrie |
 | Hub’Eau | Hydrométrie | https://hubeau.eaufrance.fr/page/api-hydrometrie |
 | Hub’Eau | Eau potable | https://hubeau.eaufrance.fr/page/api-qualite-eau-potable |
+| DIS / SISE-Eaux | Analyses ARS et conclusions par prélèvement | [Contrat et preuves réelles](api/DRINKING_WATER_EVIDENCE.md) |
 | Hub’Eau | Qualité environnementale, prélèvements | https://hubeau.eaufrance.fr/ |
 | SISE-Eaux | Analyses et installations amont | https://www.data.gouv.fr/datasets/resultats-du-controle-sanitaire-de-leau-distribuee-commune-par-commune |
 | VigiEau | Restrictions | https://www.data.gouv.fr/dataservices/api-vigieau |
