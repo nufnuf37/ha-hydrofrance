@@ -14,3 +14,23 @@ The offline graph uses explicit links from distribution networks to upstream ins
 Le client de l’API tabulaire data.gouv.fr demande un réseau et un jour de prélèvement exacts. L’essai réel du 5 décembre 2026 pour Lesges (`002001261`, 13 mars 2026) a retourné quatre lignes : trois prélèvements sur le réseau et une relation amont explicite vers `002001260`. Une réponse paginée ou incomplète provoque une erreur. La lecture est limitée à 50 prélèvements pour un jour et un réseau. Aucune conclusion sanitaire ni localisation n’est exportée par l’adaptateur.
 
 The public sample lookup uses one network and one date. It rejects incomplete responses and preserves null contributions. The adapter exposes only dated upstream observations and does not infer a link to a BNPE structure or an aquifer.
+
+
+## Lesges et la Vallée de la Vesle
+
+- L’index DIS 2026 rattache Lesges à l’UDI `002001261`. Le 13 mars 2026, son prélèvement `00200208607` est associé à l’installation SISE-Eaux `002001260`, libellée TTP de Ciry-Salsogne dans PLV. La contribution indiquée est attachée à ce prélèvement.
+- Le [rapport SESV 2020, pages 7–8](https://mairie-noroy.fr/wp-content/uploads/sites/94/2021/10/RPQS_2020-Eau-15102021.pdf#page=7) documente séparément le champ captant de la Vesle et la station de traitement de Ciry-Salsogne. Le [rapport SESV 2024, page 13](https://www.services.eaufrance.fr/sispea/referential/download-rpqs.action?collectivityId=332054&rpqsId=977433#page=13) décrit l’UDI de cette période. La liste de 2024 n’inclut pas Lesges, dont le rattachement figure dans le millésime DIS 2026.
+- Pour deux codes BSS cités dans le [rapport SESV 2023, page 15](https://www.services.eaufrance.fr/sispea/referential/download-rpqs.action?collectivityId=332054&rpqsId=869773#page=15), l’export 2026 des points Sandre renvoie un point de type souterrain et un ouvrage distinct dans chaque cas. Les deux tables de correspondance du [catalogue AAC](https://www.data.gouv.fr/datasets/aires-dalimentation-de-captages-france-entiere-1) exposent respectivement les clés AAC–ouvrage et BSS–ouvrage. Elles ne contiennent pas le code de l’installation de traitement SISE-Eaux.
+
+Cette piste apporte une preuve documentaire historique distincte de l’observation DIS 2026. Pour attribuer une ressource à Lesges, il manque une preuve datée reliant explicitement `002001260` aux ouvrages en service au moment du prélèvement. Le logiciel doit conserver l’origine détaillée en état inconnu en attendant cette preuve.
+
+**English.** DIS records a dated upstream treatment installation. Historical reports describe the well field and treatment plant, but the inspected public crosswalks have no SISE-Eaux treatment identifier. An explicit dated treatment-to-abstraction link is still needed before attributing an aquifer to this UDI.
+
+
+## Paris Centre et Montsouris
+
+Dans PLV, le prélèvement du 27 janvier 2026 pour Paris Centre (`075000221`) renvoie l’installation amont `075000211`, nommée réservoir de Montsouris. Ce code identifie le stockage au point de contrôle. Les 100 % du prélèvement concernent cette installation.
+
+La [description du réseau par Eau de Paris](https://www.eaudeparis.fr/distribuer-leau) indique que les eaux traitées du Loing, du Lunain et de la Voulzie arrivent à Montsouris. Le [communiqué du 2 décembre 2025](https://www.eaudeparis.fr/sites/default/files/2025-12/CP%20Eau%20de%20Paris%20s%C3%A9curise%20laqueduc%20du%20Loing%20contribuant%20%C3%A0%2020_%20de%20leau%20potable%20distribu%C3%A9%20%C3%A0%20Paris.pdf) mentionne aussi le champ captant des Vals de Seine dans le système de l’aqueduc du Loing. Ces sources établissent une origine souterraine à l’échelle de la filière. Le [rapport du BRGM sur la Voulzie](https://infoterre.brgm.fr/rapports/88-SGN-369-EEE.pdf#page=47) rattache les sources de la Voulzie aux calcaires de Champigny. Il documente une branche de la filière et ne donne ni les captages actifs ni la part de chaque aquifère dans le prélèvement de janvier 2026.
+
+**English.** The 27 January 2026 Paris Centre sample identifies Montsouris reservoir. Eau de Paris documents groundwater supply chains reaching that reservoir. BRGM documents the Champigny limestone connection for the Voulzie springs. The individual active abstraction points and aquifer proportions for the sample remain unknown.
