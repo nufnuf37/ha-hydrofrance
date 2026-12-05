@@ -3,12 +3,16 @@
 from datetime import date
 from unittest.mock import patch
 
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.hydrofrance.api.http import ApiUnavailable
 from custom_components.hydrofrance.api.udi import UDI_URL, NetworkLink
 from custom_components.hydrofrance.const import DOMAIN
+from custom_components.hydrofrance.sise_upstream import PLV_URL, UpstreamObservation
 
 
 async def _start(hass, manual=False):
@@ -79,3 +83,37 @@ async def test_manual_network_is_a_user_declaration(hass):
     assert created["type"] is FlowResultType.CREATE_ENTRY
     assert list(created["data"]["networks"]) == ["075000221", "075000222"]
     assert created["data"]["networks"]["075000221"]["source"] is None
+
+
+async def test_upstream_options_show_dated_source_without_saving(hass):
+    entry = MockConfigEntry(domain=DOMAIN, data={
+        "entry_type": "distribution_networks", "commune_code": "02421",
+        "edition_year": 2026,
+        "networks": {"002001261": {"name": "VESLE", "starts": [], "source": UDI_URL}},
+    })
+    entry.add_to_hass(hass)
+    day = date(2026, 3, 13)
+    observation = UpstreamObservation("002001261", "002001260", "sample", day, 100)
+    with patch(
+        "custom_components.hydrofrance.udi_flow.read_upstream_observations",
+        side_effect=[ApiUnavailable("Temporary outage"), (observation,), ()],
+    ) as read:
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        assert result["step_id"] == "upstream_lookup"
+        flow_id = result["flow_id"]
+        request = {"network": "002001261", "sample_date": "2026-03-13"}
+        failed = await hass.config_entries.options.async_configure(flow_id, request)
+        assert failed["errors"] == {"base": "upstream_unavailable"}
+        found = await hass.config_entries.options.async_configure(flow_id, request)
+        assert found["step_id"] == "upstream_result"
+        assert found["description_placeholders"] == {
+            "network": "002001261", "sample_date": "2026-03-13",
+            "source": PLV_URL, "observations": "- `002001260` · 100",
+        }
+        closed = await hass.config_entries.options.async_configure(flow_id, {})
+        assert closed["type"] is FlowResultType.ABORT
+        assert entry.options == {}
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        empty = await hass.config_entries.options.async_configure(result["flow_id"], request)
+        assert empty["step_id"] == "upstream_empty"
+        assert read.await_count == 3
