@@ -41,3 +41,5 @@ Reprendre dans cet ordre : preuves #169, lecture amont #170, choix de ressources
 
 
 Après le #37, vérifier les attributs du capteur de ressource et le diagnostic de l’entrée. L’entrée Paris de DEV conserve ses deux UDI et porte la branche documentée choisie pendant la recette de #171. Le [guide UDI](UDI_HOME_ASSISTANT.md) fournit la carte Lovelace et la sémantique de la provenance.
+
+La recette DEV de #172 a conservé les deux UDI de Paris, les deux piézomètres et les 18 identifiants d’origine. Appliquer la séquence de revue #169, #170, #171, #172. Recibler chaque PR empilée vers `main` après fusion de sa base et contrôler la CI de chaque PR reciblée. Voir [le journal de validation](PROJECT_STATUS.md#phase-2--découverte-dans-configflow).
