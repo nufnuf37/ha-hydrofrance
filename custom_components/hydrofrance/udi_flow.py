@@ -155,6 +155,7 @@ class DistributionNetworkOptionsFlow(config_entries.OptionsFlow):
                 except ApiError:
                     errors["base"] = "upstream_unavailable"
                 else:
+                    # Summarize duplicate observations without combining their contributions.
                     rows = sorted({
                         f"- `{row.upstream_id}` · "
                         f"{row.contribution_percent if row.contribution_percent is not None else '—'}"
