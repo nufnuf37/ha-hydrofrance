@@ -5,13 +5,24 @@ import re
 
 import aiohttp
 import voluptuous as vol
+from homeassistant import config_entries
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import DateSelector
 
 from .api.http import ApiError, JsonClient
 from .api.udi import UDI_HOST, UDI_URL, NetworkLink, discover_networks
 
+from .sise_upstream import PLV_URL, read_upstream_observations
+
 UDI_ENTRY_TYPE = "distribution_networks"
+
+
+def _create_dis_client(hass):
+    return JsonClient(
+        async_get_clientsession(hass), allowed_hosts=frozenset({UDI_HOST}),
+        timeout=8, attempts=1, transport_errors=(aiohttp.ClientError,),
+    )
 
 
 class DistributionNetworkFlow:
@@ -38,10 +49,7 @@ class DistributionNetworkFlow:
                 self._udi_links = {}
                 if user_input["manual"]:
                     return await self.async_step_udi_manual()
-                client = JsonClient(
-                    async_get_clientsession(self.hass), allowed_hosts=frozenset({UDI_HOST}),
-                    timeout=8, attempts=1, transport_errors=(aiohttp.ClientError,),
-                )
+                client = _create_dis_client(self.hass)
                 try:
                     links = await discover_networks(client, commune, year)
                 except ApiError:
@@ -118,3 +126,65 @@ class DistributionNetworkFlow:
             return self.async_update_reload_and_abort(self._get_reconfigure_entry(), data=data)
         self._abort_if_unique_id_configured()
         return self.async_create_entry(title=f"UDI · {self._udi_commune}", data=data)
+
+
+class DistributionNetworkOptionsFlow(config_entries.OptionsFlow):
+    """Show dated upstream observations without saving them in the config entry."""
+
+    async def async_step_init(self, user_input=None):
+        networks = self.config_entry.data["networks"]
+        labels = {code: f'{network["name"]} · {code}' if network["name"] != code else code
+                  for code, network in networks.items()}
+        errors = {}
+        if user_input is not None:
+            code = user_input["network"]
+            try:
+                sampled_on = date.fromisoformat(user_input["sample_date"])
+                if not date(2016, 1, 1) <= sampled_on <= date.today():
+                    raise ValueError("Date outside available DIS editions")
+            except (TypeError, ValueError):
+                errors["sample_date"] = "upstream_invalid_date"
+            else:
+                try:
+                    observations = await read_upstream_observations(
+                        _create_dis_client(self.hass), code, sampled_on,
+                    )
+                except ApiError:
+                    errors["base"] = "upstream_unavailable"
+                else:
+                    rows = sorted({
+                        f"- `{row.upstream_id}` · "
+                        f"{row.contribution_percent if row.contribution_percent is not None else '—'}"
+                        for row in observations
+                    })
+                    self._upstream_result = {
+                        "network": code,
+                        "sample_date": sampled_on.isoformat(),
+                        "source": PLV_URL,
+                        "observations": "\n".join(rows),
+                    }
+                    return await self.async_step_upstream_result()
+
+        schema = self.add_suggested_values_to_schema(vol.Schema({
+            vol.Required("network"): vol.In(labels),
+            vol.Required("sample_date"): DateSelector(),
+        }), user_input or {})
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+
+    async def async_step_upstream_result(self, user_input=None):
+        if user_input is not None:
+            return self.async_abort(reason="upstream_done")
+        if not self._upstream_result["observations"]:
+            return await self.async_step_upstream_empty()
+        return self.async_show_form(
+            step_id="upstream_result", data_schema=vol.Schema({}),
+            description_placeholders=self._upstream_result,
+        )
+
+    async def async_step_upstream_empty(self, user_input=None):
+        if user_input is not None:
+            return self.async_abort(reason="upstream_done")
+        return self.async_show_form(
+            step_id="upstream_empty", data_schema=vol.Schema({}),
+            description_placeholders=self._upstream_result,
+        )
