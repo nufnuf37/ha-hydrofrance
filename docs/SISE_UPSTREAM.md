@@ -25,3 +25,12 @@ The public sample lookup uses one network and one date. It rejects incomplete re
 Cette piste apporte une preuve documentaire historique distincte de l’observation DIS 2026. Pour attribuer une ressource à Lesges, il manque une preuve datée reliant explicitement `002001260` aux ouvrages en service au moment du prélèvement. Le logiciel doit conserver l’origine détaillée en état inconnu en attendant cette preuve.
 
 **English.** DIS records a dated upstream treatment installation. Historical reports describe the well field and treatment plant, but the inspected public crosswalks have no SISE-Eaux treatment identifier. An explicit dated treatment-to-abstraction link is still needed before attributing an aquifer to this UDI.
+
+
+## Paris Centre et Montsouris
+
+Dans PLV, le prélèvement du 27 janvier 2026 pour Paris Centre (`075000221`) renvoie l’installation amont `075000211`, nommée réservoir de Montsouris. Ce code identifie le stockage au point de contrôle. Les 100 % du prélèvement concernent cette installation.
+
+La [description du réseau par Eau de Paris](https://www.eaudeparis.fr/distribuer-leau) indique que les eaux traitées du Loing, du Lunain et de la Voulzie arrivent à Montsouris. Le [communiqué du 2 décembre 2025](https://www.eaudeparis.fr/sites/default/files/2025-12/CP%20Eau%20de%20Paris%20s%C3%A9curise%20laqueduc%20du%20Loing%20contribuant%20%C3%A0%2020_%20de%20leau%20potable%20distribu%C3%A9%20%C3%A0%20Paris.pdf) mentionne aussi le champ captant des Vals de Seine dans le système de l’aqueduc du Loing. Ces sources établissent une origine souterraine à l’échelle de la filière. Le [rapport du BRGM sur la Voulzie](https://infoterre.brgm.fr/rapports/88-SGN-369-EEE.pdf#page=47) rattache les sources de la Voulzie aux calcaires de Champigny. Il documente une branche de la filière et ne donne ni les captages actifs ni la part de chaque aquifère dans le prélèvement de janvier 2026.
+
+**English.** The 27 January 2026 Paris Centre sample identifies Montsouris reservoir. Eau de Paris documents groundwater supply chains reaching that reservoir. BRGM documents the Champigny limestone connection for the Voulzie springs. The individual active abstraction points and aquifer proportions for the sample remain unknown.
