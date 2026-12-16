@@ -1,0 +1,56 @@
+{
+ "_source": "GET /api/v1/qualite_eau_potable/resultats_dis?code_reseau=001000556&code_parametre=1302&size=1 — Rural network 001000556 (L'Abergement-Clemenciat), latest pH result, default descending sort",
+ "_captured_at": "2026-12-16T23:27:47Z",
+ "_status": 206,
+ "_content_type": "application/json",
+ "_sha256": "e2fd4a782db15f89939517a8864e3db933d8074a98b52dbc4a13750059b059eb",
+ "response": {
+  "count": 541,
+  "first": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis?code_reseau=001000556&code_parametre=1302&page=1&size=1",
+  "last": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis?code_reseau=001000556&code_parametre=1302&page=541&size=1",
+  "prev": null,
+  "next": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis?code_reseau=001000556&code_parametre=1302&page=2&size=1",
+  "api_version": "1.1.0",
+  "data": [
+   {
+    "code_departement": "01",
+    "nom_departement": "Ain",
+    "code_prelevement": "00100152477",
+    "code_parametre": "1302",
+    "code_parametre_se": "PH",
+    "code_parametre_cas": null,
+    "libelle_parametre": "pH",
+    "libelle_parametre_maj": "PH ",
+    "libelle_parametre_web": null,
+    "code_type_parametre": "N",
+    "code_lieu_analyse": "T",
+    "resultat_alphanumerique": "7,30",
+    "resultat_numerique": 7.3,
+    "libelle_unite": "unité pH",
+    "code_unite": "264",
+    "limite_qualite_parametre": null,
+    "reference_qualite_parametre": ">=6,5 et <=9 unité pH",
+    "code_commune": "01179",
+    "nom_commune": "GRIEGES",
+    "nom_uge": "SI BRESSE DOMBES SAONE SAUR",
+    "nom_distributeur": "SAUR FRANCE CHALON-SUR-SAONE",
+    "nom_moa": "SIE BRESSE DOMBES SAONE",
+    "date_prelevement": "2026-10-08T11:27:00Z",
+    "conclusion_conformite_prelevement": "Eau d'alimentation conforme aux exigences de qualité en vigueur pour l'ensemble des paramètres mesurés.",
+    "conformite_limites_bact_prelevement": "C",
+    "conformite_limites_pc_prelevement": "C",
+    "conformite_references_bact_prelevement": "C",
+    "conformite_references_pc_prelevement": "C",
+    "reference_analyse": null,
+    "code_installation_amont": null,
+    "nom_installation_amont": null,
+    "reseaux": [
+     {
+      "code": "001000556",
+      "nom": "BDS ST DIDIER/CHALARONNE"
+     }
+    ]
+   }
+  ]
+ }
+}

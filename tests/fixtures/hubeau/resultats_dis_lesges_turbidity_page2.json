@@ -1,0 +1,95 @@
+{
+ "_source": "GET /api/v1/qualite_eau_potable/resultats_dis?code_reseau=002001261&date_min_prelevement=2026-03-13&date_max_prelevement=2026-03-13T23:59:59&code_parametre=1295&sort=asc&size=2&page=2 — Same query, page 2",
+ "_captured_at": "2026-12-16T23:27:47Z",
+ "_status": 206,
+ "_content_type": "application/json",
+ "_sha256": "4961697cc8178fdd36a6ffbe5ca84d645bb77e9ad35d2367b3a1c390dcfb493e",
+ "response": {
+  "count": 4,
+  "first": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis?code_reseau=002001261&date_min_prelevement=2026-03-13&date_max_prelevement=2026-03-13T23:59:59&code_parametre=1295&sort=asc&page=1&size=2",
+  "last": null,
+  "prev": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis?code_reseau=002001261&date_min_prelevement=2026-03-13&date_max_prelevement=2026-03-13T23:59:59&code_parametre=1295&sort=asc&page=1&size=2",
+  "next": null,
+  "api_version": "1.1.0",
+  "data": [
+   {
+    "code_departement": "02",
+    "nom_departement": "Aisne",
+    "code_prelevement": "00200208139",
+    "code_parametre": "1295",
+    "code_parametre_se": "TURBNFU",
+    "code_parametre_cas": null,
+    "libelle_parametre": "Turbidité néphélométrique NFU",
+    "libelle_parametre_maj": "TURBIDITÉ NÉPHÉLOMÉTRIQUE NFU",
+    "libelle_parametre_web": null,
+    "code_type_parametre": "N",
+    "code_lieu_analyse": "L",
+    "resultat_alphanumerique": "<0,30",
+    "resultat_numerique": 0.0,
+    "libelle_unite": "NFU",
+    "code_unite": "232",
+    "limite_qualite_parametre": null,
+    "reference_qualite_parametre": "<=2 NFU",
+    "code_commune": "02249",
+    "nom_commune": "CUIRY-HOUSSE",
+    "nom_uge": "SIAEP DU SOISSONNAIS ET DU VALOIS",
+    "nom_distributeur": "SYNDICAT DES EAUX DU SOISSONNAIS ET DU VALOIS",
+    "nom_moa": "SYNDICAT DES EAUX DU SOISSONNAIS ET DU VALOIS",
+    "date_prelevement": "2026-03-13T11:16:00Z",
+    "conclusion_conformite_prelevement": "Eau d'alimentation conforme aux exigences de qualité en vigueur pour l'ensemble des paramètres mesurés.",
+    "conformite_limites_bact_prelevement": "C",
+    "conformite_limites_pc_prelevement": "C",
+    "conformite_references_bact_prelevement": "C",
+    "conformite_references_pc_prelevement": "C",
+    "reference_analyse": "00200209245",
+    "code_installation_amont": null,
+    "nom_installation_amont": null,
+    "reseaux": [
+     {
+      "code": "002001261",
+      "nom": "UDI  DE LA VALLEE DE LA VESLE"
+     }
+    ]
+   },
+   {
+    "code_departement": "02",
+    "nom_departement": "Aisne",
+    "code_prelevement": "00200208147",
+    "code_parametre": "1295",
+    "code_parametre_se": "TURBNFU",
+    "code_parametre_cas": null,
+    "libelle_parametre": "Turbidité néphélométrique NFU",
+    "libelle_parametre_maj": "TURBIDITÉ NÉPHÉLOMÉTRIQUE NFU",
+    "libelle_parametre_web": null,
+    "code_type_parametre": "N",
+    "code_lieu_analyse": "L",
+    "resultat_alphanumerique": "<0,30",
+    "resultat_numerique": 0.0,
+    "libelle_unite": "NFU",
+    "code_unite": "232",
+    "limite_qualite_parametre": null,
+    "reference_qualite_parametre": "<=2 NFU",
+    "code_commune": "02195",
+    "nom_commune": "CIRY-SALSOGNE",
+    "nom_uge": "SIAEP DU SOISSONNAIS ET DU VALOIS",
+    "nom_distributeur": "SYNDICAT DES EAUX DU SOISSONNAIS ET DU VALOIS",
+    "nom_moa": "SYNDICAT DES EAUX DU SOISSONNAIS ET DU VALOIS",
+    "date_prelevement": "2026-03-13T11:35:00Z",
+    "conclusion_conformite_prelevement": "Eau d'alimentation conforme aux exigences de qualité en vigueur pour l'ensemble des paramètres mesurés.",
+    "conformite_limites_bact_prelevement": "C",
+    "conformite_limites_pc_prelevement": "C",
+    "conformite_references_bact_prelevement": "C",
+    "conformite_references_pc_prelevement": "C",
+    "reference_analyse": "00200209253",
+    "code_installation_amont": null,
+    "nom_installation_amont": null,
+    "reseaux": [
+     {
+      "code": "002001261",
+      "nom": "UDI  DE LA VALLEE DE LA VESLE"
+     }
+    ]
+   }
+  ]
+ }
+}

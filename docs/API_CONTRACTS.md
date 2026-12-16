@@ -7,7 +7,7 @@ Statut : plan de qualification et preuves ciblées. Les résultats d’API Géo 
 | API Géo | communes par coordonnées | code INSEE, couverture, ambiguïtés, paramètres lat/lon, communes déléguées | #19 #25 |
 | BDLISA | service log hydrogéologique / référentiel | identifiants, niveaux d'entités, projection, couverture, nature aquifère, disponibilité du service | #19 #25 |
 | Hub'Eau Piézométrie | stations, chroniques_tr, chroniques | code_bss/bss_id, coordonnées, dates, profondeur d'investigation, profondeur_nappe, niveau_nappe_eau, qualification si présente, heure/fuseau, pagination et tri | #19 #26 #27 #67 |
-| Hub'Eau Eau potable | communes_udi, resultats_dis | code commune/réseau, identifiant prélèvement, paramètres, résultats texte/nombre, unités, seuils, conclusions officielles, dates et filtres | #30 #38 |
+| Hub'Eau Eau potable | communes_udi, resultats_dis | code commune/réseau, identifiant prélèvement, paramètres, résultats texte/nombre, unités, seuils, conclusions officielles, dates et filtres. `resultats_dis` : [contrat du 17/12/2026](api/DRINKING_WATER_EVIDENCE.md#contrat-json-hubeau-resultats_dis--17-décembre-2026) ; zéro numérique non significatif pour les censures et les qualitatifs, fin de pagination sur `next: null` | #30 #38 #178 |
 | SISE-Eaux | fichiers nationaux PLV et référentiels associés | liens amont, contribution, dates, couverture et conditions de diffusion | #30 #32 |
 | BNPE | ouvrages, points de prélèvement, chroniques | identifiants et rapprochements explicites, usages, volumes, millésimes | #33 #79 |
 | Hub'Eau Hydrométrie | référentiels sites/stations et observations | identifiants, grandeurs H/Q, unités, qualification, horodatage et cadence | #47 |

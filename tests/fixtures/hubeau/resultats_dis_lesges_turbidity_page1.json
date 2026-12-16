@@ -1,0 +1,96 @@
+{
+ "_source": "GET /api/v1/qualite_eau_potable/resultats_dis?code_reseau=002001261&date_min_prelevement=2026-03-13&date_max_prelevement=2026-03-13T23:59:59&code_parametre=1295&sort=asc&size=2&page=1 — Lesges network, 13 Mar 2026, turbidity for all samples of the day, forced pagination, page 1",
+ "_captured_at": "2026-12-16T23:27:47Z",
+ "_status": 206,
+ "_content_type": "application/json",
+ "_sha256": "9497703524c918ef300ea92755c519ae2d11dc3f49187e5ffd48f7b59cedaf4c",
+ "response": {
+  "count": 4,
+  "first": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis?code_reseau=002001261&date_min_prelevement=2026-03-13&date_max_prelevement=2026-03-13T23:59:59&code_parametre=1295&sort=asc&page=1&size=2",
+  "last": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis?code_reseau=002001261&date_min_prelevement=2026-03-13&date_max_prelevement=2026-03-13T23:59:59&code_parametre=1295&sort=asc&page=2&size=2",
+  "prev": null,
+  "next": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis?code_reseau=002001261&date_min_prelevement=2026-03-13&date_max_prelevement=2026-03-13T23:59:59&code_parametre=1295&sort=asc&page=2&size=2",
+  "api_version": "1.1.0",
+  "data": [
+   {
+    "code_departement": "02",
+    "nom_departement": "Aisne",
+    "code_prelevement": "00200208607",
+    "code_parametre": "1295",
+    "code_parametre_se": "TURBNFU",
+    "code_parametre_cas": null,
+    "libelle_parametre": "Turbidité néphélométrique NFU",
+    "libelle_parametre_maj": "TURBIDITÉ NÉPHÉLOMÉTRIQUE NFU",
+    "libelle_parametre_web": null,
+    "code_type_parametre": "N",
+    "code_lieu_analyse": "L",
+    "resultat_alphanumerique": "<0,30",
+    "resultat_numerique": 0.0,
+    "libelle_unite": "NFU",
+    "code_unite": "232",
+    "limite_qualite_parametre": null,
+    "reference_qualite_parametre": "<=2 NFU",
+    "code_commune": "02195",
+    "nom_commune": "CIRY-SALSOGNE",
+    "nom_uge": "SIAEP DU SOISSONNAIS ET DU VALOIS",
+    "nom_distributeur": "SYNDICAT DES EAUX DU SOISSONNAIS ET DU VALOIS",
+    "nom_moa": "SYNDICAT DES EAUX DU SOISSONNAIS ET DU VALOIS",
+    "date_prelevement": "2026-03-13T08:41:00Z",
+    "conclusion_conformite_prelevement": "Eau d’alimentation non conforme aux limites de qualité en vigueur pour le paramètre desphénylchloridazone. Toutefois, cette eau est propre à la consommation humaine car la concentration du pesticide concerné re ste inférieure à la valeur sanitaire. Un contrôle renforcé est mis en place.",
+    "conformite_limites_bact_prelevement": "S",
+    "conformite_limites_pc_prelevement": "N",
+    "conformite_references_bact_prelevement": "S",
+    "conformite_references_pc_prelevement": "C",
+    "reference_analyse": "00200209713",
+    "code_installation_amont": "002001260",
+    "nom_installation_amont": "TTP DE CIRY SALSOGNE",
+    "reseaux": [
+     {
+      "code": "002001261",
+      "nom": "UDI  DE LA VALLEE DE LA VESLE",
+      "debit": "100 %"
+     }
+    ]
+   },
+   {
+    "code_departement": "02",
+    "nom_departement": "Aisne",
+    "code_prelevement": "00200208148",
+    "code_parametre": "1295",
+    "code_parametre_se": "TURBNFU",
+    "code_parametre_cas": null,
+    "libelle_parametre": "Turbidité néphélométrique NFU",
+    "libelle_parametre_maj": "TURBIDITÉ NÉPHÉLOMÉTRIQUE NFU",
+    "libelle_parametre_web": null,
+    "code_type_parametre": "N",
+    "code_lieu_analyse": "L",
+    "resultat_alphanumerique": "<0,30",
+    "resultat_numerique": 0.0,
+    "libelle_unite": "NFU",
+    "code_unite": "232",
+    "limite_qualite_parametre": null,
+    "reference_qualite_parametre": "<=2 NFU",
+    "code_commune": "02763",
+    "nom_commune": "VASSENY",
+    "nom_uge": "SIAEP DU SOISSONNAIS ET DU VALOIS",
+    "nom_distributeur": "SYNDICAT DES EAUX DU SOISSONNAIS ET DU VALOIS",
+    "nom_moa": "SYNDICAT DES EAUX DU SOISSONNAIS ET DU VALOIS",
+    "date_prelevement": "2026-03-13T10:59:00Z",
+    "conclusion_conformite_prelevement": "Eau d'alimentation conforme aux exigences de qualité en vigueur pour l'ensemble des paramètres mesurés.",
+    "conformite_limites_bact_prelevement": "C",
+    "conformite_limites_pc_prelevement": "C",
+    "conformite_references_bact_prelevement": "C",
+    "conformite_references_pc_prelevement": "C",
+    "reference_analyse": "00200209254",
+    "code_installation_amont": null,
+    "nom_installation_amont": null,
+    "reseaux": [
+     {
+      "code": "002001261",
+      "nom": "UDI  DE LA VALLEE DE LA VESLE"
+     }
+    ]
+   }
+  ]
+ }
+}
