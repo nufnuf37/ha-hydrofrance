@@ -180,13 +180,21 @@ async def test_long_outage_turns_cached_data_stale(hass, freezer):
         await hass.async_block_till_done()
         stale = entity_id(hass, "K490003010", "binary_sensor", "stale_data")
         assert hass.states.get(stale).state == "off"
-        for _ in range(16):  # 8 hours in 30-minute steps; every collection fails.
+        # A failed collection marks the source unavailable; afterwards Home
+        # Assistant no longer notifies entities on repeated failures.
+        freezer.tick(timedelta(minutes=30))
+        await loire.runtime_data.async_refresh()
+        source = entity_id(hass, "K490003010", "binary_sensor", "source_unavailable")
+        assert hass.states.get(source).state == "on"
+        assert hass.states.get(stale).state == "off"
+        assert len(calls) == 2
+        # Only the periodic freshness check can now turn the cached data stale.
+        for _ in range(16):
             freezer.tick(timedelta(minutes=30))
             async_fire_time_changed(hass)
             await hass.async_block_till_done()
     assert hass.states.get(stale).state == "on"
-    assert hass.states.get(entity_id(hass, "K490003010", "binary_sensor", "source_unavailable")).state == "on"
-    assert len(calls) > 1
+    assert hass.states.get(source).state == "on"
 
 
 async def test_two_stations_outage_recovery_and_stable_ids(hass):
