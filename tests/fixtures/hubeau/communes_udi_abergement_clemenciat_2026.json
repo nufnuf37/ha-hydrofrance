@@ -1,0 +1,26 @@
+{
+ "_source": "GET /api/v1/qualite_eau_potable/communes_udi?code_commune=01001&annee=2026&size=20 — L'Abergement-Clemenciat (rural), 2026 edition, one network",
+ "_captured_at": "2026-12-16T23:30:32Z",
+ "_status": 200,
+ "_content_type": "application/json",
+ "_sha256": "209a7b66e8eb83970171a6e70e95093689031b60c489b821978a3a8978f73c03",
+ "response": {
+  "count": 1,
+  "first": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/communes_udi?code_commune=01001&annee=2026&page=1&size=20",
+  "last": null,
+  "prev": null,
+  "next": null,
+  "api_version": "1.1.0",
+  "data": [
+   {
+    "code_commune": "01001",
+    "nom_commune": "ABERGEMENT-CLEMENCIAT (L')",
+    "nom_quartier": "-",
+    "code_reseau": "001000556",
+    "nom_reseau": "BDS ST DIDIER/CHALARONNE",
+    "debut_alim": "2010-09-07",
+    "annee": "2026"
+   }
+  ]
+ }
+}

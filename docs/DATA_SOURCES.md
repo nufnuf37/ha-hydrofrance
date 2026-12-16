@@ -9,7 +9,7 @@ Les URL suivantes sont des points de départ documentaires ; aucun contrat JSON 
 | Sandre / BNPE | Ouvrages et points de prélèvement publics, rapprochement par code BSS | [Contrat et preuves](api/BNPE_BDLISA_EVIDENCE.md) · Licence Ouverte 2.0 |
 | Hub’Eau | Piézométrie | https://hubeau.eaufrance.fr/page/api-piezometrie |
 | Hub’Eau | Hydrométrie (v2, H en mm, Q en l/s, UTC, historique d’un mois) | https://hubeau.eaufrance.fr/page/api-hydrometrie · [Preuves](api/HYDROMETRY_EVIDENCE.md) |
-| Hub’Eau | Eau potable (v1.1.0 ; `resultats_dis` qualifié le 17/12/2026, non intégré) | https://hubeau.eaufrance.fr/page/api-qualite-eau-potable · [Preuves `resultats_dis`](api/DRINKING_WATER_EVIDENCE.md#contrat-json-hubeau-resultats_dis--17-décembre-2026) |
+| Hub’Eau | Eau potable (v1.1.0 ; `communes_udi` et `resultats_dis` qualifiés le 17/12/2026 ; adaptateur `communes_udi` testé non branché, `resultats_dis` non intégré) | https://hubeau.eaufrance.fr/page/api-qualite-eau-potable · [Preuves `communes_udi`](api/UDI_SISE_EAUX_EVIDENCE.md#lecture-hubeau-réussie-du-17-décembre-2026) · [Preuves `resultats_dis`](api/DRINKING_WATER_EVIDENCE.md#contrat-json-hubeau-resultats_dis--17-décembre-2026) |
 | DIS / SISE-Eaux | Analyses ARS et conclusions par prélèvement | [Contrat et preuves réelles](api/DRINKING_WATER_EVIDENCE.md) |
 | Hub’Eau | Qualité environnementale, prélèvements | https://hubeau.eaufrance.fr/ |
 | SISE-Eaux | Analyses et installations amont | https://www.data.gouv.fr/datasets/resultats-du-controle-sanitaire-de-leau-distribuee-commune-par-commune |

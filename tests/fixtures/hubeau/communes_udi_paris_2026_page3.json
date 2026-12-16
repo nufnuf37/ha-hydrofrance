@@ -1,0 +1,26 @@
+{
+ "_source": "GET /api/v1/qualite_eau_potable/communes_udi?code_commune=75056&annee=2026&size=1&page=3 — Paris 2026 edition, one row per page to force pagination, page 3",
+ "_captured_at": "2026-12-16T23:30:31Z",
+ "_status": 206,
+ "_content_type": "application/json",
+ "_sha256": "818921e28d58af21b19828670961d07c574a56ec32c4263a8aa5dbe229db47e7",
+ "response": {
+  "count": 4,
+  "first": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/communes_udi?code_commune=75056&annee=2026&page=1&size=1",
+  "last": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/communes_udi?code_commune=75056&annee=2026&page=4&size=1",
+  "prev": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/communes_udi?code_commune=75056&annee=2026&page=2&size=1",
+  "next": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/communes_udi?code_commune=75056&annee=2026&page=4&size=1",
+  "api_version": "1.1.0",
+  "data": [
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "5°, 6°, 13° à 16° arrondissement",
+    "code_reseau": "075000225",
+    "nom_reseau": "SUD OUEST",
+    "debut_alim": "2010-09-02",
+    "annee": "2026"
+   }
+  ]
+ }
+}

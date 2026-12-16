@@ -1,0 +1,197 @@
+{
+ "_source": "GET /api/v1/qualite_eau_potable/communes_udi?code_commune=75056&size=20&page=1 — Paris, every edition, 20 rows per page, page 1",
+ "_captured_at": "2026-12-16T23:30:32Z",
+ "_status": 206,
+ "_content_type": "application/json",
+ "_sha256": "1a1ad9fbb1cce690ad0605ad111f5b19887784601c99ff7db1346e8dc98d6847",
+ "response": {
+  "count": 44,
+  "first": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/communes_udi?code_commune=75056&page=1&size=20",
+  "last": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/communes_udi?code_commune=75056&page=3&size=20",
+  "prev": null,
+  "next": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/communes_udi?code_commune=75056&page=2&size=20",
+  "api_version": "1.1.0",
+  "data": [
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "du 1° au 13°, 15° et 16° arrondissement",
+    "code_reseau": "075000221",
+    "nom_reseau": "CENTRE",
+    "debut_alim": "2010-09-02",
+    "annee": "2026"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "8° à 10°, 16° à 18° arrondissement",
+    "code_reseau": "075000222",
+    "nom_reseau": "NORD OUEST",
+    "debut_alim": "2010-09-02",
+    "annee": "2026"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "5°, 6°, 13° à 16° arrondissement",
+    "code_reseau": "075000225",
+    "nom_reseau": "SUD OUEST",
+    "debut_alim": "2010-09-02",
+    "annee": "2026"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "12°,19°, 20°, est des 10, 11,18",
+    "code_reseau": "075000227",
+    "nom_reseau": "EST",
+    "debut_alim": "2010-09-02",
+    "annee": "2026"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "du 1° au 13°, 15° et 16° arrondissement",
+    "code_reseau": "075000221",
+    "nom_reseau": "CENTRE",
+    "debut_alim": "2010-09-02",
+    "annee": "2025"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "8° à 10°, 16° à 18° arrondissement",
+    "code_reseau": "075000222",
+    "nom_reseau": "NORD OUEST",
+    "debut_alim": "2010-09-02",
+    "annee": "2025"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "5°, 6°, 13° à 16° arrondissement",
+    "code_reseau": "075000225",
+    "nom_reseau": "SUD OUEST",
+    "debut_alim": "2010-09-02",
+    "annee": "2025"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "12°,19°, 20°, est des 10, 11,18",
+    "code_reseau": "075000227",
+    "nom_reseau": "EST",
+    "debut_alim": "2010-09-02",
+    "annee": "2025"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "du 1° au 13°, 15° et 16° arrondissement",
+    "code_reseau": "075000221",
+    "nom_reseau": "CENTRE",
+    "debut_alim": "2010-09-02",
+    "annee": "2024"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "8° à 10°, 16° à 18° arrondissement",
+    "code_reseau": "075000222",
+    "nom_reseau": "NORD OUEST",
+    "debut_alim": "2010-09-02",
+    "annee": "2024"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "5°, 6°, 13° à 16° arrondissement",
+    "code_reseau": "075000225",
+    "nom_reseau": "SUD OUEST",
+    "debut_alim": "2010-09-02",
+    "annee": "2024"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "12°,19°, 20°, est des 10, 11,18",
+    "code_reseau": "075000227",
+    "nom_reseau": "EST",
+    "debut_alim": "2010-09-02",
+    "annee": "2024"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "du 1° au 13°, 15° et 16° arrondissement",
+    "code_reseau": "075000221",
+    "nom_reseau": "CENTRE",
+    "debut_alim": "2010-09-02",
+    "annee": "2023"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "8° à 10°, 16° à 18° arrondissement",
+    "code_reseau": "075000222",
+    "nom_reseau": "NORD OUEST",
+    "debut_alim": "2010-09-02",
+    "annee": "2023"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "5°, 6°, 13° à 16° arrondissement",
+    "code_reseau": "075000225",
+    "nom_reseau": "SUD OUEST",
+    "debut_alim": "2010-09-02",
+    "annee": "2023"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "12°,19°, 20°, est des 10, 11,18",
+    "code_reseau": "075000227",
+    "nom_reseau": "EST",
+    "debut_alim": "2010-09-02",
+    "annee": "2023"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "du 1° au 13°, 15° et 16° arrondissement",
+    "code_reseau": "075000221",
+    "nom_reseau": "CENTRE",
+    "debut_alim": "2010-09-02",
+    "annee": "2022"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "8° à 10°, 16° à 18° arrondissement",
+    "code_reseau": "075000222",
+    "nom_reseau": "NORD OUEST",
+    "debut_alim": "2010-09-02",
+    "annee": "2022"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "5°, 6°, 13° à 16° arrondissement",
+    "code_reseau": "075000225",
+    "nom_reseau": "SUD OUEST",
+    "debut_alim": "2010-09-02",
+    "annee": "2022"
+   },
+   {
+    "code_commune": "75056",
+    "nom_commune": "PARIS",
+    "nom_quartier": "12°,19°, 20°, est des 10, 11,18",
+    "code_reseau": "075000227",
+    "nom_reseau": "EST",
+    "debut_alim": "2010-09-02",
+    "annee": "2022"
+   }
+  ]
+ }
+}

@@ -43,7 +43,51 @@ Sur `/api/v1/qualite_eau_potable/communes_udi`, quatre lectures avec `size=1` on
 
 **English.** On 5 December 2026, the Hub’Eau JSON endpoint returned four HTTP 503 responses with HTML bodies. A separate Lesges 2025 request timed out after 40 seconds without receiving bytes. Successful JSON responses are still needed to verify the schema, pagination and coverage. The documented Tabular API responses cover that interface.
 
+## Lecture Hub’Eau réussie du 17 décembre 2026
+
+Le 17 décembre 2026 (vers 00 h 40, heure de Paris), `communes_udi` a répondu à chaque requête en moins de 0,1 s. Quatorze réponses non modifiées sont conservées dans [`tests/fixtures/hubeau`](../../tests/fixtures/hubeau). Chacune porte l’URL, le code HTTP, l’horodatage UTC et l’empreinte SHA-256 du corps brut. Elles ne contiennent que des codes et des libellés publics de communes et de réseaux. L’adaptateur [`api/hubeau_udi.py`](../../custom_components/hydrofrance/api/hubeau_udi.py) et ses [tests](../../tests/test_hubeau_udi.py) en sont tirés. Le parcours de configuration ne l’utilise pas : l’API tabulaire DIS reste sa source.
+
+Schéma d’une ligne (OpenAPI 1.1.0, conforme aux réponses) :
+
+| Champ | Type observé | Remarque |
+|---|---|---|
+| `code_commune`, `nom_commune` | chaîne | Code INSEE avec zéros initiaux |
+| `code_reseau`, `nom_reseau` | chaîne | Code SISE-Eaux à 9 chiffres |
+| `nom_quartier` | chaîne | « - » sans découpage. Paris donne des arrondissements, Tours et Ballan-Miré des nombres (`20`, `80`, `100`) dont le sens n’est pas documenté. Valeur conservée sans interprétation. |
+| `debut_alim` | chaîne `AAAA-MM-JJ` | Aucune date de fin n’est publiée |
+| `annee` | **chaîne** | Millésime ; c’est un entier dans l’API tabulaire |
+
+Pagination :
+- `count` est stable entre les pages. Le tri suit le millésime décroissant, puis la commune et le réseau.
+- Les liens `first`, `last`, `prev` et `next` sont publiés en **`http://`**. L’adaptateur demande donc les pages par numéro et ne suit pas ces liens.
+- Une collection paginée répond 206 sur chacune de ses pages, la dernière comprise. Une collection tenant sur une seule page répond 200. La fin est donc détectée par `next: null` et par le nombre de lignes reçues.
+- `size=20001` a été accepté avec une réponse 200, mais le lien `first` renvoyé indiquait `size=5000`. L’adaptateur se limite à 20 lignes par page et 10 pages.
+- Paris, tous millésimes confondus, renvoie 44 lignes en trois pages de 20, sans doublon. Ce sont 4 UDI sur 11 millésimes, de 2016 à 2026.
+
+Panel :
+
+| Commune | Millésime | UDI |
+|---|---|---|
+| Paris `75056` | 2026 | `075000221`, `075000222`, `075000225`, `075000227` (une page par ligne, 4 pages) |
+| Tours `37261` | 2026 | `037000630`, `037000877` |
+| Ballan-Miré `37018` | 2026 | `037000067`, `037000810` |
+| L’Abergement-Clémenciat `01001` (rurale) | 2026 | `001000556` |
+| Lesges `02421` (rurale) | 2016–2025 / 2026 | `002000226` / `002001261` à partir du 1er janvier 2026 |
+| `00000` | 2026 | Réponse 200, `count: 0` |
+
+Pour les communes présentes dans les deux extraits, les codes, les noms de réseau et les dates de début sont identiques à l’[extrait COM_UDI](../../tests/fixtures/sise_eaux/com_udi.csv) de l’export DIS. Les libellés de quartier de Paris sont intacts dans Hub’Eau (« 1° »). Dans l’extrait CSV, le symbole degré y est remplacé par un caractère illisible.
+
+Cas dégradés testés à partir de copies modifiées des réponses réelles : `count` qui change, `next` absent ou inattendu, page courte, ligne répétée, millésime entier ou différent, autre commune, code réseau invalide, date impossible, nom vide, date de début absente (conservée inconnue), service indisponible avant ou pendant la pagination (erreur propagée, jamais une liste vide), limite de pages.
+
+Limites :
+- Un changement de réseau n’est visible que d’un millésime à l’autre.
+- La disponibilité du service reste irrégulière : 503 et délais dépassés le 5 décembre 2026.
+
+**English.** On 17 December 2026 `communes_udi` answered every request. Fourteen unmodified responses are stored with their capture time, status and body SHA-256. `annee` is a string, `nom_quartier` uses “-” for no district, and `debut_alim` has no end date. `count` is stable across pages. Every page of a paginated collection answers 206, so the end of the collection is detected from a null `next` and the number of rows received. Continuation links use `http://`, so the adapter requests page numbers itself. Paris has four networks in each of eleven editions. Lesges moves from `002000226` to `002001261` in the 2026 edition. Network codes, names and start dates match the DIS COM_UDI extract. The tested adapter is not used by the configuration flow, which keeps the DIS Tabular API.
+
 ## Vérifications restantes
+
+Mise à jour du 17 décembre 2026 : les points 1 et 2 sont couverts par la lecture du 17 décembre ci-dessus. Le point 3 est couvert pour `resultats_dis` par les [preuves de qualité](DRINKING_WATER_EVIDENCE.md#contrat-json-hubeau-resultats_dis--17-décembre-2026).
 
 1. Obtenir des réponses réelles sur un panel de communes urbaines et rurales, dont au moins une commune multi-UDI confirmée. Garder des extraits de données officielles dépourvus de coordonnées de domicile et de données personnelles.
 2. Forcer plusieurs pages, suivre le lien de continuation documenté et vérifier le dédoublonnage par code réseau. Contrôler les dates absentes, les changements de réseau, les réponses vides, les délais et une interruption de pagination.
