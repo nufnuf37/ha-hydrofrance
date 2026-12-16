@@ -1,6 +1,6 @@
 # État du projet HydroFrance
 
-Dernière mise à jour : 4 décembre 2026. Ce document est un instantané : GitHub (branches, PR, issues, CI) prime sur les statuts ci-dessous.
+Dernière mise à jour : 16 décembre 2026. Ce document est un instantané : GitHub (branches, PR, issues, CI) prime sur les statuts ci-dessous.
 
 ## Périmètre et état
 Dépôt privé nufnuf37/ha-hydrofrance, domaine hydrofrance, Apache-2.0. Pas de release publiée. Manifeste 0.0.1. Le MVP piézométrique fonctionne sur une instance HA DEV réelle, mais n'est pas encore stabilisé ni destiné à la production. Roadmap : docs/ROADMAP.md ; backlog : docs/BACKLOG.md ; vision : docs/PRODUCT_VISION.md. Les 98 issues initiales ne sont pas toutes terminées : consulter leurs critères avant clôture.
@@ -87,7 +87,7 @@ Les PR #117 à #120 sont fusionnées. Les chroniques restent séparées du temps
 2. Valider le rendu des tendances dans une session HA DEV authentifiée sur une station de test distincte de BSS003FVEA. Contrôler la conservation des cinq identifiants et de l’historique natif de BSS003FVEA.
 3. Avant toute resynchronisation automatique, qualifier les révisions et suppressions Hub’Eau sur des instantanés comparables.
 4. Vérifier les limites de la distribution.
-5. Stabiliser le MVP avant modules suivants : origine eau potable, qualité ARS, hydrométrie, restrictions/vigilance, pluviométrie, qualité environnementale, consommation, dashboards.
+5. Stabiliser le MVP avant modules suivants : origine eau potable, qualité ARS, hydrométrie (livrée en phase 4, voir plus bas), restrictions/vigilance, pluviométrie, qualité environnementale, consommation, dashboards.
 Découpage v0.0.2 (sélection), v0.0.3 (localisation), v0.0.4 (ergonomie), v0.0.5 (options), v0.0.6 (historique/tendances), v0.1.0 (MVP) proposé et non contractuel. Aucune publication sans accord explicite.
 
 ## Environnement de test
@@ -158,3 +158,21 @@ Sur HA DEV 2026.10.4, l’appareil Centre affiche le capteur réseau `075000221`
 Les PR #175 et #176 livrent les tests sur données DIS et les capteurs ARS par UDI. Les [preuves de collecte](api/DRINKING_WATER_EVIDENCE.md) décrivent la source ministérielle retenue et l’échec d’accès à `resultats_dis`. La [recette HA 2026.10.4](DRINKING_WATER_HOME_ASSISTANT.md#recette--acceptance) a produit six capteurs sur les données réelles de Paris Centre. Sur la révision finale de #176, [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47530343262) et la [matrice native HA 2026.10.3/2026.10.4](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47530343212) sont verts.
 
 Le commit `2b2de48` a réussi [Scaffold sur main](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47530600634) et le [déploiement HA DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47530600637). Le déploiement vérifie le démarrage et le code installé. Les mesures de la recette réelle proviennent du conteneur isolé.
+
+## Phase 4 — hydrométrie
+
+Les PR #179 (preuves API, `e70e305`), #184 (adaptateur et modèle, `10671a2`), #185 (ConfigFlow et options, `284c86f`) et #186 (collecte et entités, `0602102804ca82f23905eb6e1701ec9babb42861`) sont fusionnées. Sur `0602102`, [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/49826064168), les [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/49826064059) et le [déploiement DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/49826063858) sont verts. Le [guide FR/EN](HYDROMETRY_HOME_ASSISTANT.md) décrit l’installation, les sept entités, les options, les cartes natives et les limites d’interprétation.
+
+Recette HA DEV du 16 décembre 2026 (HA 2026.10.4, code `0602102`) :
+- La station publique K490003010 (la Loire à Tours - Pont Mirabeau) a été ajoutée par son code.
+- Les valeurs sont identiques à une lecture Hub’Eau directe : 1,149 m et 197 m³/s, variations +0,149 m et +38 m³/s.
+- Les unités, attributs, l’attribution et le lien Hydroportail ont été vérifiés.
+- La recherche autour du centre public de Tours avec le filtre `Cher` n’a proposé que la station du Cher. Le formulaire a été annulé.
+- Le diagnostic ne contient aucune coordonnée.
+- Les options 60 min / 12 h ont été appliquées, puis les valeurs par défaut restaurées.
+- Après le redémarrage du conteneur DEV, les 28 identifiants HydroFrance et les premiers points Recorder des 17 capteurs existants (BSS003FVEA, BSS000SYKG, UDI de Paris et de Lesges) sont identiques.
+- Statistiques horaires relues le 16 décembre à 22 h 35 UTC par l’API WebSocket : la période de 15 h à 16 h UTC existe pour la hauteur, le débit et les deux variations de la Loire, avec les valeurs ci-dessus ; la date de mesure n’en a pas, ce qui est normal.
+- Le mainteneur a confirmé que les trois cartes natives du guide s’affichent correctement sur un tableau de bord DEV, avec les valeurs et unités attendues.
+- La station de la Loire reste configurée sur DEV à la demande du mainteneur.
+
+Non vérifié en réel : une panne de Hub’Eau (seule la panne simulée en CI est couverte), une hauteur négative et la révision d’une valeur brute. Défaut connu, non traité : la piézométrie ne réévalue pas sa fraîcheur pendant une panne longue, contrairement aux stations de rivière. Suites ouvertes : #180 (attribution des sources sur les autres modules), #181 (historique initial par exports en masse), #182 (API ONDE) et #183 (température des cours d’eau).
