@@ -170,7 +170,12 @@ async def test_long_outage_turns_cached_data_stale(hass, freezer):
     client.latest.side_effect = latest
     loire = entry("K490003010", "La Loire à Tours")
     loire.add_to_hass(hass)
-    with patch(CLIENT, return_value=client):
+
+    def polling(fetch, **kwargs):
+        # Follow the frozen wall clock instead of time.monotonic.
+        return SharedPolling(fetch, **kwargs, clock=lambda: datetime.now(timezone.utc).timestamp())
+
+    with patch(CLIENT, return_value=client), patch(POLLING, side_effect=polling):
         assert await hass.config_entries.async_setup(loire.entry_id)
         await hass.async_block_till_done()
         stale = entity_id(hass, "K490003010", "binary_sensor", "stale_data")
@@ -181,6 +186,7 @@ async def test_long_outage_turns_cached_data_stale(hass, freezer):
             await hass.async_block_till_done()
     assert hass.states.get(stale).state == "on"
     assert hass.states.get(entity_id(hass, "K490003010", "binary_sensor", "source_unavailable")).state == "on"
+    assert len(calls) > 1
 
 
 async def test_two_stations_outage_recovery_and_stable_ids(hass):
