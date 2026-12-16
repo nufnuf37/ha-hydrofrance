@@ -37,6 +37,18 @@ Les quatre lignes indiquent un point souterrain et la masse d’eau `FRHG106`. L
 
 **English.** DIS identifies the Ciry-Salsogne treatment installation on 13 March 2026. The 2024 operator report links the plant to four wells, and the April 2026 operator notice lists the same wells in the well field. An exact BSS match identifies one BNPE structure per well in the Sandre extract, whose point-to-structure dates cover 2023. Operating records or confirmation from SESV or ARS are still needed to establish which structures supplied the plant on the sample date.
 
+### Lecture BNPE du 17 décembre 2026 / BNPE read of 17 December 2026
+
+Le 17 décembre 2026, [Hub’Eau Prélèvements](https://hubeau.eaufrance.fr/page/api-prelevements-eau) (OpenAPI 1.1.0) a été interrogé pour les quatre ouvrages ci-dessus, sans demander les coordonnées ni les noms. Les réponses non modifiées sont dans [`tests/fixtures/hubeau`](../tests/fixtures/hubeau). Elles portent l’heure de capture, le code HTTP et l’empreinte SHA-256. Le [test](../tests/test_lesges_evidence.py) vérifie les constats suivants :
+
+- Les quatre ouvrages sont souterrains (`SOUT`), en exploitation depuis 2008 (2014 pour F6), sans date de fin et sans code BDLISA renseigné.
+- Les volumes annuels vont jusqu’à 2024. Il n’y en a aucun pour 2026, l’année du prélèvement.
+- De 2008 à 2018, seul F1 a des volumes. De 2019 à 2024, les quatre ouvrages publient chaque année **le même volume** (45 989 m³ en 2024), qualifié de mesure directe. Ces chiffres ne permettent pas d’identifier les ouvrages en service.
+
+Conclusion : aucune source ouverte consultée ne relie l’installation `002001260` aux ouvrages qui l’alimentaient le 13 mars 2026. La ressource de Lesges reste **inconnue** dans HydroFrance. Seul le relevé d’exploitation, ou une attestation du SESV ou de l’ARS, permettrait de conclure.
+
+**English.** On 17 December 2026 Hub’Eau Prélèvements returned the four structures as groundwater, in operation without end date and without a BDLISA code. Yearly volumes stop at 2024. From 2019 the same volume is published for all four wells. No open source links installation `002001260` to the wells that supplied it on 13 March 2026, so the Lesges resource stays unknown.
+
 
 ## Paris Centre et Montsouris
 
