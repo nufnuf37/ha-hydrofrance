@@ -38,11 +38,11 @@ def observation(code, height=1.144, flow=196.0, with_reference=True, age=timedel
     )
 
 
-def entry(code, name, minutes=None, river="la Loire"):
+def entry(code, name, minutes=None, river="la Loire", extra=None):
     return MockConfigEntry(
         domain=DOMAIN, unique_id=f"hydrometry:{code}", title=name,
         data={"entry_type": "hydrometry", "code_station": code, "code_site": code[:8],
-              "name": name, "river": river},
+              "name": name, "river": river, **(extra or {})},
         options={"scan_interval_minutes": minutes} if minutes else {},
     )
 
@@ -56,7 +56,9 @@ def entity_id(hass, code, platform, key):
 async def test_entities_values_attribution_and_device(hass):
     client = AsyncMock()
     client.latest.side_effect = lambda code: observation(code)
-    loire = entry("K490003010", "La Loire à Tours - Pont Mirabeau")
+    # Sentinel private values must never reach diagnostics.
+    loire = entry("K490003010", "La Loire à Tours - Pont Mirabeau",
+                  extra={"latitude": 45.0123, "longitude": 1.0456})
     loire.add_to_hass(hass)
     with patch(CLIENT, return_value=client):
         assert await hass.config_entries.async_setup(loire.entry_id)
@@ -78,7 +80,9 @@ async def test_entities_values_attribution_and_device(hass):
     assert hass.states.get(entity_id(hass, "K490003010", "binary_sensor", "source_unavailable")).state == "off"
     assert hass.states.get(entity_id(hass, "K490003010", "binary_sensor", "stale_data")).state == "off"
 
-    device = dr.async_get(hass).async_get_device({(DOMAIN, "hydrometry:K490003010")})
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, "hydrometry:K490003010"), loire.entry_id,
+    )
     assert device.configuration_url == "https://www.hydro.eaufrance.fr/stationhydro/K490003010/fiche"
     client.latest.assert_awaited_once_with("K490003010")
 
@@ -86,7 +90,7 @@ async def test_entities_values_attribution_and_device(hass):
     assert diagnostics["collection_status"] == "ok"
     assert diagnostics["quantities"]["flow"]["available"] is True
     assert diagnostics["collection_interval_minutes"] == 30
-    for private in ("latitude", "longitude"):
+    for private in ("latitude", "longitude", "45.0123", "1.0456"):
         assert private not in str(diagnostics)
 
 
@@ -124,6 +128,61 @@ async def test_stale_quantity_is_unavailable(hass):
     assert client.latest.await_count == 1
 
 
+async def test_height_and_discharge_freshness_are_independent(hass):
+    now = datetime.now(timezone.utc)
+    day = timedelta(hours=24)
+    old, recent = timedelta(hours=8), timedelta(minutes=10)
+    client = AsyncMock()
+    client.latest.return_value = HydrometricObservation(
+        "K490003010", now, reading(1.144, old), reading(196.0, recent),
+        reading(1.0, old + day), reading(180.0, recent + day),
+    )
+    loire = entry("K490003010", "La Loire à Tours")
+    loire.add_to_hass(hass)
+    with patch(CLIENT, return_value=client):
+        assert await hass.config_entries.async_setup(loire.entry_id)
+        await hass.async_block_till_done()
+
+    def state(key):
+        return hass.states.get(entity_id(hass, "K490003010", "sensor", key)).state
+
+    assert state("river_height") == "unavailable"
+    assert state("river_height_change_24h") == "unavailable"
+    assert float(state("river_flow")) == 196.0
+    assert float(state("river_flow_change_24h")) == 16.0
+    diagnostics = await async_get_config_entry_diagnostics(hass, loire)
+    assert diagnostics["quantities"]["height"]["fresh"] is False
+    assert diagnostics["quantities"]["flow"]["fresh"] is True
+
+
+async def test_long_outage_turns_cached_data_stale(hass, freezer):
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    client = AsyncMock()
+    calls = []
+
+    def latest(code):
+        calls.append(code)
+        if len(calls) == 1:
+            return observation(code)
+        raise ApiUnavailable()
+
+    client.latest.side_effect = latest
+    loire = entry("K490003010", "La Loire à Tours")
+    loire.add_to_hass(hass)
+    with patch(CLIENT, return_value=client):
+        assert await hass.config_entries.async_setup(loire.entry_id)
+        await hass.async_block_till_done()
+        stale = entity_id(hass, "K490003010", "binary_sensor", "stale_data")
+        assert hass.states.get(stale).state == "off"
+        for _ in range(16):  # 8 hours in 30-minute steps; every collection fails.
+            freezer.tick(timedelta(minutes=30))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+    assert hass.states.get(stale).state == "on"
+    assert hass.states.get(entity_id(hass, "K490003010", "binary_sensor", "source_unavailable")).state == "on"
+
+
 async def test_two_stations_outage_recovery_and_stable_ids(hass):
     clock = 0.0
     client = AsyncMock()
@@ -133,9 +192,14 @@ async def test_two_stations_outage_recovery_and_stable_ids(hass):
     ]
     loire = entry("K490003010", "La Loire à Tours", minutes=30)
     cher = entry("K671091001", "Le Cher à Tours", minutes=120, river="le Cher")
-    with patch(CLIENT, return_value=client) as factory, patch(
-        POLLING, side_effect=lambda fetch, **kwargs: SharedPolling(fetch, **kwargs, clock=lambda: clock),
-    ):
+    created = []
+
+    def polling(fetch, **kwargs):
+        created.append(SharedPolling(fetch, **kwargs, clock=lambda: clock))
+        created[-1].close = AsyncMock(wraps=created[-1].close)
+        return created[-1]
+
+    with patch(CLIENT, return_value=client) as factory, patch(POLLING, side_effect=polling):
         for item in (loire, cher):
             item.add_to_hass(hass)
             assert await hass.config_entries.async_setup(item.entry_id)
@@ -165,6 +229,7 @@ async def test_two_stations_outage_recovery_and_stable_ids(hass):
         assert await hass.config_entries.async_unload(loire.entry_id)
         assert float(hass.states.get(cher_height).state) == 0.567
         assert hass.data[RUNTIME_KEY].entries == {cher.entry_id}
+        created[0].close.assert_not_awaited()
         assert await hass.config_entries.async_setup(loire.entry_id)
         await hass.async_block_till_done()
         assert entity_id(hass, "K490003010", "sensor", "river_height") == loire_height
@@ -172,6 +237,8 @@ async def test_two_stations_outage_recovery_and_stable_ids(hass):
         assert await hass.config_entries.async_unload(loire.entry_id)
         assert await hass.config_entries.async_unload(cher.entry_id)
         assert RUNTIME_KEY not in hass.data
+        created[0].close.assert_awaited_once()
+        assert len(created) == 1
 
 
 async def test_first_refresh_failure_retries_and_releases_runtime(hass):
@@ -179,10 +246,30 @@ async def test_first_refresh_failure_retries_and_releases_runtime(hass):
     client.latest.side_effect = ApiUnavailable()
     loire = entry("K490003010", "La Loire à Tours")
     loire.add_to_hass(hass)
-    with patch(CLIENT, return_value=client):
+    created = []
+
+    def polling(fetch, **kwargs):
+        created.append(SharedPolling(fetch, **kwargs))
+        created[-1].close = AsyncMock(wraps=created[-1].close)
+        return created[-1]
+
+    with patch(CLIENT, return_value=client), patch(POLLING, side_effect=polling):
         await hass.config_entries.async_setup(loire.entry_id)
         await hass.async_block_till_done()
     assert loire.state is config_entries.ConfigEntryState.SETUP_RETRY
+    assert RUNTIME_KEY not in hass.data
+    created[0].close.assert_awaited_once()
+
+
+async def test_invalid_entry_does_not_leak_runtime(hass):
+    broken = MockConfigEntry(domain=DOMAIN, unique_id="hydrometry:broken", data={
+        "entry_type": "hydrometry", "code_site": "K4900030",
+    })
+    broken.add_to_hass(hass)
+    with patch(CLIENT, return_value=AsyncMock()):
+        await hass.config_entries.async_setup(broken.entry_id)
+        await hass.async_block_till_done()
+    assert broken.state is config_entries.ConfigEntryState.SETUP_ERROR
     assert RUNTIME_KEY not in hass.data
 
 

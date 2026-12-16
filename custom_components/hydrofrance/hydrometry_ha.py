@@ -13,6 +13,7 @@ from homeassistant.const import Platform, UnitOfLength, UnitOfVolumeFlowRate
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity, DataUpdateCoordinator, UpdateFailed,
 )
@@ -33,6 +34,7 @@ _LOGGER = logging.getLogger(__name__)
 RUNTIME_KEY = f"{DOMAIN}_hydrometry"
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 ATTRIBUTION = "Hub’Eau – Service central Vigicrues (PHyC), Licence Ouverte Etalab"
+FRESHNESS_CHECK = timedelta(minutes=5)
 HYDROPORTAIL_URL = "https://www.hydro.eaufrance.fr/stationhydro/{code}/fiche"
 
 
@@ -110,14 +112,21 @@ async def setup_hydrometry_entry(hass: HomeAssistant, entry: ConfigEntry) -> boo
         )
         hass.data[RUNTIME_KEY] = runtime
     runtime.entries.add(entry.entry_id)
-    coordinator = HydrometryCoordinator(hass, entry, runtime.polling)
-    entry.runtime_data = coordinator
+    coordinator: HydrometryCoordinator | None = None
     try:
+        coordinator = HydrometryCoordinator(hass, entry, runtime.polling)
+        entry.runtime_data = coordinator
         await coordinator.async_config_entry_first_refresh()
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+        # Home Assistant stops notifying entities after repeated failures:
+        # re-evaluate freshness so a long outage still turns data stale.
+        entry.async_on_unload(async_track_time_interval(
+            hass, lambda _now: coordinator.async_update_listeners(), FRESHNESS_CHECK,
+        ))
     except BaseException:
-        await coordinator.async_shutdown()
+        if coordinator is not None:
+            await coordinator.async_shutdown()
         await _release(hass, entry, runtime)
         raise
     return True
