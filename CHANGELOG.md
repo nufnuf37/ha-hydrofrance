@@ -8,6 +8,10 @@
 - Cinq entités natives par station, métadonnées publiques, diagnostics et réglages de cadence et de fraîcheur.
 - Déploiement automatique sur le bac à sable Home Assistant DEV.
 
+### Hydrométrie
+
+- Qualification des contrats Hub’Eau Hydrométrie v2 et fixtures publiques (Loire et Cher à Tours, Choisille à Fondettes).
+
 ### Statistiques ADES
 
 - Import à la demande par lots UTC, avec progression, annulation et reprise par checkpoint après confirmation Recorder.

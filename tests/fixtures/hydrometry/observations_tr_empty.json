@@ -1,0 +1,11 @@
+{
+ "_source": "GET /api/v2/hydrometrie/observations_tr?code_entite=K493000202&size=4&sort=desc — discharge station in service, no real-time rows — 16 Dec 2026",
+ "response": {
+  "count": 0,
+  "first": true,
+  "prev": null,
+  "next": null,
+  "api_version": "2.0.1",
+  "data": []
+ }
+}

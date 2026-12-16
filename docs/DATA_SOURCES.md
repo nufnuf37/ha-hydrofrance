@@ -8,7 +8,7 @@ Les URL suivantes sont des points de départ documentaires ; aucun contrat JSON 
 | BDLISA | Aquifères | https://bdlisa.eaufrance.fr/ |
 | Sandre / BNPE | Ouvrages et points de prélèvement publics, rapprochement par code BSS | [Contrat et preuves](api/BNPE_BDLISA_EVIDENCE.md) · Licence Ouverte 2.0 |
 | Hub’Eau | Piézométrie | https://hubeau.eaufrance.fr/page/api-piezometrie |
-| Hub’Eau | Hydrométrie | https://hubeau.eaufrance.fr/page/api-hydrometrie |
+| Hub’Eau | Hydrométrie (v2, H en mm, Q en l/s, UTC, historique d’un mois) | https://hubeau.eaufrance.fr/page/api-hydrometrie · [Preuves](api/HYDROMETRY_EVIDENCE.md) |
 | Hub’Eau | Eau potable | https://hubeau.eaufrance.fr/page/api-qualite-eau-potable |
 | DIS / SISE-Eaux | Analyses ARS et conclusions par prélèvement | [Contrat et preuves réelles](api/DRINKING_WATER_EVIDENCE.md) |
 | Hub’Eau | Qualité environnementale, prélèvements | https://hubeau.eaufrance.fr/ |
@@ -26,6 +26,7 @@ Pour chaque source, documenter : version, endpoints, paramètres, pagination, un
 |---|---|---|
 | Communes | API Découpage administratif (API Géo) et jeu Contours administratifs, data.gouv.fr | Le [jeu de données utilisé par l’API](https://www.data.gouv.fr/datasets/contours-administratifs) est diffusé sous ODbL. La licence [MIT du logiciel API Géo](https://github.com/datagouv/api-geo) couvre le code. |
 | Entités hydrogéologiques locales | BDLISA v3, BRGM et OFB, diffusion Eaufrance/Sandre | La [notice du référentiel](https://www.brgm.fr/fr/reference-projet-acheve/referentiel-hydrogeologique-francais-bdlisa) renvoie à la licence ouverte applicable aux informations publiques. Indiquer le millésime et la source du résultat WPS. |
+| Stations et observations hydrométriques | Hub’Eau Hydrométrie, plateforme PHyC du SCHAPI | Licence non reproduite par la documentation consultée le 16 décembre 2026 ; à confirmer avant toute publication (#95). Consigner la station, la grandeur et la date de collecte. |
 | Stations et mesures piézométriques | Hub’Eau, banque ADES, Système d’information sur l’eau | Le [BRGM](https://assistance.brgm.fr/fr/aide/HubEau) indique que les données publiques diffusées par ses API relèvent de la licence ouverte interministérielle. Consigner le flux utilisé et la date de collecte. |
 
 Les [preuves datées et requêtes reproductibles](API_CONTRACTS.md) distinguent les extraits réels des fixtures synthétiques. Les géométries administratives, limites d’aquifères et coordonnées du domicile ne sont pas redistribuées par le MVP.

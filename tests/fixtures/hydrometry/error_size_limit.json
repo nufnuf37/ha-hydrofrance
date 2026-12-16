@@ -1,0 +1,14 @@
+{
+ "_source": "GET /api/v2/hydrometrie/observations_tr?code_entite=K490003010&size=30000 — HTTP 400 — 16 Dec 2026",
+ "response": {
+  "code": "InvalidRequest",
+  "message": "Invalid sites request",
+  "field_errors": [
+   {
+    "code": "ValidatePageSize",
+    "message": "size must be less than or equal to 20000",
+    "field": "size"
+   }
+  ]
+ }
+}
