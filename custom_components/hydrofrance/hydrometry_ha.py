@@ -10,7 +10,7 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform, UnitOfLength, UnitOfVolumeFlowRate
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.event import async_track_time_interval
@@ -99,6 +99,15 @@ async def _release(hass: HomeAssistant, entry: ConfigEntry, runtime: HydrometryR
         await runtime.polling.close()
 
 
+def _freshness_recheck(coordinator: HydrometryCoordinator):
+    @callback
+    def recheck(_now: datetime) -> None:
+        # Runs in the event loop; only re-renders states from cached data.
+        coordinator.async_update_listeners()
+
+    return recheck
+
+
 async def setup_hydrometry_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime: HydrometryRuntime | None = hass.data.get(RUNTIME_KEY)
     if runtime is None:
@@ -122,7 +131,7 @@ async def setup_hydrometry_entry(hass: HomeAssistant, entry: ConfigEntry) -> boo
         # Home Assistant stops notifying entities after repeated failures:
         # re-evaluate freshness so a long outage still turns data stale.
         entry.async_on_unload(async_track_time_interval(
-            hass, lambda _now: coordinator.async_update_listeners(), FRESHNESS_CHECK,
+            hass, _freshness_recheck(coordinator), FRESHNESS_CHECK,
         ))
     except BaseException:
         if coordinator is not None:
