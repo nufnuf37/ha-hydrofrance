@@ -136,25 +136,35 @@ class HydrometryClient:
         return station_reference(stations[0])
 
     async def latest(
-        self, code: str, *, now: datetime | None = None
+        self, code: str, *, now: datetime | None = None,
+        window: timedelta = LATEST_WINDOW, max_rows: int = LATEST_MAX_ROWS,
     ) -> HydrometricObservation | None:
-        """Read the last 26 hours of H and Q for one station in one request."""
+        """Read recent H and Q for one station in one request.
+
+        The default 26-hour window also feeds the 24-hour change. Discovery
+        probes use a short window and few rows; their references stay empty.
+        """
         code = normalize_station_code(code)
         now = now or datetime.now(timezone.utc)
         if now.utcoffset() is None:
             raise ValueError("Timestamp must be timezone aware")
-        since = now.astimezone(timezone.utc) - LATEST_WINDOW
+        if not (timedelta(hours=1) <= window <= LATEST_WINDOW and 1 <= max_rows <= LATEST_MAX_ROWS):
+            raise ValueError("Invalid observation window")
+        since = now.astimezone(timezone.utc) - window
         payload = await self._http.get(BASE + "/observations_tr", {
             "code_entite": code, "grandeur_hydro": "H,Q",
             "date_debut_obs": since.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "sort": "desc", "size": LATEST_MAX_ROWS, "format": "json",
+            "sort": "desc", "size": max_rows, "format": "json",
         })
         retrieved_at = datetime.now(timezone.utc)
         series: dict[str, dict[datetime, HydrometricReading]] = {"H": {}, "Q": {}}
         records = rows(payload)
         # A truncated window may miss the reading closest to 24 hours ago.
         count = payload.get("count")
-        truncated = bool(payload.get("next")) or (type(count) is int and count > len(records))
+        truncated = (
+            bool(payload.get("next")) or (type(count) is int and count > len(records))
+            or window < LATEST_WINDOW
+        )
         for raw in records:
             if raw.get("code_station") != code:
                 raise ApiResponseError("Upstream returned another station")

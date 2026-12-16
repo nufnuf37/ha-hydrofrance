@@ -1,10 +1,19 @@
 """Minimal allowlisted diagnostics; never include coordinates or response bodies."""
 from datetime import datetime, timezone
 
+from .const import HYDROMETRY_ENTRY_TYPE
 from .udi_flow import UDI_ENTRY_TYPE
 
 
 async def async_get_config_entry_diagnostics(hass, entry):
+    if entry.data.get("entry_type") == HYDROMETRY_ENTRY_TYPE:
+        # Public station identifiers only; collection arrives with #49.
+        return {
+            "code_station": entry.data["code_station"],
+            "code_site": entry.data["code_site"],
+            "river": entry.data.get("river"),
+            "options": dict(entry.options),
+        }
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
         resource = entry.data.get("resource", {})
         return {
