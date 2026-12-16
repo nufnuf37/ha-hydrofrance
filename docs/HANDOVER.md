@@ -1,6 +1,6 @@
 # Reprise du développement HydroFrance
 
-Dernière mise à jour : 4 décembre 2026. Pour tout agent IA ou développeur reprenant le projet.
+Dernière mise à jour : 16 décembre 2026. Pour tout agent IA ou développeur reprenant le projet.
 
 ## Démarrage
 1. Lire AGENTS.md puis docs/PROJECT_STATUS.md, docs/ROADMAP.md, docs/BACKLOG.md, docs/ARCHITECTURE.md, docs/DATA_MODEL.md, docs/CONFIG_FLOW.md et docs/API_CONTRACTS.md. Lire les ADR et documents de module pertinents.
@@ -43,3 +43,16 @@ Reprendre dans cet ordre : preuves #169, lecture amont #170, choix de ressources
 Après le #37, vérifier les attributs du capteur de ressource et le diagnostic de l’entrée. L’entrée Paris de DEV conserve ses deux UDI et porte la branche documentée choisie pendant la recette de #171. Le [guide UDI](UDI_HOME_ASSISTANT.md) fournit la carte Lovelace et la sémantique de la provenance.
 
 La recette DEV de #172 a conservé les deux UDI de Paris, les deux piézomètres et les 18 identifiants d’origine. Appliquer la séquence de revue #169, #170, #171, #172. Recibler chaque PR empilée vers `main` après fusion de sa base et contrôler la CI de chaque PR reciblée. Voir [le journal de validation](PROJECT_STATUS.md#phase-2--découverte-dans-configflow).
+
+## Phase 4 — stations de rivière
+
+Les stations de rivière ont leur propre type d’entrée (`entry_type: hydrometry`), leur collecteur et leurs sept entités. Le [guide FR/EN](HYDROMETRY_HOME_ASSISTANT.md) consigne la recette du 16 décembre 2026. L’instance DEV conserve la station publique K490003010 (la Loire à Tours).
+
+Pour une recette qui touche aux rivières :
+1. Avant toute action, relever les identifiants d’entités et les premiers points Recorder de BSS003FVEA, des UDI de Paris et de K490003010.
+2. Pour la recherche, utiliser uniquement un point public, par exemple le centre de Tours de l’API Géo, puis annuler le formulaire.
+3. Restaurer les options par défaut (30 min, 6 h) après un essai.
+4. Redémarrer uniquement le conteneur DEV, puis comparer les relevés.
+5. Télécharger le diagnostic et vérifier qu’il ne contient aucune coordonnée.
+
+La qualification réelle de l’API reste distincte de la recette DEV : voir les [preuves Hub’Eau Hydrométrie](api/HYDROMETRY_EVIDENCE.md). La piézométrie ne réévalue pas encore sa fraîcheur pendant une panne longue.
