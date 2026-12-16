@@ -8,7 +8,8 @@
           "coordinates": "Enter coordinates",
           "commune": "Search by town or postal code",
           "bss": "Enter a BSS identifier",
-          "udi": "Set up drinking water networks"
+          "udi": "Set up drinking water networks",
+          "hydrometry": "Monitor a river station (height and discharge)"
         }
       },
       "home": {
@@ -123,7 +124,64 @@
       "resource_lesges": {
         "title": "Unknown resource",
         "description": "No evidence links network {network} to a resource for the {sample_date} sample. For Lesges, the dated link from the SISE-Eaux treatment facility to active BNPE abstraction points remains unverified."
-      }
+      },
+        "hydrometry": {
+          "title": "River station",
+          "menu_options": {
+            "hydrometry_home": "Search around home",
+            "hydrometry_coordinates": "Enter coordinates",
+            "hydrometry_commune": "Search by town or postal code",
+            "hydrometry_code": "Enter a station code"
+          }
+        },
+        "hydrometry_home": {
+          "title": "River stations around home",
+          "description": "Continuing uses the Home Assistant home coordinates to query Hub’Eau. HydroFrance does not store them. The optional river name filters the stations found.",
+          "data": {
+            "radius_km": "Search radius (km)",
+            "river": "River name (optional)"
+          }
+        },
+        "hydrometry_coordinates": {
+          "title": "River stations around coordinates",
+          "description": "Coordinates are sent to Hub’Eau to find river stations. They are not stored in this configuration.",
+          "data": {
+            "latitude": "Latitude",
+            "longitude": "Longitude",
+            "radius_km": "Search radius (km)",
+            "river": "River name (optional)"
+          }
+        },
+        "hydrometry_commune": {
+          "title": "Search a town",
+          "description": "The town name or postal code is sent to API Géo.",
+          "data": {
+            "query": "Town name or postal code"
+          }
+        },
+        "hydrometry_commune_selection": {
+          "title": "Choose the town",
+          "description": "The search uses the public centre of the town.",
+          "data": {
+            "commune_code": "Town",
+            "radius_km": "Search radius (km)",
+            "river": "River name (optional)"
+          }
+        },
+        "hydrometry_code": {
+          "title": "Find a river station by code",
+          "description": "Enter a 10-character station code such as K490003010 (Loire at Tours).",
+          "data": {
+            "code_station": "Station code"
+          }
+        },
+        "hydrometry_station": {
+          "title": "Choose a river station",
+          "description": "Only in-service stations with a measurement in the last 6 hours are listed. A nearby station does not describe the flood risk at your home: refer to Vigicrues for official warnings. Data: Hub’Eau – Service central Vigicrues, Etalab Open Licence.",
+          "data": {
+            "code_station": "Station (name · distance · code · latest values · measurement age)"
+          }
+        }
     },
     "error": {
       "cannot_connect": "Cannot contact Hub’Eau or unsupported search area.",
@@ -145,7 +203,11 @@
       "udi_invalid_network_codes": "Enter 1 to 50 nine-digit UDI codes.",
       "invalid_resource_codes": "Enter 1 to 10 comma-separated identifiers, up to 32 characters each.",
       "upstream_invalid_date": "Enter a date between 2016 and today.",
-      "upstream_unavailable": "A complete result could not be retrieved for this network and date."
+      "upstream_unavailable": "A complete result could not be retrieved for this network and date.",
+      "invalid_hydrometry_code": "Station codes have 10 letters or digits, for example K490003010.",
+      "hydrometry_not_found": "No river station has this code.",
+      "hydrometry_closed": "This station is closed and no longer publishes data.",
+      "hydrometry_stale_station": "The latest measurement is older than 6 hours. Choose another station."
     },
     "abort": {
       "already_configured": "This station is already configured.",
@@ -155,6 +217,17 @@
   },
   "options": {
     "step": {
+        "hydrometry_collection": {
+          "title": "River station settings",
+          "data": {
+            "scan_interval_minutes": "Collection interval (min)",
+            "stale_hours": "Freshness threshold (h)"
+          },
+          "data_description": {
+            "scan_interval_minutes": "From 15 to 1,440 minutes. Hub’Eau updates every 5 minutes.",
+            "stale_hours": "From 1 to 72 hours after the measurement time."
+          }
+        },
       "init": {
         "title": "Groundwater station",
         "menu_options": {

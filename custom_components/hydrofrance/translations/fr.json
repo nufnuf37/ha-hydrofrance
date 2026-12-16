@@ -8,7 +8,8 @@
           "coordinates": "Saisir des coordonnées",
           "commune": "Rechercher une commune ou un code postal",
           "bss": "Saisir un identifiant BSS",
-          "udi": "Configurer les réseaux d’eau potable"
+          "udi": "Configurer les réseaux d’eau potable",
+          "hydrometry": "Suivre une station de rivière (hauteur et débit)"
         }
       },
       "home": {
@@ -123,7 +124,64 @@
       "resource_lesges": {
         "title": "Ressource inconnue",
         "description": "Aucune preuve ne relie le réseau {network} à une ressource pour le prélèvement du {sample_date}. Pour Lesges, le lien daté entre le traitement SISE-Eaux et les ouvrages BNPE actifs reste à établir."
-      }
+      },
+        "hydrometry": {
+          "title": "Station de rivière",
+          "menu_options": {
+            "hydrometry_home": "Rechercher autour du domicile",
+            "hydrometry_coordinates": "Saisir des coordonnées",
+            "hydrometry_commune": "Rechercher une commune ou un code postal",
+            "hydrometry_code": "Saisir un code de station"
+          }
+        },
+        "hydrometry_home": {
+          "title": "Stations de rivière autour du domicile",
+          "description": "En continuant, Home Assistant utilise les coordonnées de son domicile pour interroger Hub’Eau. HydroFrance ne les conserve pas. Le nom de rivière facultatif filtre les stations trouvées.",
+          "data": {
+            "radius_km": "Rayon de recherche (km)",
+            "river": "Nom de la rivière (facultatif)"
+          }
+        },
+        "hydrometry_coordinates": {
+          "title": "Stations de rivière autour de coordonnées",
+          "description": "Les coordonnées sont envoyées à Hub’Eau pour rechercher les stations de rivière. Elles ne sont pas conservées dans cette configuration.",
+          "data": {
+            "latitude": "Latitude",
+            "longitude": "Longitude",
+            "radius_km": "Rayon de recherche (km)",
+            "river": "Nom de la rivière (facultatif)"
+          }
+        },
+        "hydrometry_commune": {
+          "title": "Rechercher une commune",
+          "description": "Le nom de commune ou le code postal est envoyé à API Géo.",
+          "data": {
+            "query": "Nom de commune ou code postal"
+          }
+        },
+        "hydrometry_commune_selection": {
+          "title": "Choisir la commune",
+          "description": "La recherche utilise le centre public de la commune.",
+          "data": {
+            "commune_code": "Commune",
+            "radius_km": "Rayon de recherche (km)",
+            "river": "Nom de la rivière (facultatif)"
+          }
+        },
+        "hydrometry_code": {
+          "title": "Rechercher une station de rivière par code",
+          "description": "Saisissez un code de station de 10 caractères, par exemple K490003010 (la Loire à Tours).",
+          "data": {
+            "code_station": "Code de la station"
+          }
+        },
+        "hydrometry_station": {
+          "title": "Choisir une station de rivière",
+          "description": "Seules les stations en service avec une mesure de moins de 6 heures sont proposées. Une station proche ne décrit pas le risque d’inondation à votre domicile : consultez Vigicrues pour la vigilance officielle. Données : Hub’Eau – Service central Vigicrues, Licence Ouverte Etalab.",
+          "data": {
+            "code_station": "Station (nom · distance · code · dernières valeurs · âge de la mesure)"
+          }
+        }
     },
     "error": {
       "cannot_connect": "Impossible d’interroger Hub’Eau ou zone de recherche non prise en charge.",
@@ -145,7 +203,11 @@
       "udi_invalid_network_codes": "Saisissez de 1 à 50 codes UDI à neuf chiffres.",
       "invalid_resource_codes": "Saisissez 1 à 10 identifiants de 32 caractères maximum, séparés par des virgules.",
       "upstream_invalid_date": "Saisissez une date comprise entre 2016 et aujourd’hui.",
-      "upstream_unavailable": "Impossible d’obtenir un relevé complet pour ce réseau et cette date."
+      "upstream_unavailable": "Impossible d’obtenir un relevé complet pour ce réseau et cette date.",
+      "invalid_hydrometry_code": "Un code de station comporte 10 lettres ou chiffres, par exemple K490003010.",
+      "hydrometry_not_found": "Aucune station de rivière ne porte ce code.",
+      "hydrometry_closed": "Cette station est fermée et ne publie plus de données.",
+      "hydrometry_stale_station": "La dernière mesure date de plus de 6 heures. Choisissez une autre station."
     },
     "abort": {
       "already_configured": "Cette station est déjà configurée.",
@@ -155,6 +217,17 @@
   },
   "options": {
     "step": {
+        "hydrometry_collection": {
+          "title": "Réglages de la station de rivière",
+          "data": {
+            "scan_interval_minutes": "Intervalle de collecte (min)",
+            "stale_hours": "Seuil de fraîcheur (h)"
+          },
+          "data_description": {
+            "scan_interval_minutes": "De 15 à 1 440 minutes. Hub’Eau se met à jour toutes les 5 minutes.",
+            "stale_hours": "De 1 à 72 heures à compter de la date de mesure."
+          }
+        },
       "init": {
         "title": "Station piézométrique",
         "menu_options": {

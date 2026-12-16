@@ -172,6 +172,18 @@ class LatestTests(unittest.IsolatedAsyncioTestCase):
             obs = await api.latest("K490003010", now=NOW)
             self.assertEqual(obs.height.status, "Pré-validée")
 
+    async def test_short_probe_window_has_no_reference(self):
+        rows = [row("H", 5, 100.0), row("H", 24 * 60 + 5, 90.0)]
+        api, session = client(envelope(rows))
+        obs = await api.latest("K490003010", now=NOW, window=timedelta(hours=6), max_rows=4)
+        self.assertIsNone(obs.height_24h)
+        params = session.calls[0][1]
+        self.assertEqual((params["date_debut_obs"], params["size"]), ("2026-12-16T06:45:00Z", 4))
+        for window, size in ((timedelta(minutes=30), 4), (timedelta(hours=30), 4),
+                             (timedelta(hours=6), 0), (timedelta(hours=6), 1001)):
+            with self.assertRaises(ValueError):
+                await api.latest("K490003010", now=NOW, window=window, max_rows=size)
+
     async def test_transport_errors_propagate(self):
         api, _ = client(Response(429, {}, {"Content-Type": "application/json", "Retry-After": "60"}))
         with self.assertRaises(RateLimited) as caught:

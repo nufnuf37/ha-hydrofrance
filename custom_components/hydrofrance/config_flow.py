@@ -34,6 +34,8 @@ from .historical_import import ImportRange
 from .history_ha import HistoryJobs
 from .runtime import create_bdlisa_client, create_client, create_geo_client
 
+from .const import HYDROMETRY_ENTRY_TYPE
+from .hydrometry_flow import HydrometryOptionsFlow, RiverStationFlow
 from .udi_flow import DistributionNetworkFlow, DistributionNetworkOptionsFlow, UDI_ENTRY_TYPE
 
 MAX_PROBES = 24
@@ -41,7 +43,9 @@ DISCOVERY_TIMEOUT = 90
 _LOGGER = logging.getLogger(__name__)
 
 
-class HydroFranceConfigFlow(DistributionNetworkFlow, config_entries.ConfigFlow, domain=DOMAIN):
+class HydroFranceConfigFlow(
+    RiverStationFlow, DistributionNetworkFlow, config_entries.ConfigFlow, domain=DOMAIN
+):
     VERSION = 1
 
     @staticmethod
@@ -49,6 +53,8 @@ class HydroFranceConfigFlow(DistributionNetworkFlow, config_entries.ConfigFlow, 
     def async_get_options_flow(config_entry):
         if config_entry.data.get("entry_type") == UDI_ENTRY_TYPE:
             return DistributionNetworkOptionsFlow()
+        if config_entry.data.get("entry_type") == HYDROMETRY_ENTRY_TYPE:
+            return HydrometryOptionsFlow()
         return HydroFranceOptionsFlow()
 
     def __init__(self):
@@ -59,7 +65,8 @@ class HydroFranceConfigFlow(DistributionNetworkFlow, config_entries.ConfigFlow, 
 
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
-            step_id="user", menu_options=["home", "coordinates", "commune", "bss", "udi"]
+            step_id="user",
+            menu_options=["home", "coordinates", "commune", "bss", "udi", "hydrometry"],
         )
 
     async def async_step_reconfigure(self, user_input=None):

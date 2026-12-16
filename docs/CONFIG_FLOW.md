@@ -47,3 +47,15 @@ Config entry par lieu avec subentries par station/module si support et UX valid�
 ### Compatibilité des entrées piézométriques existantes
 
 Le MVP utilise une entrée Home Assistant par station. Pour changer de station, ajouter la nouvelle station par l’assistant de configuration. L’entrée précédente garde son identité et ses séries Recorder. Les modifications d’intervalle et de fraîcheur restent des options de la même entrée. Les entrées version 1 issues du premier MVP peuvent contenir `aquifer_codes` avec `bss_id` et `code_bss`. Le test natif conserve ce format, les paramètres par défaut et les cinq identifiants après rechargement. Ce scénario vérifie la lecture d’une entrée existante. Il ne couvre pas un rollback de base Recorder.
+
+## Stations de rivière / River stations
+
+Le menu « Suivre une station de rivière » crée une entrée par station hydrométrique Hub’Eau (#48, #51). Recherche autour du domicile, de coordonnées ou du centre public d’une commune, ou saisie directe d’un code de station de 10 caractères. Un nom de rivière facultatif filtre les résultats sans tenir compte de la casse ni des accents. Le nom de la station n’est utilisé que si le référentiel ne donne pas la rivière.
+
+Seules les stations en service sont proposées, après une sonde légère : les quatre dernières lignes sur 26 h, une requête par station, au plus 24 stations et 90 s. Une station doit avoir une hauteur ou un débit de moins de 6 h. Une station sans débit reste valide. Le choix est vérifié de nouveau avant la création. L’entrée enregistre le code de station, le code de site, le nom et la rivière publics, jamais les coordonnées de recherche. Son identifiant unique est `hydrometry:<code_station>`.
+
+Les options règlent la cadence (15–1 440 min, 30 par défaut ; Hub’Eau publie toutes les 5 min) et le seuil de fraîcheur (1–72 h, 6 par défaut). Une station proche ne renseigne pas le risque d’inondation au domicile ; la vigilance officielle relève de Vigicrues (#57).
+
+Brique partielle : l’entrée se charge sans entité. La collecte, les capteurs hauteur et débit et la variation sur 24 h suivent (#49, #50).
+
+One entry per Hub’Eau river station, found around home, coordinates or a town centre, or by station code, with an optional accent-insensitive river filter. Only in-service stations with a height or discharge under 6 hours old are offered; the choice is rechecked before creation. Search coordinates are never stored. Options: polling 15–1,440 min (default 30), freshness 1–72 h (default 6). Entities follow in #49/#50.
