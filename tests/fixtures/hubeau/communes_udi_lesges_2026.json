@@ -1,0 +1,26 @@
+{
+ "_source": "GET /api/v1/qualite_eau_potable/communes_udi?code_commune=02421&annee=2026&size=20 — Lesges (rural), 2026 edition: network change between editions",
+ "_captured_at": "2026-12-16T23:30:32Z",
+ "_status": 200,
+ "_content_type": "application/json",
+ "_sha256": "5777b643fc1dda056a873dbbf3bf11a3477efb2830174e00de0de9142efb749e",
+ "response": {
+  "count": 1,
+  "first": "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/communes_udi?code_commune=02421&annee=2026&page=1&size=20",
+  "last": null,
+  "prev": null,
+  "next": null,
+  "api_version": "1.1.0",
+  "data": [
+   {
+    "code_commune": "02421",
+    "nom_commune": "LESGES",
+    "nom_quartier": "-",
+    "code_reseau": "002001261",
+    "nom_reseau": "UDI  DE LA VALLEE DE LA VESLE",
+    "debut_alim": "2026-01-01",
+    "annee": "2026"
+   }
+  ]
+ }
+}

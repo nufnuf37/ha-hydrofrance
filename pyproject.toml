@@ -8,6 +8,7 @@ files = [
   "custom_components/hydrofrance/historical_statistics.py",
   "custom_components/hydrofrance/trends.py",
   "custom_components/hydrofrance/api/hydrometry.py",
+  "custom_components/hydrofrance/api/hubeau_udi.py",
 ]
 
 [tool.coverage.run]
@@ -18,6 +19,7 @@ include = [
   "custom_components/hydrofrance/historical_statistics.py",
   "custom_components/hydrofrance/trends.py",
   "custom_components/hydrofrance/api/hydrometry.py",
+  "custom_components/hydrofrance/api/hubeau_udi.py",
 ]
 
 [tool.coverage.report]
