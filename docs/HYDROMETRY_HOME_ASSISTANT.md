@@ -39,7 +39,7 @@ Comportement :
 - Hauteur et débit gardent chacun leur horodatage et leur fraîcheur. Une grandeur trop ancienne devient indisponible sans masquer l’autre.
 - La fraîcheur est réévaluée toutes les 5 minutes, même pendant une panne longue de la source.
 - Une variation est indisponible s’il n’existe pas de mesure à environ 24 h, sans estimation.
-- Hauteur et débit ont la classe d’état `measurement` : Recorder compile des statistiques horaires.
+- Hauteur, débit et variations sur 24 h ont la classe d’état `measurement` : Recorder compile des statistiques horaires (moyenne, minimum, maximum).
 
 Le diagnostic téléchargeable de l’entrée contient le code de la station, le code du site, la rivière, les options, l’état de collecte et, pour chaque grandeur, sa disponibilité, sa date et sa fraîcheur. Il ne contient aucune coordonnée.
 
@@ -118,6 +118,8 @@ Trois niveaux de preuve sont distingués :
   - **Recherche filtrée** : autour du centre public de Tours (API Géo), dans un rayon de 20 km, le filtre `Cher` n’a proposé que « Le Cher à Tours - Pont Saint-Sauveur » (K671091001, 2,7 km). Le formulaire a été annulé sans créer d’entrée.
   - **Diagnostic** : téléchargé, sans aucune coordonnée.
   - **Options** : 60 min / 12 h ont été relues dans le diagnostic, puis le retour à 30 min / 6 h a été vérifié. Les identifiants n’ont pas changé.
+  - **Statistiques horaires** : le 16 décembre à 16 h 13 UTC, Recorder contenait une première statistique horaire, commençant à 15 h UTC, pour la hauteur (1,149 m), le débit (197 m³/s) et les deux variations (+0,149 m, +38 m³/s). La date de dernière mesure n’en a pas, comme prévu. Cette lecture a été faite en lecture seule sur la base Recorder du conteneur DEV.
+  - **Cartes natives** : la carte `history-graph` a été vue sur un tableau de bord DEV, avec les valeurs et unités attendues. Les cartes `entities` et `statistics-graph` du guide n’ont pas été vues dans leur forme exacte : au moment de l’essai, la carte de statistiques affichait « Aucune statistique trouvée », avant la première compilation horaire.
   - **Redémarrage du conteneur DEV** : les 28 identifiants d’entités HydroFrance (rivière, deux piézomètres dont BSS003FVEA, deux entrées UDI dont Paris) et les premiers points Recorder des 17 capteurs existants ont été retrouvés à l’identique. Les capteurs de rivière ont repris des valeurs numériques.
 - **Non vérifié en réel** :
   - panne réelle de Hub’Eau : seule la panne simulée en CI est couverte ;
@@ -129,6 +131,7 @@ Trois niveaux de preuve sont distingués :
 Each station creates seven entities:
 - height (m) and discharge (m³/s), each with its own measurement time, qualification, status and method;
 - 24-hour changes against the reading closest to 24 hours earlier (±30 min), with the covered period;
+- height, discharge and 24-hour changes use the `measurement` state class, so Recorder compiles hourly statistics;
 - a last-measurement timestamp;
 - source-unavailable and stale-data problem sensors.
 
@@ -140,4 +143,4 @@ The data are observations only:
 - Recent values are raw and may be revised within a month.
 - Some stations publish no discharge.
 
-The 16 December 2026 acceptance on HA DEV 2026.10.4 is recorded above. Simulated CI tests, the real API reading and the DEV acceptance are three separate levels of evidence.
+The 16 December 2026 acceptance on HA DEV 2026.10.4 is recorded above, including the first hourly statistics (15:00 UTC) read from Recorder and the dashboard cards that were actually seen. Simulated CI tests, the real API reading and the DEV acceptance are three separate levels of evidence.
