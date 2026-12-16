@@ -82,6 +82,7 @@ class LatestTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(obs.height.measured_at, datetime(2026, 12, 16, 12, tzinfo=timezone.utc))
         self.assertEqual(obs.flow.method, "Calculée")
         self.assertEqual(obs.height.status, "Brute")
+        self.assertEqual(obs.height.qualification, "Non qualifiée")
         # The fixture covers 10 minutes: no 24-hour reference, no invented change.
         self.assertIsNone(obs.height_24h)
         self.assertIsNone(obs.flow_24h)
