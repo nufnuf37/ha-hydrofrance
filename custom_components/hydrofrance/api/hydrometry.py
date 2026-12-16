@@ -1,0 +1,221 @@
+"""Hub'Eau Hydrometry v2 adapter for the qualified subset of the API.
+
+See docs/api/HYDROMETRY_EVIDENCE.md: heights are published in mm and
+discharges in l/s, dates in UTC; real-time data cover about one month.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta, timezone
+import math
+import re
+from typing import Any
+
+from ..models import HydrometricObservation, HydrometricReading
+from .http import ApiResponseError, JsonClient
+from .piezometry import distance_km, number, rows
+
+BASE = "https://hubeau.eaufrance.fr/api/v2/hydrometrie"
+LATEST_WINDOW = timedelta(hours=26)
+LATEST_MAX_ROWS = 1000
+VARIATION_TOLERANCE = timedelta(minutes=30)
+# Source units: H in millimetres, Q in litres per second.
+_SI_FACTOR = {"H": 0.001, "Q": 0.001}
+STATION_CODE = re.compile(r"^[A-Z0-9]{10}$")
+
+
+@dataclass(frozen=True, slots=True)
+class HydrometricStation:
+    code_station: str
+    code_site: str
+    name: str
+    river: str | None
+    commune: str | None
+    commune_insee: str | None
+    longitude: float | None
+    latitude: float | None
+    in_service: bool | None
+    closed_at: str | None
+    station_type: str | None
+    distance_km: float | None = None
+
+
+def normalize_station_code(value: str) -> str:
+    code = value.strip().upper() if isinstance(value, str) else ""
+    if not STATION_CODE.fullmatch(code):
+        raise ValueError("Invalid hydrometric station code")
+    return code
+
+
+def _text(value: Any) -> str | None:
+    return (value.strip() or None) if isinstance(value, str) else None
+
+
+def station_reference(row: dict[str, Any]) -> HydrometricStation:
+    code, site = row.get("code_station"), row.get("code_site")
+    if not (isinstance(code, str) and code and isinstance(site, str) and site):
+        raise ApiResponseError("Invalid hydrometric station identity")
+    lon, lat = None, None
+    geometry = row.get("geometry")
+    if isinstance(geometry, dict) and geometry.get("type") == "Point":
+        coords = geometry.get("coordinates")
+        if (isinstance(coords, list) and len(coords) >= 2
+                and all(type(v) in (int, float) and math.isfinite(v) for v in coords[:2])
+                and -180 <= coords[0] <= 180 and -90 <= coords[1] <= 90):
+            lon, lat = float(coords[0]), float(coords[1])
+    in_service = row.get("en_service")
+    return HydrometricStation(
+        code_station=code,
+        code_site=site,
+        name=_text(row.get("libelle_station")) or code,
+        river=_text(row.get("libelle_cours_eau")),
+        commune=_text(row.get("libelle_commune")),
+        commune_insee=_text(row.get("code_commune_station")),
+        longitude=lon,
+        latitude=lat,
+        in_service=in_service if isinstance(in_service, bool) else None,
+        closed_at=_text(row.get("date_fermeture_station")),
+        station_type=_text(row.get("type_station")),
+    )
+
+
+def parse_reading(row: dict[str, Any]) -> tuple[str, str, HydrometricReading] | None:
+    """Return (station, quantity, reading); None for a row without a value."""
+    try:
+        station, quantity = row["code_station"], row["grandeur_hydro"]
+        if not isinstance(station, str) or quantity not in _SI_FACTOR:
+            raise ValueError("Invalid station or quantity")
+        value = number(row.get("resultat_obs"))
+        if value is None:
+            # A missing value is never converted to zero.
+            return None
+        measured_at = datetime.fromisoformat(row["date_obs"])
+        if measured_at.utcoffset() is None:
+            raise ValueError("Missing timezone")
+        labels = [row.get(key) for key in (
+            "libelle_qualification_obs", "libelle_statut", "libelle_methode_obs",
+        )]
+        if any(label is not None and not isinstance(label, str) for label in labels):
+            raise ValueError("Invalid quality labels")
+        return station, quantity, HydrometricReading(
+            value * _SI_FACTOR[quantity], measured_at.astimezone(timezone.utc), *labels,
+        )
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        raise ApiResponseError("Invalid hydrometric observation") from exc
+
+
+def reference_24h(readings: list[HydrometricReading]) -> HydrometricReading | None:
+    """Pick the reading closest to 24 h before the latest, within tolerance."""
+    if not readings:
+        return None
+    target = readings[0].measured_at - timedelta(hours=24)
+    best = min(readings, key=lambda r: (abs(r.measured_at - target), r.measured_at))
+    return best if abs(best.measured_at - target) <= VARIATION_TOLERANCE else None
+
+
+def _label_rank(reading: HydrometricReading) -> tuple[bool, str, str, str]:
+    """Prefer a reviewed status over raw data, then a stable text order."""
+    return (reading.status not in (None, "Brute"), reading.status or "",
+            reading.qualification or "", reading.method or "")
+
+
+class HydrometryClient:
+    def __init__(self, http: JsonClient):
+        self._http = http
+
+    async def station_by_code(self, code: str) -> HydrometricStation | None:
+        code = normalize_station_code(code)
+        payload = await self._http.get(BASE + "/referentiel/stations", {
+            "code_station": code, "size": 2, "format": "json",
+        })
+        stations = rows(payload)
+        if not stations:
+            return None
+        if len(stations) != 1 or payload.get("next") or stations[0].get("code_station") != code:
+            raise ApiResponseError("Expected one station matching the identifier")
+        return station_reference(stations[0])
+
+    async def latest(
+        self, code: str, *, now: datetime | None = None
+    ) -> HydrometricObservation | None:
+        """Read the last 26 hours of H and Q for one station in one request."""
+        code = normalize_station_code(code)
+        now = now or datetime.now(timezone.utc)
+        if now.utcoffset() is None:
+            raise ValueError("Timestamp must be timezone aware")
+        since = now.astimezone(timezone.utc) - LATEST_WINDOW
+        payload = await self._http.get(BASE + "/observations_tr", {
+            "code_entite": code, "grandeur_hydro": "H,Q",
+            "date_debut_obs": since.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "sort": "desc", "size": LATEST_MAX_ROWS, "format": "json",
+        })
+        retrieved_at = datetime.now(timezone.utc)
+        series: dict[str, dict[datetime, HydrometricReading]] = {"H": {}, "Q": {}}
+        records = rows(payload)
+        # A truncated window may miss the reading closest to 24 hours ago.
+        count = payload.get("count")
+        truncated = bool(payload.get("next")) or (type(count) is int and count > len(records))
+        for raw in records:
+            if raw.get("code_station") != code:
+                raise ApiResponseError("Upstream returned another station")
+            parsed = parse_reading(raw)
+            if parsed is None:
+                continue
+            _, quantity, reading = parsed
+            previous = series[quantity].get(reading.measured_at)
+            if previous is not None:
+                if previous.value != reading.value:
+                    raise ApiResponseError("Conflicting observations at the same instant")
+                # Same value with other labels: keep a deterministic choice.
+                reading = max(previous, reading, key=_label_rank)
+            series[quantity][reading.measured_at] = reading
+        # Sort locally: the source order is not relied upon.
+        ordered = {
+            quantity: [values[t] for t in sorted(values, reverse=True)]
+            for quantity, values in series.items()
+        }
+        if not ordered["H"] and not ordered["Q"]:
+            return None
+        return HydrometricObservation(
+            code_station=code,
+            retrieved_at=retrieved_at,
+            height=ordered["H"][0] if ordered["H"] else None,
+            flow=ordered["Q"][0] if ordered["Q"] else None,
+            height_24h=None if truncated else reference_24h(ordered["H"]),
+            flow_24h=None if truncated else reference_24h(ordered["Q"]),
+        )
+
+    async def discover(
+        self, lat: float, lon: float, radius_km: float = 20, *,
+        in_service_only: bool = True, max_pages: int = 10,
+    ) -> list[HydrometricStation]:
+        if not (-89 <= lat <= 89 and -180 <= lon <= 180 and 1 <= radius_km <= 100
+                and 1 <= max_pages <= 20):
+            raise ValueError("Invalid search bounds")
+        dy = radius_km / 110.5
+        dx = radius_km / (110.5 * math.cos(math.radians(lat)))
+        if lat - dy < -90 or lat + dy > 90 or lon - dx < -180 or lon + dx > 180:
+            raise ValueError("Search crosses unsupported geographic boundary")
+        bbox = ",".join(str(round(v, 6)) for v in (lon - dx, lat - dy, lon + dx, lat + dy))
+        params: dict[str, str | int | float] = {"bbox": bbox, "size": 100, "format": "json"}
+        if in_service_only:
+            params["en_service"] = "true"
+        found: dict[str, HydrometricStation] = {}
+        for page in range(1, max_pages + 1):
+            payload = await self._http.get(BASE + "/referentiel/stations", {**params, "page": page})
+            for row in rows(payload):
+                try:
+                    station = station_reference(row)
+                except ApiResponseError:
+                    continue
+                if station.latitude is None or station.longitude is None:
+                    continue
+                if in_service_only and station.in_service is False:
+                    continue
+                distance = distance_km(lat, lon, station.latitude, station.longitude)
+                if distance <= radius_km:
+                    found[station.code_station] = replace(station, distance_km=distance)
+            if not payload.get("next"):
+                return sorted(found.values(), key=lambda s: (s.distance_km or 0, s.code_station))
+        raise ApiResponseError("Station pagination limit reached")
+

@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 
 from custom_components.hydrofrance.api.http import ApiUnavailable, RateLimited
 from custom_components.hydrofrance.models import GroundwaterObservation
-from custom_components.hydrofrance.polling import SharedPolling
+from custom_components.hydrofrance.polling import SharedPolling, groundwater_identity
 
 
 def observation(station):
@@ -18,7 +18,7 @@ class PollingTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.now = 0.0
         self.fetch = AsyncMock(side_effect=observation)
-        self.polling = SharedPolling(self.fetch, interval=100, error_interval=10,
+        self.polling = SharedPolling(self.fetch, identity=groundwater_identity, interval=100, error_interval=10,
                                      max_stations=2, clock=lambda: self.now)
 
     async def asyncTearDown(self):

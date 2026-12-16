@@ -671,7 +671,7 @@ async def test_two_entries_isolate_failure_and_recover(hass):
     with (
         patch("custom_components.hydrofrance.runtime.create_client", return_value=client) as factory,
         patch("custom_components.hydrofrance.runtime.SharedPolling",
-              side_effect=lambda fetch: SharedPolling(fetch, clock=lambda: clock)),
+              side_effect=lambda fetch, **kwargs: SharedPolling(fetch, **kwargs, clock=lambda: clock)),
     ):
         for entry in entries:
             entry.add_to_hass(hass)
