@@ -118,10 +118,10 @@ Trois niveaux de preuve sont distingués :
   - **Recherche filtrée** : autour du centre public de Tours (API Géo), dans un rayon de 20 km, le filtre `Cher` n’a proposé que « Le Cher à Tours - Pont Saint-Sauveur » (K671091001, 2,7 km). Le formulaire a été annulé sans créer d’entrée.
   - **Diagnostic** : téléchargé, sans aucune coordonnée.
   - **Options** : 60 min / 12 h ont été relues dans le diagnostic, puis le retour à 30 min / 6 h a été vérifié. Les identifiants n’ont pas changé.
-  - **Statistiques horaires** : le 16 décembre à 16 h 13 UTC, Recorder contenait une première statistique horaire, commençant à 15 h UTC, pour la hauteur (1,149 m), le débit (197 m³/s) et les deux variations (+0,149 m, +38 m³/s). La date de dernière mesure n’en a pas, comme prévu. Cette lecture a été faite en lecture seule sur la base Recorder du conteneur DEV.
-  - **Cartes natives** : la carte `history-graph` a été vue sur un tableau de bord DEV, avec les valeurs et unités attendues. Les cartes `entities` et `statistics-graph` du guide n’ont pas été vues dans leur forme exacte : au moment de l’essai, la carte de statistiques affichait « Aucune statistique trouvée », avant la première compilation horaire.
+  - **Statistiques horaires** : relues le 16 décembre à 22 h 35 UTC par l’API WebSocket de Home Assistant (`recorder/statistics_during_period`), en lecture seule. Une statistique horaire existe pour la période de 15 h à 16 h UTC sur la hauteur (1,149 m), le débit (197 m³/s) et les deux variations (+0,149 m, +38 m³/s), avec moyenne, minimum et maximum égaux à ces valeurs. La date de dernière mesure n’en a pas, ce qui est normal pour un horodatage.
   - **Redémarrage du conteneur DEV** : les 28 identifiants d’entités HydroFrance (rivière, deux piézomètres dont BSS003FVEA, deux entrées UDI dont Paris) et les premiers points Recorder des 17 capteurs existants ont été retrouvés à l’identique. Les capteurs de rivière ont repris des valeurs numériques.
 - **Non vérifié en réel** :
+  - rendu visuel des trois cartes natives de ce guide sur un tableau de bord DEV ;
   - panne réelle de Hub’Eau : seule la panne simulée en CI est couverte ;
   - hauteur négative réelle ;
   - révision d’une valeur brute.
@@ -143,4 +143,4 @@ The data are observations only:
 - Recent values are raw and may be revised within a month.
 - Some stations publish no discharge.
 
-The 16 December 2026 acceptance on HA DEV 2026.10.4 is recorded above, including the first hourly statistics (15:00 UTC) read from Recorder and the dashboard cards that were actually seen. Simulated CI tests, the real API reading and the DEV acceptance are three separate levels of evidence.
+The 16 December 2026 acceptance on HA DEV 2026.10.4 is recorded above, including the first hourly statistics (15:00–16:00 UTC) read through the Home Assistant WebSocket API. The visual rendering of the three dashboard cards has not been checked yet. Simulated CI tests, the real API reading and the DEV acceptance are three separate levels of evidence.

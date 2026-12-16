@@ -171,8 +171,8 @@ Recette HA DEV du 16 décembre 2026 (HA 2026.10.4, code `0602102`) :
 - Le diagnostic ne contient aucune coordonnée.
 - Les options 60 min / 12 h ont été appliquées, puis les valeurs par défaut restaurées.
 - Après le redémarrage du conteneur DEV, les 28 identifiants HydroFrance et les premiers points Recorder des 17 capteurs existants (BSS003FVEA, BSS000SYKG, UDI de Paris et de Lesges) sont identiques.
-- Le 16 décembre à 16 h 13 UTC, Recorder contenait une première statistique horaire (15 h UTC) pour la hauteur, le débit et les deux variations de la Loire, avec les valeurs ci-dessus.
-- Sur un tableau de bord DEV, la carte `history-graph` a été vue avec les valeurs attendues. Les cartes `entities` et `statistics-graph` du guide n’ont pas été vues dans leur forme exacte.
+- Statistiques horaires relues le 16 décembre à 22 h 35 UTC par l’API WebSocket : la période de 15 h à 16 h UTC existe pour la hauteur, le débit et les deux variations de la Loire, avec les valeurs ci-dessus ; la date de mesure n’en a pas, ce qui est normal.
+- Le rendu visuel des trois cartes natives du guide n’a pas encore été vérifié.
 - La station de la Loire reste configurée sur DEV à la demande du mainteneur.
 
 Non vérifié en réel : une panne de Hub’Eau (seule la panne simulée en CI est couverte), une hauteur négative et la révision d’une valeur brute. Défaut connu, non traité : la piézométrie ne réévalue pas sa fraîcheur pendant une panne longue, contrairement aux stations de rivière. Suites ouvertes : #180 (attribution des sources sur les autres modules), #181 (historique initial par exports en masse), #182 (API ONDE) et #183 (température des cours d’eau).
