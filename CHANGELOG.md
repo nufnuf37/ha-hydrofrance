@@ -13,6 +13,7 @@
 - Qualification des contrats Hub’Eau Hydrométrie v2 et fixtures publiques (Loire et Cher à Tours, Choisille à Fondettes).
 - Adaptateur Hub’Eau Hydrométrie : hauteur et débit en unités SI, variation sur 24 h, collecte partagée.
 - Configuration d’une station de rivière : recherche par domicile, coordonnées, commune ou code, filtre par rivière, options de cadence et de fraîcheur.
+- Capteurs de rivière : hauteur, débit, variations sur 24 h, date de mesure, diagnostics de source et de fraîcheur, attribution des données et lien Hydroportail.
 
 ### Statistiques ADES
 

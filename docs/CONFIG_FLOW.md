@@ -56,6 +56,6 @@ Seules les stations en service sont proposées, après une sonde légère : les 
 
 Les options règlent la cadence (15–1 440 min, 30 par défaut ; Hub’Eau publie toutes les 5 min) et le seuil de fraîcheur (1–72 h, 6 par défaut). Une station proche ne renseigne pas le risque d’inondation au domicile ; la vigilance officielle relève de Vigicrues (#57).
 
-Brique partielle : l’entrée se charge sans entité. La collecte, les capteurs hauteur et débit et la variation sur 24 h suivent (#49, #50).
+L’entrée crée les capteurs décrits dans le [catalogue des entités](ENTITY_CATALOG.md) : hauteur, débit, variations sur 24 h, date de mesure et diagnostics (#49, #50). Les options s’appliquent sans rechargement.
 
-One entry per Hub’Eau river station, found around home, coordinates or a town centre, or by station code, with an optional accent-insensitive river filter. Only in-service stations with a height or discharge under 6 hours old are offered; the choice is rechecked before creation. Search coordinates are never stored. Options: polling 15–1,440 min (default 30), freshness 1–72 h (default 6). Entities follow in #49/#50.
+One entry per Hub’Eau river station, found around home, coordinates or a town centre, or by station code, with an optional accent-insensitive river filter. Only in-service stations with a height or discharge under 6 hours old are offered; the choice is rechecked before creation. Search coordinates are never stored. Options: polling 15–1,440 min (default 30), freshness 1–72 h (default 6), applied without reload. Entities: height, discharge, 24-hour changes, measurement time and diagnostics.
