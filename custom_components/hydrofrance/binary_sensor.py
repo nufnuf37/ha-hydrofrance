@@ -4,10 +4,16 @@ from datetime import datetime, timezone
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.helpers.entity import EntityCategory
 
+from .const import HYDROMETRY_ENTRY_TYPE
 from .entity import StationEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    if entry.data.get("entry_type") == HYDROMETRY_ENTRY_TYPE:
+        from .hydrometry_ha import river_binary_sensors
+
+        async_add_entities(river_binary_sensors(entry.runtime_data))
+        return
     async_add_entities([
         SourceProblem(entry.runtime_data, "source_unavailable"),
         StaleProblem(entry.runtime_data, "stale_data"),

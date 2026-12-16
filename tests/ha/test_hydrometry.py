@@ -1,0 +1,217 @@
+"""Native Home Assistant coverage for river collection and entities (#49, #50).
+
+Public station codes; observations are simulated around the real values of
+16 December 2026 (Loire at Tours: 1.144 m, 196 m³/s).
+"""
+from datetime import datetime, timedelta, timezone
+from unittest.mock import AsyncMock, patch
+
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from homeassistant import config_entries
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+
+from custom_components.hydrofrance.api.http import ApiUnavailable
+from custom_components.hydrofrance.const import DOMAIN
+from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
+from custom_components.hydrofrance.hydrometry_ha import ATTRIBUTION, RUNTIME_KEY
+from custom_components.hydrofrance.models import HydrometricObservation, HydrometricReading
+from custom_components.hydrofrance.polling import SharedPolling
+
+CLIENT = "custom_components.hydrofrance.hydrometry_ha.create_hydrometry_client"
+POLLING = "custom_components.hydrofrance.hydrometry_ha.SharedPolling"
+
+
+def reading(value, age=timedelta(minutes=10), status="Brute"):
+    return HydrometricReading(value, datetime.now(timezone.utc) - age, "Non qualifiée", status, "Mesurée")
+
+
+def observation(code, height=1.144, flow=196.0, with_reference=True, age=timedelta(minutes=10)):
+    day = timedelta(hours=24)
+    return HydrometricObservation(
+        code, datetime.now(timezone.utc),
+        reading(height, age) if height is not None else None,
+        reading(flow, age) if flow is not None else None,
+        reading(1.0, age + day) if with_reference and height is not None else None,
+        reading(180.0, age + day) if with_reference and flow is not None else None,
+    )
+
+
+def entry(code, name, minutes=None, river="la Loire"):
+    return MockConfigEntry(
+        domain=DOMAIN, unique_id=f"hydrometry:{code}", title=name,
+        data={"entry_type": "hydrometry", "code_station": code, "code_site": code[:8],
+              "name": name, "river": river},
+        options={"scan_interval_minutes": minutes} if minutes else {},
+    )
+
+
+def entity_id(hass, code, platform, key):
+    result = er.async_get(hass).async_get_entity_id(platform, DOMAIN, f"hydrometry:{code}:{key}")
+    assert result, key
+    return result
+
+
+async def test_entities_values_attribution_and_device(hass):
+    client = AsyncMock()
+    client.latest.side_effect = lambda code: observation(code)
+    loire = entry("K490003010", "La Loire à Tours - Pont Mirabeau")
+    loire.add_to_hass(hass)
+    with patch(CLIENT, return_value=client):
+        assert await hass.config_entries.async_setup(loire.entry_id)
+        await hass.async_block_till_done()
+
+    height = hass.states.get(entity_id(hass, "K490003010", "sensor", "river_height"))
+    flow = hass.states.get(entity_id(hass, "K490003010", "sensor", "river_flow"))
+    assert float(height.state) == 1.144 and height.attributes["unit_of_measurement"] == "m"
+    assert float(flow.state) == 196.0 and flow.attributes["unit_of_measurement"] == "m³/s"
+    assert height.attributes["attribution"] == ATTRIBUTION
+    assert height.attributes["status"] == "Brute"
+    change = hass.states.get(entity_id(hass, "K490003010", "sensor", "river_height_change_24h"))
+    assert round(float(change.state), 3) == 0.144
+    assert change.attributes["covered_hours"] == 24.0
+    flow_change = hass.states.get(entity_id(hass, "K490003010", "sensor", "river_flow_change_24h"))
+    assert float(flow_change.state) == 16.0
+    last = hass.states.get(entity_id(hass, "K490003010", "sensor", "river_last_observation"))
+    assert last.attributes["code_station"] == "K490003010"
+    assert hass.states.get(entity_id(hass, "K490003010", "binary_sensor", "source_unavailable")).state == "off"
+    assert hass.states.get(entity_id(hass, "K490003010", "binary_sensor", "stale_data")).state == "off"
+
+    device = dr.async_get(hass).async_get_device({(DOMAIN, "hydrometry:K490003010")})
+    assert device.configuration_url == "https://www.hydro.eaufrance.fr/stationhydro/K490003010/fiche"
+    client.latest.assert_awaited_once_with("K490003010")
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, loire)
+    assert diagnostics["collection_status"] == "ok"
+    assert diagnostics["quantities"]["flow"]["available"] is True
+    assert diagnostics["collection_interval_minutes"] == 30
+    for private in ("latitude", "longitude"):
+        assert private not in str(diagnostics)
+
+
+async def test_missing_discharge_and_reference_stay_unknown(hass):
+    client = AsyncMock()
+    client.latest.side_effect = lambda code: observation(code, flow=None, with_reference=False)
+    choisille = entry("K493000201", "La Choisille à Fondettes", river="la Choisille")
+    choisille.add_to_hass(hass)
+    with patch(CLIENT, return_value=client):
+        assert await hass.config_entries.async_setup(choisille.entry_id)
+        await hass.async_block_till_done()
+    assert float(hass.states.get(entity_id(hass, "K493000201", "sensor", "river_height")).state) == 1.144
+    # No discharge: unknown, never zero.
+    assert hass.states.get(entity_id(hass, "K493000201", "sensor", "river_flow")).state == "unknown"
+    for key in ("river_height_change_24h", "river_flow_change_24h"):
+        assert hass.states.get(entity_id(hass, "K493000201", "sensor", key)).state == "unavailable"
+
+
+async def test_stale_quantity_is_unavailable(hass):
+    client = AsyncMock()
+    client.latest.side_effect = lambda code: observation(code, age=timedelta(hours=8))
+    cher = entry("K671091001", "Le Cher à Tours", river="le Cher")
+    cher.add_to_hass(hass)
+    with patch(CLIENT, return_value=client):
+        assert await hass.config_entries.async_setup(cher.entry_id)
+        await hass.async_block_till_done()
+    assert hass.states.get(entity_id(hass, "K671091001", "sensor", "river_height")).state == "unavailable"
+    assert hass.states.get(entity_id(hass, "K671091001", "binary_sensor", "stale_data")).state == "on"
+
+    # A wider freshness threshold applies without reloading the entry.
+    hass.config_entries.async_update_entry(cher, options={"stale_hours": 12})
+    await hass.async_block_till_done()
+    assert float(hass.states.get(entity_id(hass, "K671091001", "sensor", "river_height")).state) == 1.144
+    assert hass.states.get(entity_id(hass, "K671091001", "binary_sensor", "stale_data")).state == "off"
+    assert client.latest.await_count == 1
+
+
+async def test_two_stations_outage_recovery_and_stable_ids(hass):
+    clock = 0.0
+    client = AsyncMock()
+    client.latest.side_effect = [
+        observation("K490003010"), observation("K671091001", height=0.567, flow=26.2),
+        ApiUnavailable("Simulated outage lat=47.39 token=fake"), observation("K490003010", height=1.2),
+    ]
+    loire = entry("K490003010", "La Loire à Tours", minutes=30)
+    cher = entry("K671091001", "Le Cher à Tours", minutes=120, river="le Cher")
+    with patch(CLIENT, return_value=client) as factory, patch(
+        POLLING, side_effect=lambda fetch, **kwargs: SharedPolling(fetch, **kwargs, clock=lambda: clock),
+    ):
+        for item in (loire, cher):
+            item.add_to_hass(hass)
+            assert await hass.config_entries.async_setup(item.entry_id)
+            await hass.async_block_till_done()
+        factory.assert_called_once_with(hass)
+        assert loire.runtime_data.polling is cher.runtime_data.polling
+        loire_height = entity_id(hass, "K490003010", "sensor", "river_height")
+        cher_height = entity_id(hass, "K671091001", "sensor", "river_height")
+        problem = entity_id(hass, "K490003010", "binary_sensor", "source_unavailable")
+
+        clock = 1800  # Loire due (30 min); Cher cached (120 min).
+        await loire.runtime_data.async_refresh()
+        await cher.runtime_data.async_refresh()
+        assert hass.states.get(loire_height).state == "unavailable"
+        assert hass.states.get(problem).state == "on"
+        assert float(hass.states.get(cher_height).state) == 0.567
+        failed = await async_get_config_entry_diagnostics(hass, loire)
+        assert failed["collection_status"] == "unavailable"
+        assert "fake" not in str(failed) and "47.39" not in str(failed)
+
+        clock = 2100  # Error retry after 5 minutes.
+        await loire.runtime_data.async_refresh()
+        assert float(hass.states.get(loire_height).state) == 1.2
+        assert hass.states.get(problem).state == "off"
+        assert client.latest.await_count == 4
+
+        assert await hass.config_entries.async_unload(loire.entry_id)
+        assert float(hass.states.get(cher_height).state) == 0.567
+        assert hass.data[RUNTIME_KEY].entries == {cher.entry_id}
+        assert await hass.config_entries.async_setup(loire.entry_id)
+        await hass.async_block_till_done()
+        assert entity_id(hass, "K490003010", "sensor", "river_height") == loire_height
+
+        assert await hass.config_entries.async_unload(loire.entry_id)
+        assert await hass.config_entries.async_unload(cher.entry_id)
+        assert RUNTIME_KEY not in hass.data
+
+
+async def test_first_refresh_failure_retries_and_releases_runtime(hass):
+    client = AsyncMock()
+    client.latest.side_effect = ApiUnavailable()
+    loire = entry("K490003010", "La Loire à Tours")
+    loire.add_to_hass(hass)
+    with patch(CLIENT, return_value=client):
+        await hass.config_entries.async_setup(loire.entry_id)
+        await hass.async_block_till_done()
+    assert loire.state is config_entries.ConfigEntryState.SETUP_RETRY
+    assert RUNTIME_KEY not in hass.data
+
+
+async def test_river_and_groundwater_entries_coexist(hass):
+    from custom_components.hydrofrance.models import GroundwaterObservation
+
+    now = datetime.now(timezone.utc)
+    groundwater_client = AsyncMock()
+    groundwater_client.latest.return_value = GroundwaterObservation(
+        "BSS003FVEA", "04573X0099/P", now - timedelta(hours=1), now, 24.153, 61.407,
+    )
+    groundwater_client.station_by_id.return_value = None
+    river_client = AsyncMock()
+    river_client.latest.side_effect = lambda code: observation(code)
+    piezometer = MockConfigEntry(domain=DOMAIN, unique_id="BSS003FVEA", data={
+        "bss_id": "BSS003FVEA", "code_bss": "04573X0099/P",
+    })
+    loire = entry("K490003010", "La Loire à Tours")
+    with patch("custom_components.hydrofrance.runtime.create_client", return_value=groundwater_client), \
+            patch(CLIENT, return_value=river_client):
+        for item in (piezometer, loire):
+            item.add_to_hass(hass)
+            assert await hass.config_entries.async_setup(item.entry_id)
+            await hass.async_block_till_done()
+        registry = er.async_get(hass)
+        depth = registry.async_get_entity_id("sensor", DOMAIN, "BSS003FVEA_groundwater_depth")
+        assert float(hass.states.get(depth).state) == 24.153
+        assert hass.data[DOMAIN].entries == {piezometer.entry_id}
+        assert hass.data[RUNTIME_KEY].entries == {loire.entry_id}
+        assert await hass.config_entries.async_unload(loire.entry_id)
+        assert float(hass.states.get(depth).state) == 24.153
+        assert await hass.config_entries.async_unload(piezometer.entry_id)

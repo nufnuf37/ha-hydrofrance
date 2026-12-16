@@ -326,6 +326,11 @@
   },
   "entity": {
     "sensor": {
+      "river_height": {"name": "River height"},
+      "river_flow": {"name": "River discharge"},
+      "river_height_change_24h": {"name": "Height change over 24 h"},
+      "river_flow_change_24h": {"name": "Discharge change over 24 h"},
+      "river_last_observation": {"name": "Last river measurement"},
       "quality_conclusion": {"name": "Official ARS conclusion"},
       "quality_microbiological_compliance": {"name": "ARS microbiological compliance"},
       "quality_chemical_compliance": {"name": "ARS chemical compliance"},

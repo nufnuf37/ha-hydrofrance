@@ -7,13 +7,7 @@ from .udi_flow import UDI_ENTRY_TYPE
 
 async def async_get_config_entry_diagnostics(hass, entry):
     if entry.data.get("entry_type") == HYDROMETRY_ENTRY_TYPE:
-        # Public station identifiers only; collection arrives with #49.
-        return {
-            "code_station": entry.data["code_station"],
-            "code_site": entry.data["code_site"],
-            "river": entry.data.get("river"),
-            "options": dict(entry.options),
-        }
+        return _hydrometry_diagnostics(entry)
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
         resource = entry.data.get("resource", {})
         return {
@@ -69,3 +63,46 @@ async def async_get_config_entry_diagnostics(hass, entry):
             else None
         ),
     }
+
+
+def _iso(value):
+    return value.isoformat() if value else None
+
+
+def _hydrometry_diagnostics(entry):
+    """Public station identifiers and collection state; no coordinates."""
+    coordinator = getattr(entry, "runtime_data", None)
+    result = {
+        "code_station": entry.data["code_station"],
+        "code_site": entry.data["code_site"],
+        "river": entry.data.get("river"),
+        "options": dict(entry.options),
+    }
+    if coordinator is None:
+        return result
+    observation = coordinator.observation
+    collection = coordinator.collection_result
+    now = datetime.now(timezone.utc)
+    quantities = {}
+    for name in ("height", "flow"):
+        reading = getattr(observation, name) if observation else None
+        reference = getattr(observation, f"{name}_24h") if observation else None
+        quantities[name] = {
+            "available": reading is not None,
+            "measured_at": _iso(reading.measured_at) if reading else None,
+            "fresh": coordinator.is_fresh(reading),
+            "status": reading.status if reading else None,
+            "reference_24h_at": _iso(reference.measured_at) if reference else None,
+        }
+    result.update({
+        "source_available": coordinator.last_update_success,
+        "retrieved_at": _iso(observation.retrieved_at) if observation else None,
+        "freshness": observation.freshness(now, coordinator.freshness_limit) if observation else "unknown",
+        "freshness_limit_hours": coordinator.freshness_limit.total_seconds() / 3600,
+        "collection_interval_minutes": coordinator.polling_interval / 60,
+        "collection_status": collection.status if collection else None,
+        "last_collection_attempt_at": _iso(collection.last_attempt_at) if collection else None,
+        "last_collection_success_at": _iso(collection.last_success_at) if collection else None,
+        "quantities": quantities,
+    })
+    return result
