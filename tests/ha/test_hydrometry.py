@@ -69,7 +69,9 @@ async def test_entities_values_attribution_and_device(hass):
     assert float(height.state) == 1.144 and height.attributes["unit_of_measurement"] == "m"
     assert float(flow.state) == 196.0 and flow.attributes["unit_of_measurement"] == "m³/s"
     assert height.attributes["attribution"] == ATTRIBUTION
+    assert height.attributes["qualification"] == "Non qualifiée"
     assert height.attributes["status"] == "Brute"
+    assert height.attributes["method"] == "Mesurée"
     change = hass.states.get(entity_id(hass, "K490003010", "sensor", "river_height_change_24h"))
     assert round(float(change.state), 3) == 0.144
     assert change.attributes["covered_hours"] == 24.0
