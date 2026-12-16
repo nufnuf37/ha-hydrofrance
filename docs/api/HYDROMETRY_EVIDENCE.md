@@ -9,10 +9,11 @@ Status: `live_verified` for the subset below; adapter still to be tested (#47, #
 - [Page de l’API](https://hubeau.eaufrance.fr/page/api-hydrometrie), consultée le 16 décembre 2026, et [Swagger](https://hubeau.eaufrance.fr/api/v2/hydrometrie/api-docs), `api_version` 2.0.1 dans chaque réponse. La v2 date du 15 octobre 2024 d’après le changelog.
 - Citation de la page : « mm pour les hauteurs d’eau (diviser par 1000 pour convertir en mètres) ; l/s pour les débits (diviser par 1000 pour convertir en m3/s) ». Les dates sont en UTC au format ISO 8601.
 - Citation : « L’API est mise à jour à partir de la plateforme PHyC toutes les 5 minutes et maintient un historique d’un mois. » Les observations sont produites « toutes les 5 à 60 minutes » selon la station.
-- Aucune licence n’est reproduite sur la page ni dans le Swagger. L’attribution « Hub’Eau / SCHAPI – PHyC » est retenue à titre provisoire ; la licence reste à confirmer avant toute publication (#95).
+- Licence : les [conditions générales Hub’Eau](https://hubeau.eaufrance.fr/page/conditions-generales) (§ 5.1.3, consultées le 16 décembre 2026) placent la réutilisation des jeux de données sous la [Licence Ouverte Etalab](https://www.etalab.gouv.fr/licence-ouverte-open-licence), y compris commerciale, avec obligation de citer l’auteur. Les éditeurs nommés sont l’OFB, le Service central Vigicrues (SCV, ex-SCHAPI) et le BRGM. Attribution retenue : « Hub’Eau – Service central Vigicrues (PHyC), Licence Ouverte ».
+- Le § 5.2.2 demande de filtrer les requêtes (station, dates, champs) et de privilégier la compression ; pour un jeu complet, il renvoie aux exports en masse de l’[Hydroportail](https://hydro.eaufrance.fr).
 - Aucun quota publié ; le code 429 n’est pas documenté. Le transport partagé conserve sa gestion de Retry-After.
 
-The page states heights in mm and discharges in l/s, UTC ISO 8601 dates, a 5-minute refresh and a one-month history. No licence text or quota was found.
+The page states heights in mm and discharges in l/s, UTC ISO 8601 dates, a 5-minute refresh and a one-month history. Data are reusable under the Etalab Open Licence with attribution (Hub’Eau terms § 5.1.3). No quota was found.
 
 ## Opérations vérifiées / Verified operations
 
@@ -63,4 +64,3 @@ Decision: one bounded request per station (`grandeur_hydro=H,Q`, 26-hour window,
 - Une seule campagne, depuis un poste ; pas de mesure de quota ni de comportement en cas de 429 ou de timeout.
 - Pas d’exemple réel de hauteur négative ni de station d’outre-mer.
 - Le comportement des révisions (passage de « Brute » à « Pré-validée ») est observé sur un point, pas qualifié.
-- La licence de diffusion reste à confirmer.
