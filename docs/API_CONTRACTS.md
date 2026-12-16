@@ -26,6 +26,10 @@ Les noms de champs et opérations ci-dessus sont des candidats de qualification 
 - [BDLISA WPS](api/BDLISA_EVIDENCE.md) : capacités HTTPS, hiérarchie XML à Tours et réponse vide en mer. Le classement du formulaire reste suivi dans #25 et #26.
 - [Hub’Eau Piézométrie](api/PIEZOMETRY_EVIDENCE.md) : référentiel, chroniques temps réel, chroniques ADES et limites de qualification.
 
+## Preuves hydrométrie — 16 décembre 2026
+
+- [Hub’Eau Hydrométrie v2](api/HYDROMETRY_EVIDENCE.md) : référentiel des stations par emprise et par code, `observations_tr` H/Q, station sans débit, réponses vides, bornes de dates incluses, limite de taille et unités officielles (mm, l/s). Statut `live_verified` ; l’adaptateur reste à tester (#47, #49).
+
 ## Protocole de validation par source
 1. Identifier documentation officielle, version, base URL HTTPS, licence, attribution, limites d'accès et date de consultation.
 2. Exécuter requête nominale sur station ou commune publique de test, sans adresse privée. Consigner URL expurgée, statut, date, encodage, taille, en-têtes utiles et réponse anonymisée.

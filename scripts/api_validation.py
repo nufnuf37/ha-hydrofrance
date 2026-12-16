@@ -14,6 +14,7 @@ MAX_BYTES = 2_000_000
 # Public reference point: central Tours, not a user's address.
 LAT, LON = 47.394, 0.684
 BASE = "https://hubeau.eaufrance.fr/api/v1/niveaux_nappes"
+HYDRO = "https://hubeau.eaufrance.fr/api/v2/hydrometrie"
 REPORT = []
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -48,7 +49,7 @@ def probe(name, base, params, kind="json"):
             if isinstance(rows, list):
                 record["fields"] = {key: sorted({type(row[key]).__name__ for row in rows if isinstance(row, dict) and key in row}) for key in sorted({key for row in rows if isinstance(row, dict) for key in row})}
                 if rows and isinstance(rows[0], dict):
-                    record["sample"] = {k: rows[0][k] for k in ("code", "nom", "code_bss", "bss_id", "nom_commune", "date_mesure", "heure_mesure", "profondeur_nappe", "niveau_nappe_eau", "qualification", "date_fin_mesure", "code_reseau", "nom_reseau", "code_commune", "code_parametre", "libelle_parametre", "resultat_numerique", "resultat_alphanumerique", "date_prelevement", "symbole_unite", "conclusion_conformites_prelevement") if k in rows[0]}
+                    record["sample"] = {k: rows[0][k] for k in ("code", "nom", "code_bss", "bss_id", "nom_commune", "date_mesure", "heure_mesure", "profondeur_nappe", "niveau_nappe_eau", "qualification", "date_fin_mesure", "code_reseau", "nom_reseau", "code_commune", "code_parametre", "libelle_parametre", "resultat_numerique", "resultat_alphanumerique", "date_prelevement", "symbole_unite", "conclusion_conformites_prelevement", "code_station", "libelle_station", "en_service", "grandeur_hydro", "date_obs", "resultat_obs", "libelle_qualification_obs", "libelle_statut") if k in rows[0]}
         else:
             if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
                 raise ValueError("DTD/entity declarations refused")
@@ -114,6 +115,12 @@ def main():
     codes = sorted({r["code_reseau"] for r in networks if isinstance(r,dict) and isinstance(r.get("code_reseau"),str)})
     for i, code in enumerate(codes[:2]):
         probe(f"resultats_dis_{i+1}", potable+"/resultats_dis", {"code_reseau":code,"size":5,"sort":"desc"})
+    hydro = probe("hydrometry_stations", HYDRO+"/referentiel/stations", {"bbox":bbox,"en_service":"true","size":100,"format":"json"})
+    hydro_rows = hydro.get("data", []) if isinstance(hydro, dict) else []
+    hydro_codes = [r["code_station"] for r in sorted((r for r in hydro_rows if isinstance(r, dict) and isinstance(r.get("code_station"), str) and distance(r) <= 20), key=distance)]
+    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=26)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for i, code in enumerate(hydro_codes[:3]):
+        probe(f"hydrometry_observations_tr_{i+1}", HYDRO+"/observations_tr", {"code_entite":code,"grandeur_hydro":"H,Q","date_debut_obs":since,"sort":"desc","size":1000,"format":"json"})
     (OUT/"report.json").write_text(json.dumps(REPORT,indent=2,ensure_ascii=False),encoding="utf-8")
     print("Probe results are evidence, not a certification of API contracts.")
 

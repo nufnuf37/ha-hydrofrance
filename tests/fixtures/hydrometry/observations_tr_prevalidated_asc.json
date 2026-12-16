@@ -1,0 +1,72 @@
+{
+ "_source": "GET /api/v2/hydrometrie/observations_tr?code_entite=K490003010&grandeur_hydro=H&size=3&sort=asc — oldest rows (~30 days), expertised, irregular timestep — 16 Dec 2026",
+ "response": {
+  "count": 7617,
+  "first": true,
+  "prev": null,
+  "next": "<cursor>",
+  "api_version": "2.0.1",
+  "data": [
+   {
+    "code_site": "K4900030",
+    "code_station": "K490003010",
+    "grandeur_hydro": "H",
+    "date_debut_serie": "2026-10-20T14:40:03Z",
+    "date_fin_serie": "2026-11-19T14:00:00Z",
+    "code_systeme_alti_serie": 31,
+    "date_obs": "2026-11-16T13:37:30Z",
+    "resultat_obs": 669.0,
+    "code_methode_obs": 10,
+    "libelle_methode_obs": "Expertisée",
+    "code_qualification_obs": 20,
+    "libelle_qualification_obs": "Bonne",
+    "longitude": 0.697735013,
+    "latitude": 47.397838186,
+    "code_statut": 12,
+    "libelle_statut": "Pré-validée",
+    "code_continuite": 0,
+    "libelle_continuite": "Continue"
+   },
+   {
+    "code_site": "K4900030",
+    "code_station": "K490003010",
+    "grandeur_hydro": "H",
+    "date_debut_serie": "2026-10-20T14:40:03Z",
+    "date_fin_serie": "2026-11-19T14:00:00Z",
+    "code_systeme_alti_serie": 31,
+    "date_obs": "2026-11-16T14:12:30Z",
+    "resultat_obs": 668.0,
+    "code_methode_obs": 10,
+    "libelle_methode_obs": "Expertisée",
+    "code_qualification_obs": 20,
+    "libelle_qualification_obs": "Bonne",
+    "longitude": 0.697735013,
+    "latitude": 47.397838186,
+    "code_statut": 12,
+    "libelle_statut": "Pré-validée",
+    "code_continuite": 0,
+    "libelle_continuite": "Continue"
+   },
+   {
+    "code_site": "K4900030",
+    "code_station": "K490003010",
+    "grandeur_hydro": "H",
+    "date_debut_serie": "2026-10-20T14:40:03Z",
+    "date_fin_serie": "2026-11-19T14:00:00Z",
+    "code_systeme_alti_serie": 31,
+    "date_obs": "2026-11-16T15:37:30Z",
+    "resultat_obs": 669.0,
+    "code_methode_obs": 10,
+    "libelle_methode_obs": "Expertisée",
+    "code_qualification_obs": 20,
+    "libelle_qualification_obs": "Bonne",
+    "longitude": 0.697735013,
+    "latitude": 47.397838186,
+    "code_statut": 12,
+    "libelle_statut": "Pré-validée",
+    "code_continuite": 0,
+    "libelle_continuite": "Continue"
+   }
+  ]
+ }
+}
