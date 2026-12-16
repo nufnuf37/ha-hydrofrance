@@ -7,6 +7,7 @@ files = [
   "custom_components/hydrofrance/historical_import.py",
   "custom_components/hydrofrance/historical_statistics.py",
   "custom_components/hydrofrance/trends.py",
+  "custom_components/hydrofrance/api/hydrometry.py",
 ]
 
 [tool.coverage.run]
@@ -16,6 +17,7 @@ include = [
   "custom_components/hydrofrance/historical_import.py",
   "custom_components/hydrofrance/historical_statistics.py",
   "custom_components/hydrofrance/trends.py",
+  "custom_components/hydrofrance/api/hydrometry.py",
 ]
 
 [tool.coverage.report]
