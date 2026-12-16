@@ -19,8 +19,10 @@ M = state_class measurement si statistique pertinente ; T = total/total_increasi
 |---|---|---|---|
 | groundwater_depth | sensor | m | distance/M à valider pour valeurs négatives |
 | groundwater_elevation | sensor | m | distance/M ; référentiel en métadonnée |
-| water_level | sensor | m | distance/M |
-| discharge | sensor | m³/s | volume_flow_rate/M si supporté |
+| river_height | sensor | m | aucune classe / M ; hauteur relative au zéro d’échelle, valeurs négatives valides (livré #50) |
+| river_flow | sensor | m³/s | volume_flow_rate/M ; inconnu si la station ne publie pas de débit (livré #50) |
+| river_height_change_24h, river_flow_change_24h | sensor | m, m³/s | M ; écart au point le plus proche de 24 h avant (± 30 min), indisponible sans ce point ; attributs `reference_measured_at`, `covered_hours` (livré #50) |
+| river_last_observation | sensor | — | timestamp, diagnostic ; code station, site et rivière en attributs (livré #50) |
 | rainfall_24h | sensor | mm | precipitation/M si compatible |
 | rainfall_7d | sensor | mm | precipitation/M |
 | rainfall_30d | sensor | mm | precipitation/M |
@@ -30,6 +32,8 @@ M = state_class measurement si statistique pertinente ; T = total/total_increasi
 | observation_age | sensor | h | duration/— |
 | stale_data | binary_sensor | — | problem |
 | source_unavailable | binary_sensor | — | problem |
+Stations de rivière : identifiants uniques `hydrometry:<code_station>:<clé>`, un appareil par station (lien Hydroportail), attribution Hub’Eau – Service central Vigicrues sur chaque entité. Hauteur et débit portent chacun leur date, leur statut et leur qualification en attributs ; leur fraîcheur est évaluée séparément et réévaluée toutes les 5 min même pendant une panne. `stale_data` et `source_unavailable` reprennent les clés de la piézométrie.
+
 Les cumuls glissants ne sont pas des compteurs croissants ; ne jamais utiliser total_increasing pour une fenêtre glissante. Les variations et tendances (v0.7) sont instanciées par grandeur et fenêtre 24 h/7 j/30 j, unité de la grandeur, M si pertinent ; signe et convention documentés. Normales descriptives, percentile et IPS éventuel : entités séparées, méthode et période explicites ; aucun IPS avant validation #71.
 ## Quality — v0.3/v0.8
 | Suffixe | Unité proposée | Type / statistique |

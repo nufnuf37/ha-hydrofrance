@@ -6,7 +6,7 @@ from homeassistant.const import UnitOfLength
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.device_registry import DeviceInfo, DeviceEntryType
 
-from .const import DOMAIN
+from .const import DOMAIN, HYDROMETRY_ENTRY_TYPE
 from .entity import StationEntity
 from .provenance import EvidenceKind
 from .resource_evidence import BRGM_URL, DOCUMENTED_LABELS, EAU_DE_PARIS_URL
@@ -15,6 +15,11 @@ from .udi_flow import UDI_ENTRY_TYPE
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    if entry.data.get("entry_type") == HYDROMETRY_ENTRY_TYPE:
+        from .hydrometry_ha import river_sensors
+
+        async_add_entities(river_sensors(entry.runtime_data))
+        return
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
         from .drinking_water_ha import quality_sensors
 

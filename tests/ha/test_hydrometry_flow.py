@@ -247,8 +247,12 @@ async def test_options_reconfigure_and_unload_with_groundwater_untouched(hass):
               "name": "Le Cher à Tours", "river": "le Cher"},
     )
     entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    collector = AsyncMock()
+    collector.latest.side_effect = lambda code: observation(code)
+    with patch("custom_components.hydrofrance.hydrometry_ha.create_hydrometry_client",
+               return_value=collector):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
     assert entry.state is config_entries.ConfigEntryState.LOADED
 
     result = await hass.config_entries.options.async_init(entry.entry_id)

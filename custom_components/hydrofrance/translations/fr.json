@@ -326,6 +326,11 @@
   },
   "entity": {
     "sensor": {
+      "river_height": {"name": "Hauteur d’eau"},
+      "river_flow": {"name": "Débit"},
+      "river_height_change_24h": {"name": "Variation de hauteur sur 24 h"},
+      "river_flow_change_24h": {"name": "Variation de débit sur 24 h"},
+      "river_last_observation": {"name": "Dernière mesure de la rivière"},
       "quality_conclusion": {"name": "Conclusion officielle ARS"},
       "quality_microbiological_compliance": {"name": "Conformité microbiologique ARS"},
       "quality_chemical_compliance": {"name": "Conformité physico-chimique ARS"},
