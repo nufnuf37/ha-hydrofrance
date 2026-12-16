@@ -6,7 +6,7 @@ Les URL suivantes sont des points de départ documentaires ; aucun contrat JSON 
 |---|---|---|
 | API Géo | Communes | https://geo.api.gouv.fr/decoupage-administratif/communes |
 | BDLISA | Aquifères | https://bdlisa.eaufrance.fr/ |
-| Sandre / BNPE | Ouvrages et points de prélèvement publics, rapprochement par code BSS | [Contrat et preuves](api/BNPE_BDLISA_EVIDENCE.md) · Licence Ouverte 2.0 |
+| Sandre / BNPE | Ouvrages et points de prélèvement publics, rapprochement par code BSS ; volumes annuels Hub’Eau Prélèvements (lus le 17/12/2026) | [Contrat, preuves et licences](api/BNPE_BDLISA_EVIDENCE.md) · Licence Ouverte 2.0 (Sandre), licence ouverte Etalab (Hub’Eau) · [Lesges](SISE_UPSTREAM.md#lecture-bnpe-du-17-décembre-2026--bnpe-read-of-17-december-2026) |
 | Hub’Eau | Piézométrie | https://hubeau.eaufrance.fr/page/api-piezometrie |
 | Hub’Eau | Hydrométrie (v2, H en mm, Q en l/s, UTC, historique d’un mois) | https://hubeau.eaufrance.fr/page/api-hydrometrie · [Preuves](api/HYDROMETRY_EVIDENCE.md) |
 | Hub’Eau | Eau potable (v1.1.0 ; `communes_udi` et `resultats_dis` qualifiés le 17/12/2026 ; adaptateur `communes_udi` testé non branché, `resultats_dis` non intégré) | https://hubeau.eaufrance.fr/page/api-qualite-eau-potable · [Preuves `communes_udi`](api/UDI_SISE_EAUX_EVIDENCE.md#lecture-hubeau-réussie-du-17-décembre-2026) · [Preuves `resultats_dis`](api/DRINKING_WATER_EVIDENCE.md#contrat-json-hubeau-resultats_dis--17-décembre-2026) |
