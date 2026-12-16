@@ -14,7 +14,9 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api.geo import CommuneCentre, search_communes
 from .api.http import ApiError, JsonClient, RateLimited
-from .api.hydrometry import HydrometricStation, HydrometryClient, normalize_station_code
+from .api.hydrometry import (
+    LATEST_WINDOW, HydrometricStation, HydrometryClient, normalize_station_code,
+)
 from .const import (
     CONF_SCAN_INTERVAL_MINUTES,
     CONF_STALE_HOURS,
@@ -30,6 +32,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 MAX_HYDROMETRY_PROBES = 24
 HYDROMETRY_DISCOVERY_TIMEOUT = 90
+# The latest rows of a 26-hour window: enough to tell stale from empty.
 PROBE_ROWS = 4
 _DEFAULT_FRESHNESS = timedelta(hours=DEFAULT_HYDROMETRY_STALE_HOURS)
 
@@ -58,8 +61,9 @@ def _fold(text: str) -> str:
 def matches_river(station: HydrometricStation, query: str | None) -> bool:
     if not query or not _fold(query):
         return True
-    needle = _fold(query)
-    return any(needle in _fold(text) for text in (station.river, station.name) if text)
+    # The station name only counts when the river is unknown: "Le Cher à
+    # Montlouis-sur-Loire" is not a Loire station.
+    return _fold(query) in _fold(station.river or station.name)
 
 
 def _probe_label(station: HydrometricStation, height, flow, age_hours: float) -> str:
@@ -169,7 +173,7 @@ class RiverStationFlow:
                 for station in stations[:MAX_HYDROMETRY_PROBES]:
                     try:
                         observation = await client.latest(
-                            station.code_station, window=_DEFAULT_FRESHNESS, max_rows=PROBE_ROWS,
+                            station.code_station, window=LATEST_WINDOW, max_rows=PROBE_ROWS,
                         )
                     except RateLimited:
                         failed = True
@@ -233,7 +237,7 @@ class RiverStationFlow:
             else:
                 try:
                     observation = await create_hydrometry_client(self.hass).latest(
-                        station.code_station, window=_DEFAULT_FRESHNESS, max_rows=PROBE_ROWS,
+                        station.code_station, window=LATEST_WINDOW, max_rows=PROBE_ROWS,
                     )
                 except ApiError as exc:
                     _LOGGER.debug("River station validation failed: %s", type(exc).__name__)

@@ -2,6 +2,7 @@
 
 Station names and codes are public Hub'Eau references; clients are simulated.
 """
+import asyncio
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -28,6 +29,8 @@ def station(code, name, river, distance=None, in_service=True):
 LOIRE = station("K490003010", "La Loire à Tours - Pont Mirabeau", "la Loire", 1.1)
 CHER = station("K671091001", "Le Cher à Tours - Pont Saint-Sauveur", "le Cher", 2.3)
 CHOISILLE = station("K493000201", "La Choisille à Fondettes", "la Choisille", 8.0)
+MONTLOUIS = station("K664001010", "Le Cher à Montlouis-sur-Loire", "le Cher", 9.0)
+NO_RIVER = station("K488000301", "[La Brenne] à Vernou-sur-Brenne", None, 12.0)
 
 
 def observation(code, age=timedelta(minutes=10), flow=True):
@@ -65,8 +68,9 @@ async def test_coordinates_discovery_with_river_filter_creates_entry(hass):
         choices = result["data_schema"].schema["code_station"].container
         assert list(choices) == ["K490003010"]
         assert "H 1.14 m" in choices["K490003010"] and "Q 196.0 m³/s" in choices["K490003010"]
-        # Probes use a short window and few rows, not the full 26-hour read.
+        # Probes read few rows; the window still reaches stale measurements.
         assert client.latest.await_args.kwargs["max_rows"] <= 4
+        assert client.latest.await_args.kwargs["window"] >= timedelta(hours=24)
         created = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"code_station": "K490003010"},
         )
@@ -92,6 +96,54 @@ async def test_accents_and_case_are_ignored_in_river_filter(hass):
             result["flow_id"], {"radius_km": 20, "river": "  LE CHÉR "},
         )
     assert list(result["data_schema"].schema["code_station"].container) == ["K671091001"]
+
+
+async def test_river_filter_uses_station_name_only_without_river(hass):
+    with patch(CLIENT, return_value=fake_client([LOIRE, MONTLOUIS, NO_RIVER])):
+        result = await _menu(hass, "hydrometry_home")
+        loire = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"radius_km": 20, "river": "Loire"},
+        )
+        assert list(loire["data_schema"].schema["code_station"].container) == ["K490003010"]
+        result = await _menu(hass, "hydrometry_home")
+        brenne = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"radius_km": 20, "river": "brenne"},
+        )
+    assert list(brenne["data_schema"].schema["code_station"].container) == ["K488000301"]
+
+
+async def test_all_probes_failing_is_a_connection_error(hass):
+    def latest(code, **kwargs):
+        raise ApiUnavailable()
+
+    with patch(CLIENT, return_value=fake_client([LOIRE, CHER], latest=latest)):
+        result = await _menu(hass, "hydrometry_home")
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"radius_km": 20})
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_time_budget_keeps_partial_results(hass):
+    async def latest(code, **kwargs):
+        if code == "K490003010":
+            return observation(code)
+        await asyncio.sleep(10)
+
+    with patch(CLIENT, return_value=fake_client([LOIRE, CHER], latest=latest)), patch(
+        "custom_components.hydrofrance.hydrometry_flow.HYDROMETRY_DISCOVERY_TIMEOUT", 0.2,
+    ):
+        result = await _menu(hass, "hydrometry_home")
+        partial = await hass.config_entries.flow.async_configure(result["flow_id"], {"radius_km": 20})
+        assert list(partial["data_schema"].schema["code_station"].container) == ["K490003010"]
+
+    async def slow(code, **kwargs):
+        await asyncio.sleep(10)
+
+    with patch(CLIENT, return_value=fake_client([LOIRE], latest=slow)), patch(
+        "custom_components.hydrofrance.hydrometry_flow.HYDROMETRY_DISCOVERY_TIMEOUT", 0.2,
+    ):
+        result = await _menu(hass, "hydrometry_home")
+        empty = await hass.config_entries.flow.async_configure(result["flow_id"], {"radius_km": 20})
+    assert empty["errors"] == {"base": "cannot_connect"}
 
 
 async def test_stale_empty_and_failed_probes_are_not_offered(hass):
@@ -183,6 +235,12 @@ async def test_selected_station_rechecked_before_creation(hass):
 
 
 async def test_options_reconfigure_and_unload_with_groundwater_untouched(hass):
+    groundwater = MockConfigEntry(
+        domain=DOMAIN, unique_id="BSS003FVEA", title="Piézomètre BSS003FVEA",
+        data={"bss_id": "BSS003FVEA", "code_bss": "04573X0099/P", "aquifer_codes": []},
+        options={"scan_interval_minutes": 240},
+    )
+    groundwater.add_to_hass(hass)
     entry = MockConfigEntry(
         domain=DOMAIN, unique_id="hydrometry:K671091001", title="Le Cher à Tours",
         data={"entry_type": "hydrometry", "code_station": "K671091001", "code_site": "K6710910",
@@ -218,3 +276,11 @@ async def test_options_reconfigure_and_unload_with_groundwater_untouched(hass):
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is config_entries.ConfigEntryState.NOT_LOADED
+
+    # The groundwater entry keeps its own options flow, data and options.
+    result = await hass.config_entries.options.async_init(groundwater.entry_id)
+    assert result["type"] is FlowResultType.MENU and result["step_id"] == "init"
+    assert "collection" in result["menu_options"]
+    hass.config_entries.options.async_abort(result["flow_id"])
+    assert groundwater.data["bss_id"] == "BSS003FVEA"
+    assert groundwater.options == {"scan_interval_minutes": 240}
