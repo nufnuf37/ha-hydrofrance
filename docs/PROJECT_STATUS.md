@@ -206,12 +206,19 @@ Constats qui orientent la suite :
 - VigiEau : seule `/api/zones/v2` distingue l'absence confirmée de restriction (`confirmed_none`) d'une donnée inconnue (`unavailable`). La v1 renvoie la même réponse pour une commune inconnue et une commune sans restriction.
 - VigiEau accepte en silence un profil ou un type d'eau inconnus.
 - VigiEau : une commune à plusieurs zones d'un même type répond 409. La recherche par point lève l'ambiguïté, au prix d'une localisation plus précise (#54).
-- VigiEau : les conditions et horaires n'existent qu'en texte libre (#56).
+- VigiEau : les conditions et horaires n'existent qu'en texte libre (traité par #56, voir plus bas).
 - Vigicrues : les niveaux suivent la nomenclature Sandre 837 (1 à 4), sans code « non couvert ». Un tronçon absent du bulletin reste inconnu, jamais vert.
 - Vigicrues : les codes inconnus sont servis en HTTP 200 avec un message d'erreur.
 - Vigicrues : la fraîcheur du bulletin, le polling et les entités relèvent de #59.
 
-Règle de #9 appliquée par les deux adaptateurs : une donnée inconnue, absente, contradictoire ou en échec n'est jamais interprétée comme une autorisation ou comme une vigilance verte. Aucune commande automatique. Prochaine étape : #56.
+Règle de #9 appliquée par les deux adaptateurs : une donnée inconnue, absente, contradictoire ou en échec n'est jamais interprétée comme une autorisation ou comme une vigilance verte. Aucune commande automatique.
 
-Phase 5 (restrictions and flood vigilance): the VigiEau and Vigicrues contracts were qualified on live responses on 17 December 2026 (PR #196 and #197). They have tested offline adapters but no entities yet. Unknown or failed data never means "allowed" or "green". Next ticket: #56.
+Le lot 2 (#56, permissions par usage) est clos le 17 décembre 2026 : PR #205, fusion `8032079`. Sur `8032079`, [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50026030374), les [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50026030400) (2026.10.3 et 2026.10.4) et [HA DEV sandbox](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50026030329) sont verts. Couverture du module : 100 %.
+- Module pur `restrictions.py` : états `allowed`, `prohibited`, `conditional` et `unknown` par usage et par type d'eau, avec le texte de l'arrêté conservé tel quel. Règle, motifs ambigus et limites : [RESTRICTIONS.md](RESTRICTIONS.md).
+- `allowed` seulement pour un `confirmed_none` daté ou la phrase exacte « Pas de limitation sauf arrêté (municipal) spécifique ». Toute interdiction suivie d'un texte est `conditional`. Le niveau de zone n'intervient jamais.
+- Niveau de preuve : API réelle (sondes en lecture seule du 17 décembre, 09 h 17 et 09 h 35 UTC, Rennes, centre public d'Auch, Saint-Denis) et tests simulés. Sur 108 textes réels : 84 conditionnels, 13 interdits, 7 autorisés, 4 inconnus. Pas de recette HA DEV : aucune entité n'utilise encore le modèle.
+
+Prochaine étape : #54 (profil d'usage, ConfigFlow), puis #55 (première recette DEV de la phase).
+
+Phase 5 (restrictions and flood vigilance): the VigiEau and Vigicrues contracts were qualified on live responses on 17 December 2026 (PR #196 and #197). They have tested offline adapters but no entities yet. Unknown or failed data never means "allowed" or "green". Per-use permissions (#56, PR #205) use four states, keep the order text verbatim and ignore the zone severity. Next ticket: #54.
 
