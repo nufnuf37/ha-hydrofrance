@@ -1,0 +1,190 @@
+{
+ "_source": "GET /api/zones/v2?commune=35238&profil=particulier (Rennes) — one zone per water type, alerte_renforcee; usages cut to 3 per zone (_usages_total keeps the count) — 17 Dec 2026 00:38 UTC, api.vigieau.gouv.fr",
+ "status": 200,
+ "response": {
+  "zones": [
+   {
+    "id": 9499195,
+    "nom": "Secteur milieux aquatiques 3 - Bassin de la Vilaine Nord-Meu_ZA_ESO",
+    "code": "53_35_3",
+    "type": "SUP",
+    "arrete": {
+     "id": 38595,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38595/c0641781-c711-41d2-ac65-e399b3a21f82/20261130_AP_secheresse-35_crise-nord_AR-sud.pdf",
+     "dateFinValidite": "2027-01-16T00:00:00.000Z",
+     "dateDebutValidite": "2026-12-01T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net//arrete-cadre/30392/Ille-et-Vilaine%20ACS%202023-07-28-00002_compressed.pdf"
+    },
+    "usages": [
+     {
+      "id": 2763694,
+      "nom": "Arrosage des pelouses, espaces verts, massifs floraux ou arbustifs, etc (ressources \"autres\"  [eaux usées traitées, eaux de pluies, eau de process])",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 20h.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763695,
+      "nom": "Arrosage des pelouses, espaces verts, massifs floraux ou arbustifs, y compris en pot et en cimetière",
+      "thematique": "Arroser",
+      "description": "Interdit, sauf de 20 h à 8 h pour les jeunes plantations d’arbres et d’arbustes de moins de 1 an plantés en pleine terre par arrosage localisé (au pied-à-pied ou au goutte à goutte) ; et les arbres et arbustes ou plants bénéficiant d’un titre\r\nou label de protection juridique : label arbre\r\nremarquable de France, jardins remarquables (label du ministère de la culture), parcs et jardins classés ou inscrits au titre des monuments historiques.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763714,
+      "nom": "Piscines familiales privées, dont bains à remous, et communes en résidences privées",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdit sauf remplissage lié à la sécurité de l’ouvrage, notamment premier remplissage des piscines enterrées, si\r\nle chantier avait commencé avant les premières restrictions « sécheresse ».",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     }
+    ],
+    "idSandre": 1341,
+    "departement": "35",
+    "niveauGravite": "alerte_renforcee",
+    "ressourceInfluencee": false,
+    "gid": 1341,
+    "CdZAS": "53_35_3",
+    "LbZAS": "Secteur milieux aquatiques 3 - Bassin de la Vilaine Nord-Meu_ZA_ESO",
+    "TypeZAS": "SUP",
+    "_usages_total": 12
+   },
+   {
+    "id": 9499202,
+    "nom": "Secteur milieux aquatiques 3 - Bassin de la Vilaine Nord-Meu_ZA_ESO",
+    "code": "53_35_3",
+    "type": "SOU",
+    "arrete": {
+     "id": 38595,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38595/c0641781-c711-41d2-ac65-e399b3a21f82/20261130_AP_secheresse-35_crise-nord_AR-sud.pdf",
+     "dateFinValidite": "2027-01-16T00:00:00.000Z",
+     "dateDebutValidite": "2026-12-01T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net//arrete-cadre/30392/Ille-et-Vilaine%20ACS%202023-07-28-00002_compressed.pdf"
+    },
+    "usages": [
+     {
+      "id": 2763668,
+      "nom": "Arrosage des pelouses, espaces verts, massifs floraux ou arbustifs, etc (ressources \"autres\"  [eaux usées traitées, eaux de pluies, eau de process])",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 20h.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763669,
+      "nom": "Arrosage des pelouses, espaces verts, massifs floraux ou arbustifs, y compris en pot et en cimetière",
+      "thematique": "Arroser",
+      "description": "Interdit, sauf de 20 h à 8 h pour les jeunes plantations d’arbres et d’arbustes de moins de 1 an plantés en pleine terre par arrosage localisé (au pied-à-pied ou au goutte à goutte) ; et les arbres et arbustes ou plants bénéficiant d’un titre\r\nou label de protection juridique : label arbre\r\nremarquable de France, jardins remarquables (label du ministère de la culture), parcs et jardins classés ou inscrits au titre des monuments historiques.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763688,
+      "nom": "Piscines familiales privées, dont bains à remous, et communes en résidences privées",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdit sauf remplissage lié à la sécurité de l’ouvrage, notamment premier remplissage des piscines enterrées, si\r\nle chantier avait commencé avant les premières restrictions « sécheresse ».",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     }
+    ],
+    "idSandre": 1348,
+    "departement": "35",
+    "niveauGravite": "alerte_renforcee",
+    "ressourceInfluencee": false,
+    "gid": 1348,
+    "CdZAS": "53_35_3",
+    "LbZAS": "Secteur milieux aquatiques 3 - Bassin de la Vilaine Nord-Meu_ZA_ESO",
+    "TypeZAS": "SOU",
+    "_usages_total": 11
+   },
+   {
+    "id": 9499205,
+    "nom": "Secteur B",
+    "code": null,
+    "type": "AEP",
+    "arrete": {
+     "id": 38595,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38595/c0641781-c711-41d2-ac65-e399b3a21f82/20261130_AP_secheresse-35_crise-nord_AR-sud.pdf",
+     "dateFinValidite": "2027-01-16T00:00:00.000Z",
+     "dateDebutValidite": "2026-12-01T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net//arrete-cadre/30392/Ille-et-Vilaine%20ACS%202023-07-28-00002_compressed.pdf"
+    },
+    "usages": [
+     {
+      "id": 2763957,
+      "nom": "Piscines familiales privées, dont bains à remous, et communes en résidences privées",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdit sauf remplissage lié à la sécurité de l’ouvrage, notamment premier remplissage des piscines enterrées, si\r\nle chantier avait commencé avant les premières restrictions « sécheresse ».",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2763958,
+      "nom": "Arrosage des pelouses, espaces verts, massifs floraux ou arbustifs, etc (ressources \"autres\"  [eaux usées traitées, eaux de pluies, eau de process])",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 20h.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763967,
+      "nom": "Arrosage des pelouses, espaces verts, massifs floraux ou arbustifs, y compris en pot et en cimetière",
+      "thematique": "Arroser",
+      "description": "Interdit, sauf de 20 h à 8 h pour les jeunes plantations d’arbres et d’arbustes de moins de 1 an plantés en pleine terre par arrosage localisé (au pied-à-pied ou au goutte à goutte) ; et les arbres et arbustes ou plants bénéficiant d’un titre\r\nou label de protection juridique : label arbre\r\nremarquable de France, jardins remarquables (label du ministère de la culture), parcs et jardins classés ou inscrits au titre des monuments historiques.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     }
+    ],
+    "idSandre": null,
+    "departement": "35",
+    "niveauGravite": "alerte_renforcee",
+    "ressourceInfluencee": false,
+    "gid": null,
+    "CdZAS": null,
+    "LbZAS": "Secteur B",
+    "TypeZAS": "AEP",
+    "_usages_total": 9
+   }
+  ],
+  "availability": {
+   "AEP": {
+    "status": "available",
+    "asOf": "2026-12-16T01:30:33.276Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SUP": {
+    "status": "available",
+    "asOf": "2026-12-16T01:30:33.276Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SOU": {
+    "status": "available",
+    "asOf": "2026-12-16T01:30:33.276Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   }
+  }
+ }
+}

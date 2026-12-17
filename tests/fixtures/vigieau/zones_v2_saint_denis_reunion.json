@@ -1,0 +1,130 @@
+{
+ "_source": "GET /api/zones/v2?commune=97411&profil=particulier (Saint-Denis, La Réunion) — overseas coverage, open-ended order (dateFinValidite null); usages cut to 1 per zone — 17 Dec 2026 00:38 UTC, api.vigieau.gouv.fr",
+ "status": 200,
+ "response": {
+  "zones": [
+   {
+    "id": 9501102,
+    "nom": "bassin du nord Saint Denis",
+    "code": "04_974_11",
+    "type": "SUP",
+    "arrete": {
+     "id": 38497,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38497/0a8613a2-15a0-4f28-89c6-665a8b7af184/Arr%C3%83%C2%AAt%C3%83%C2%A9%20n%C3%82%C2%B02026-2094%20du%2012%20novembre%202026_75%25.pdf",
+     "dateFinValidite": null,
+     "dateDebutValidite": "2026-11-19T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-cadre/30493/Arr%C3%83%C2%AAt%C3%83%C2%A9%20n%C3%82%C2%B02024-2657%20du%2011%2012%202024.pdf"
+    },
+    "usages": [
+     {
+      "id": 2734656,
+      "nom": "Arrosage des espaces verts publics et privés",
+      "thematique": "Arroser",
+      "description": "Interdiction\nSauf les espaces récemment aménagés, qui peuvent être arrosés de 18h à 8h",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     }
+    ],
+    "idSandre": 744,
+    "departement": "974",
+    "niveauGravite": "alerte_renforcee",
+    "ressourceInfluencee": false,
+    "gid": 744,
+    "CdZAS": "04_974_11",
+    "LbZAS": "bassin du nord Saint Denis",
+    "TypeZAS": "SUP",
+    "_usages_total": 11
+   },
+   {
+    "id": 9501112,
+    "nom": "nappe du nord Saint Denis",
+    "code": "04_974_11",
+    "type": "SOU",
+    "arrete": {
+     "id": 38497,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38497/0a8613a2-15a0-4f28-89c6-665a8b7af184/Arr%C3%83%C2%AAt%C3%83%C2%A9%20n%C3%82%C2%B02026-2094%20du%2012%20novembre%202026_75%25.pdf",
+     "dateFinValidite": null,
+     "dateDebutValidite": "2026-11-19T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-cadre/30493/Arr%C3%83%C2%AAt%C3%83%C2%A9%20n%C3%82%C2%B02024-2657%20du%2011%2012%202024.pdf"
+    },
+    "usages": [
+     {
+      "id": 2733868,
+      "nom": "Arrosage des espaces verts publics et privés",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 18h.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     }
+    ],
+    "idSandre": 830,
+    "departement": "974",
+    "niveauGravite": "alerte",
+    "ressourceInfluencee": false,
+    "gid": 830,
+    "CdZAS": "04_974_11",
+    "LbZAS": "nappe du nord Saint Denis",
+    "TypeZAS": "SOU",
+    "_usages_total": 11
+   },
+   {
+    "id": 9501150,
+    "nom": "bassin du nord Saint Denis",
+    "code": "04_974_11",
+    "type": "AEP",
+    "arrete": {
+     "id": 38497,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38497/0a8613a2-15a0-4f28-89c6-665a8b7af184/Arr%C3%83%C2%AAt%C3%83%C2%A9%20n%C3%82%C2%B02026-2094%20du%2012%20novembre%202026_75%25.pdf",
+     "dateFinValidite": null,
+     "dateDebutValidite": "2026-11-19T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-cadre/30493/Arr%C3%83%C2%AAt%C3%83%C2%A9%20n%C3%82%C2%B02024-2657%20du%2011%2012%202024.pdf"
+    },
+    "usages": [
+     {
+      "id": 2734656,
+      "nom": "Arrosage des espaces verts publics et privés",
+      "thematique": "Arroser",
+      "description": "Interdiction\nSauf les espaces récemment aménagés, qui peuvent être arrosés de 18h à 8h",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     }
+    ],
+    "idSandre": 744,
+    "departement": "974",
+    "niveauGravite": "alerte_renforcee",
+    "ressourceInfluencee": false,
+    "gid": 744,
+    "CdZAS": "04_974_11",
+    "LbZAS": "bassin du nord Saint Denis",
+    "TypeZAS": "AEP",
+    "_usages_total": 10
+   }
+  ],
+  "availability": {
+   "AEP": {
+    "status": "available",
+    "asOf": "2026-12-16T01:30:33.276Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SUP": {
+    "status": "available",
+    "asOf": "2026-12-16T01:30:33.276Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SOU": {
+    "status": "available",
+    "asOf": "2026-12-16T01:30:33.276Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   }
+  }
+ }
+}

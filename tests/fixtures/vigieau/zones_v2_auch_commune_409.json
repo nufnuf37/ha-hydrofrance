@@ -1,0 +1,13 @@
+{
+ "_source": "GET /api/zones/v2?commune=32013&profil=particulier (Auch) — HTTP 409, several SUP zones in the commune — 17 Dec 2026 00:38 UTC, api.vigieau.gouv.fr",
+ "status": 409,
+ "response": {
+  "statusCode": 409,
+  "error": "Conflict",
+  "code": "ZONE_LOCATION_AMBIGUOUS",
+  "message": "La commune comporte plusieurs zones d’alerte de même type.",
+  "zoneTypes": [
+   "SUP"
+  ]
+ }
+}

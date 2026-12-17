@@ -29,6 +29,11 @@ class RateLimited(ApiUnavailable):
 class ApiResponseError(ApiError):
     """Unexpected status or response schema."""
 
+    def __init__(self, message: str = "Unexpected upstream response", *,
+                 status: int | None = None):
+        super().__init__(message)
+        self.status = status
+
 
 def retry_delay(value: str | None) -> float | None:
     if not value:
@@ -100,7 +105,8 @@ class JsonClient:
                         if response.status >= 500 or response.status == 408:
                             raise ApiUnavailable("Transient upstream HTTP error")
                         if response.status not in (200, 206):
-                            raise ApiResponseError(f"Unexpected HTTP status {response.status}")
+                            raise ApiResponseError(
+                                f"Unexpected HTTP status {response.status}", status=response.status)
                         media = response.headers.get("Content-Type", "").split(";")[0].strip().lower()
                         if media not in accepted and not media.endswith(f"+{codec}"):
                             raise ApiResponseError(f"Expected {codec.upper()} response")
