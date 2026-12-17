@@ -169,7 +169,7 @@ async def test_rennes_entities_attributes_device_and_diagnostics(hass, frozen, c
     device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, f"restrictions:{s}"), rennes.entry_id)
     assert device.name == "Rennes (35) · particulier"
     assert device.configuration_url == "https://vigieau.gouv.fr"
-    assert device.config_entries_subentries == {rennes.entry_id: {s}}
+    assert (device.config_entry_id, device.config_subentry_id) == (rennes.entry_id, s)
     registry = er.async_get(hass)
     ids = {e.unique_id: e.entity_id for e in er.async_entries_for_config_entry(registry, rennes.entry_id)}
     assert len(ids) == 2 * 2 + 2 + 3  # themes × types, levels, diagnostics
