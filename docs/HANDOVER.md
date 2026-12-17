@@ -37,12 +37,15 @@ Actualiser PROJECT_STATUS.md à chaque jalon, fusion importante, qualification A
 
 ## Phase 2 — origine de l’eau potable
 
-Reprendre dans cet ordre : preuves #169, lecture amont #170, choix de ressources #36, exposition #37. Vérifier les SHA et les runs dans GitHub avant de déployer. Dans le parcours UDI, choisir Paris Centre `075000221` au 27 janvier 2026, relever Montsouris `075000211` et la branche Voulzie–Champigny avec ses limites. Tester Lesges `002001261` au 13 mars 2026 (ressource inconnue), une déclaration à plusieurs identifiants et une collecte en échec. Conserver les entrées UDI et piézométriques existantes. Comparer les identifiants et des points Recorder avant et après le déploiement DEV.
+La phase 2 est close le 17 décembre 2026 (#5). Seule suite ouverte : #193, l’attestation SESV/ARS pour Lesges. Ne pas modifier `resource_lesges` sans cette preuve. Le [guide UDI](UDI_HOME_ASSISTANT.md) décrit le parcours, la confirmation BDLISA, la carte Lovelace et la sémantique de la provenance.
 
+Pour toute recette qui touche au parcours UDI :
+1. Avant toute action, relever par l’API (jeton DEV dédié, jamais enregistré) les identifiants d’entités et les premiers points Recorder de Paris `075000221`, de Lesges `002001261`, des piézomètres et de K490003010.
+2. Paris : reconfigurer sans ressources et vérifier la branche Voulzie–Champigny et ses attributs. Lesges au 13 mars 2026 : l’étape doit rester « ressource inconnue ». Fermer le formulaire sans enregistrer.
+3. Confirmation BDLISA : utiliser uniquement des identifiants publics (BSS001HMAP, un candidat ; BSS003FVEA, cas ambigu) sur une entrée de test. Ne jamais confirmer de code pour une entrée réelle.
+4. Redémarrer uniquement le conteneur DEV, comparer les relevés, puis télécharger le diagnostic et vérifier qu’il ne contient ni code déclaré ni coordonnée.
 
-Après le #37, vérifier les attributs du capteur de ressource et le diagnostic de l’entrée. L’entrée Paris de DEV conserve ses deux UDI et porte la branche documentée choisie pendant la recette de #171. Le [guide UDI](UDI_HOME_ASSISTANT.md) fournit la carte Lovelace et la sémantique de la provenance.
-
-La recette DEV de #172 a conservé les deux UDI de Paris, les deux piézomètres et les 18 identifiants d’origine. Appliquer la séquence de revue #169, #170, #171, #172. Recibler chaque PR empilée vers `main` après fusion de sa base et contrôler la CI de chaque PR reciblée. Voir [le journal de validation](PROJECT_STATUS.md#phase-2--découverte-dans-configflow).
+Après la recette du 17 décembre, l’entrée de test `UDI · 37031` reste sur DEV en attendant l’accord du mainteneur pour la supprimer. Voir [le journal de validation](PROJECT_STATUS.md#phase-2--découverte-dans-configflow).
 
 ## Phase 4 — stations de rivière
 
