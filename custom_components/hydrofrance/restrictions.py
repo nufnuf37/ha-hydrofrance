@@ -9,7 +9,7 @@ A conditional state keeps the order text and is never reduced to a boolean.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 import re
@@ -22,6 +22,7 @@ from .api.vigieau import (
     WaterTypeRestriction,
     WaterUse,
 )
+from .restrictions_profile import theme_key_or_none
 
 
 class UsePermission(StrEnum):
@@ -163,8 +164,8 @@ def assess(
 ) -> PermissionAssessment:
     """Permission of the uses chosen by ``select`` for one water type.
 
-    With ``needs_theme``, a use without theme makes the selection unknown: it
-    could belong to the selected theme.
+    With ``needs_theme``, a use without theme (or whose theme has no key)
+    makes the selection unknown: it could belong to the selected theme.
     """
     try:
         result: WaterTypeRestriction | None = lookup.for_type(water_type)
@@ -196,7 +197,9 @@ def assess(
     if not zone.uses_complete:
         # An unreadable entry could be one of the selected uses.
         return report(UsePermission.UNKNOWN, "uses_incomplete")
-    if needs_theme and any(not (use.theme and use.theme.strip()) for use in zone.uses):
+    # A theme label without any usable character has no key: it cannot be
+    # matched, so it counts as missing.
+    if needs_theme and any(theme_key_or_none(use.theme) is None for use in zone.uses):
         return report(UsePermission.UNKNOWN, "theme_missing")
     items = tuple(assess_use(use) for use in zone.uses if select(use))
     if not items:
@@ -205,5 +208,19 @@ def assess(
 
 
 def assess_theme(lookup: RestrictionLookup, water_type: str, theme: str) -> PermissionAssessment:
-    """Permission of every use of one VigiEau theme (e.g. "Arroser")."""
-    return assess(lookup, water_type, lambda use: use.theme == theme, needs_theme=True)
+    """Permission of every use of one VigiEau theme (e.g. "Arroser").
+
+    Themes are matched by ``theme_key``, the key of the entity identifier:
+    two spellings of one theme (curly or straight apostrophe) are one theme.
+    A label without key matches nothing, so the selection stays unknown.
+    """
+    key = theme_key_or_none(theme)
+    if key is None:
+        # Not even a confirmed absence may answer for a theme that cannot be matched.
+        found = assess(lookup, water_type, lambda use: False)
+        return replace(found, permission=UsePermission.UNKNOWN, reason="invalid_theme", items=())
+    return assess(
+        lookup, water_type,
+        lambda use: key is not None and theme_key_or_none(use.theme) == key,
+        needs_theme=True,
+    )

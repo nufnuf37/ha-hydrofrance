@@ -101,7 +101,7 @@ def theme_key(theme: str) -> str:
     return key
 
 
-def _key_or_none(theme: Any) -> str | None:
+def theme_key_or_none(theme: Any) -> str | None:
     try:
         return theme_key(theme)
     except ValueError:
@@ -133,7 +133,7 @@ def in_force_themes(lookup: RestrictionLookup, water_types: list[str]) -> frozen
             # it is left out of the choices, never read as a permission.
             themes.update(
                 use.theme for use in result.zone.uses
-                if use.theme and _key_or_none(use.theme) is not None
+                if use.theme and theme_key_or_none(use.theme) is not None
             )
     return frozenset(themes)
 
@@ -165,7 +165,7 @@ def offered_themes(
     current = in_force_themes(lookup, water_types) if lookup is not None else frozenset()
     by_key: dict[str, OfferedTheme] = {}
     for theme in (*sorted(current), *selected, *THEME_CATALOGUE):
-        key = _key_or_none(theme)
+        key = theme_key_or_none(theme)
         if key is not None and key not in by_key:
             by_key[key] = OfferedTheme(theme, theme in current)
     return tuple(by_key[key] for key in sorted(by_key))
@@ -173,7 +173,7 @@ def offered_themes(
 
 def selected_offered(offered: tuple[OfferedTheme, ...], selected: tuple[str, ...]) -> list[str]:
     """Offered labels matching stored themes by key, to prefill a form."""
-    keys = {key for key in map(_key_or_none, selected) if key is not None}
+    keys = {key for key in map(theme_key_or_none, selected) if key is not None}
     return [item.theme for item in offered if theme_key(item.theme) in keys]
 
 

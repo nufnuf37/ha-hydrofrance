@@ -265,6 +265,36 @@ class DegradedTests(unittest.IsolatedAsyncioTestCase):
         by_name = assess(found, "AEP", lambda u: u.name == "Usage 1")
         self.assertEqual(by_name.permission, ALLOWED)
 
+    def test_synthetic_theme_is_matched_by_key(self):
+        # Synthetic: a curly apostrophe in the order, a straight one stored.
+        theme = "Installations de production d’électricité"
+        found = with_uses(use("Interdit", 1, theme=theme), use("Interdit", 2, theme="Arroser"))
+        result = assess_theme(found, "AEP", "Installations de production d'électricité")
+        self.assertEqual((result.permission, result.reason), (PROHIBITED, "explicit_prohibition"))
+        self.assertEqual([item.use_id for item in result.items], [1])
+        self.assertEqual(assess_theme(found, "AEP", "arroser").permission, PROHIBITED)
+
+    def test_synthetic_theme_without_key_is_unknown(self):
+        found = with_uses(use("Pas de limitation sauf arrêté spécifique", 1), use("Interdit", 2, theme="—"))
+        result = assess_theme(found, "AEP", "Arroser")
+        self.assertEqual((result.permission, result.reason), (UNKNOWN, "theme_missing"))
+        alone = with_uses(use("Pas de limitation sauf arrêté spécifique", 1))
+        result = assess_theme(alone, "AEP", "—")
+        self.assertEqual((result.permission, result.reason), (UNKNOWN, "invalid_theme"))
+        # Even a confirmed absence does not answer for a theme without key.
+        result = assess_theme(lookup("zones_v2_tours_confirmed_none.json"), "AEP", "—")
+        self.assertEqual((result.permission, result.reason, result.items), (UNKNOWN, "invalid_theme", ()))
+
+    def test_synthetic_two_spellings_of_one_theme_are_combined(self):
+        curly, straight = "Installations de production d’électricité", "Installations de production d'électricité"
+        allowed_text = " Pas de limitation sauf arrêté spécifique\n"
+        found = with_uses(use(allowed_text, 1, theme=curly), use("Interdit", 2, theme=straight))
+        result = assess_theme(found, "AEP", straight)
+        self.assertEqual((result.permission, result.reason), (CONDITIONAL, "mixed"))
+        self.assertEqual([item.text for item in result.items], [allowed_text, "Interdit"])
+        unknown = with_uses(use(allowed_text, 1, theme=curly), use("Voir arrêté", 2, theme=straight))
+        self.assertEqual(assess_theme(unknown, "AEP", curly).permission, UNKNOWN)
+
     def test_synthetic_allowed_use_in_incomplete_list_is_unknown(self):
         found = with_uses(use("Pas de limitation sauf arrêté spécifique", 1))
         aep = found.for_type("AEP")
