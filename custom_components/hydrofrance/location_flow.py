@@ -25,6 +25,7 @@ from .api.vigieau import HOST, PROFILES, WATER_TYPES, RestrictionLookup, VigiEau
 from .const import LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE
 from .restrictions_profile import (
     LookupOutcome, PointSource, in_force_themes, lookup_outcome, offered_themes, restrictions_data,
+    selected_offered, type_statuses,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -128,11 +129,9 @@ class RestrictionSteps:
             step_id="restrictions_profile", data_schema=vol.Schema(fields), errors=errors,
         )
 
-    async def _home_in_commune(self) -> bool:
+    async def _home_in_commune(self, latitude: float, longitude: float) -> bool:
         """The home position, sent once to API Géo, must lie in the commune."""
-        communes = await commune_centres_at(
-            create_location_geo_client(self.hass), self.hass.config.latitude, self.hass.config.longitude,
-        )
+        communes = await commune_centres_at(create_location_geo_client(self.hass), latitude, longitude)
         return any(commune.code == self._place_code() for commune in communes)
 
     async def async_step_restrictions_point(self, user_input=None):
@@ -144,8 +143,10 @@ class RestrictionSteps:
             centre: list[float] | None = None
             try:
                 if source == PointSource.HOME.value:
-                    if await self._home_in_commune():
-                        point = (self.hass.config.latitude, self.hass.config.longitude)
+                    # Read once: the position checked is the position sent.
+                    home = (self.hass.config.latitude, self.hass.config.longitude)
+                    if await self._home_in_commune(*home):
+                        point = home
                     else:
                         errors["base"] = "home_not_in_commune"
                 else:
@@ -202,19 +203,24 @@ class RestrictionSteps:
                         self._profile, self._water_types, themes, self._point_source, self._centre,
                     )
                 except ValueError:
-                    errors["themes"] = "no_theme"
+                    errors["themes"] = "invalid_theme"
                 else:
                     return await self._finish_restrictions(data)
         offered = offered_themes(self._lookup, self._water_types, selected)
-        current = in_force_themes(self._lookup, self._water_types) if self._lookup else frozenset()
         options = [SelectOptionDict(value=item.theme, label=item.theme) for item in offered]
+        placeholders = {"in_force": "—", "none": "—", "restricted": "—", "unknown": ", ".join(self._water_types)}
+        if self._lookup is not None:
+            current = in_force_themes(self._lookup, self._water_types)
+            placeholders["in_force"] = ", ".join(sorted(current)) or "—"
+            for group, kinds in type_statuses(self._lookup, self._water_types).items():
+                placeholders[group] = ", ".join(kinds) or "—"
         return self.async_show_form(
             step_id="restrictions_themes",
             data_schema=vol.Schema({
-                vol.Required("themes", default=[t for t in selected if t]): SelectSelector(
+                vol.Required("themes", default=selected_offered(offered, selected)): SelectSelector(
                     SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.LIST)),
             }),
-            description_placeholders={"in_force": ", ".join(sorted(current)) or "—"},
+            description_placeholders=placeholders,
             errors=errors,
         )
 
@@ -335,6 +341,9 @@ class RestrictionsSubentryFlow(RestrictionSteps, config_entries.ConfigSubentryFl
             return self.async_update_and_abort(
                 self._get_entry(), self._get_reconfigure_subentry(), data=data,
             )
+        if self._profile_taken(data["profile"]):
+            # Another flow added this profile meanwhile.
+            return self.async_abort(reason="profile_already_configured")
         return self.async_create_entry(
             title=subentry_title(data["profile"]), data=data, unique_id=data["profile"],
         )

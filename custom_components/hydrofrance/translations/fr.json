@@ -10,14 +10,14 @@
       },
       "location_commune": {
         "title": "Rechercher une commune",
-        "description": "Le nom de commune ou le code postal est envoyé à API Géo. Seul le code INSEE de la commune choisie est envoyé à VigiEau.",
+        "description": "Le nom de commune ou le code postal est envoyé à API Géo. Le code INSEE de la commune choisie et le profil sont ensuite envoyés à VigiEau.",
         "data": {
           "query": "Nom de commune ou code postal"
         }
       },
       "location_home": {
         "title": "Commune du domicile",
-        "description": "Pour trouver la commune, la position du domicile Home Assistant est envoyée une fois à API Géo (geo.api.gouv.fr). Elle n’est pas enregistrée. Seul le code INSEE de la commune est ensuite envoyé à VigiEau."
+        "description": "Pour trouver la commune, la position du domicile Home Assistant est envoyée une fois à API Géo (geo.api.gouv.fr). Elle n’est pas enregistrée. Le code INSEE de la commune et le profil sont ensuite envoyés à VigiEau."
       },
       "location_selection": {
         "title": "Choisir la commune",
@@ -36,14 +36,14 @@
       },
       "restrictions_point": {
         "title": "Commune couverte par plusieurs zones",
-        "description": "VigiEau indique que la commune s’étend sur plusieurs zones d’alerte : la commune seule ne permet pas de savoir laquelle s’applique. Choisissez la position envoyée à api.vigieau.gouv.fr à chaque collecte. Le centre public de la commune (API Géo) est moins précis et peut tomber dans une autre zone que le lieu. Le domicile est plus précis : il est vérifié une fois auprès d’API Géo pour appartenir à la commune, il n’est pas enregistré et il est relu à chaque collecte.",
+        "description": "VigiEau indique que la commune s’étend sur plusieurs zones d’alerte : la commune seule ne permet pas de savoir laquelle s’applique. La position choisie est envoyée à api.vigieau.gouv.fr dès la validation de cette étape, puis à chaque collecte. Le centre public de la commune (API Géo) est moins précis et peut tomber dans une autre zone que le lieu. Le domicile est plus précis : il est vérifié une fois auprès d’API Géo pour appartenir à la commune, il n’est pas enregistré et il est relu à chaque collecte.",
         "data": {
           "point_source": "Position envoyée à VigiEau"
         }
       },
       "restrictions_themes": {
         "title": "Usages suivis",
-        "description": "Thématiques VigiEau. Thématiques de l’arrêté en vigueur ici : {in_force}. Si une thématique suivie disparaît d’un arrêté ultérieur, son état est inconnu, jamais autorisé.",
+        "description": "Réponse de VigiEau pour l’eau choisie : aucune restriction confirmée : {none} ; zone restreinte : {restricted} ; inconnu, à revérifier lors de la collecte : {unknown}. Thématiques renvoyées par VigiEau ici : {in_force}. Les dates des arrêtés sont vérifiées lors de la collecte (#55). Si une thématique suivie disparaît d’un arrêté ultérieur, son état est inconnu, jamais autorisé.",
         "data": {
           "themes": "Thématiques"
         }
@@ -249,6 +249,7 @@
       "invalid_profile": "Profil non pris en charge.",
       "no_water_type": "Choisissez au moins une origine de l’eau.",
       "no_theme": "Choisissez au moins un usage.",
+        "invalid_theme": "Ces thématiques ne peuvent pas être enregistrées ensemble (même thématique écrite deux fois, ou libellé illisible).",
       "vigieau_unavailable": "Impossible d’interroger VigiEau. Réessayez plus tard.",
       "restrictions_unsupported_area": "VigiEau n’a pas de données pour ce lieu et ces origines de l’eau.",
       "restrictions_still_ambiguous": "VigiEau ne peut toujours pas déterminer la zone à cette position.",
@@ -306,14 +307,14 @@
         },
         "restrictions_point": {
           "title": "Commune couverte par plusieurs zones",
-          "description": "VigiEau indique que la commune s’étend sur plusieurs zones d’alerte : la commune seule ne permet pas de savoir laquelle s’applique. Choisissez la position envoyée à api.vigieau.gouv.fr à chaque collecte. Le centre public de la commune (API Géo) est moins précis et peut tomber dans une autre zone que le lieu. Le domicile est plus précis : il est vérifié une fois auprès d’API Géo pour appartenir à la commune, il n’est pas enregistré et il est relu à chaque collecte.",
+          "description": "VigiEau indique que la commune s’étend sur plusieurs zones d’alerte : la commune seule ne permet pas de savoir laquelle s’applique. La position choisie est envoyée à api.vigieau.gouv.fr dès la validation de cette étape, puis à chaque collecte. Le centre public de la commune (API Géo) est moins précis et peut tomber dans une autre zone que le lieu. Le domicile est plus précis : il est vérifié une fois auprès d’API Géo pour appartenir à la commune, il n’est pas enregistré et il est relu à chaque collecte.",
           "data": {
             "point_source": "Position envoyée à VigiEau"
           }
         },
         "restrictions_themes": {
           "title": "Usages suivis",
-          "description": "Thématiques VigiEau. Thématiques de l’arrêté en vigueur ici : {in_force}. Si une thématique suivie disparaît d’un arrêté ultérieur, son état est inconnu, jamais autorisé.",
+          "description": "Réponse de VigiEau pour l’eau choisie : aucune restriction confirmée : {none} ; zone restreinte : {restricted} ; inconnu, à revérifier lors de la collecte : {unknown}. Thématiques renvoyées par VigiEau ici : {in_force}. Les dates des arrêtés sont vérifiées lors de la collecte (#55). Si une thématique suivie disparaît d’un arrêté ultérieur, son état est inconnu, jamais autorisé.",
           "data": {
             "themes": "Thématiques"
           }
@@ -323,6 +324,7 @@
         "invalid_profile": "Profil non pris en charge.",
         "no_water_type": "Choisissez au moins une origine de l’eau.",
         "no_theme": "Choisissez au moins un usage.",
+        "invalid_theme": "Ces thématiques ne peuvent pas être enregistrées ensemble (même thématique écrite deux fois, ou libellé illisible).",
         "vigieau_unavailable": "Impossible d’interroger VigiEau. Réessayez plus tard.",
         "restrictions_unsupported_area": "VigiEau n’a pas de données pour ce lieu et ces origines de l’eau.",
         "restrictions_still_ambiguous": "VigiEau ne peut toujours pas déterminer la zone à cette position.",
@@ -330,6 +332,7 @@
         "geo_unavailable": "Impossible d’interroger API Géo."
       },
       "abort": {
+        "already_configured": "Ce profil est déjà configuré pour ce lieu.",
         "profile_already_configured": "Ce profil est déjà configuré pour ce lieu.",
         "reconfigure_successful": "Profil mis à jour."
       }

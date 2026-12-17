@@ -30,8 +30,8 @@ Dépôt privé jusqu'à accord explicite. Revue des dépendances, secrets, histo
 | Nom de commune ou code postal recherché | API Géo | non |
 | Position du domicile HA (commune du domicile, ou vérification après un 409) | API Géo, une fois par action | non |
 | Code INSEE, profil | VigiEau à chaque vérification | oui (entrée et subentry) |
-| Centre public de la commune (après un 409, au choix) | VigiEau | oui, point public |
-| Position du domicile (après un 409, au choix) | VigiEau à chaque collecte (#55) | non, relue dans HA |
+| Centre public de la commune (après un 409, au choix) | VigiEau, dès la validation de l’étape puis à chaque collecte (#55) | oui, point public |
+| Position du domicile (après un 409, au choix) | API Géo puis VigiEau, dès la validation de l’étape ; VigiEau à chaque collecte (#55) | non, relue dans HA |
 | Origine de l’eau, thématiques | aucun service | oui |
 
-Les journaux ne contiennent que des types d’exception et des issues (`usable`, `ambiguous`, `unsupported`). Le diagnostic ne contient ni code INSEE, ni nom de commune, ni coordonnée (tests natifs `test_restrictions_flow.py`).
+Les journaux ne contiennent que des types d’exception et des issues (`usable`, `ambiguous`, `unsupported`). Le diagnostic ne contient ni code INSEE, ni nom de commune, ni coordonnée ; il ne reprend que des valeurs connues (profils, types, thématiques du catalogue) et compte les autres libellés sans les recopier (tests natifs `test_restrictions_flow.py`).

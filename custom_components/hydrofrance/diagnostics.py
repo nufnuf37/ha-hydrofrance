@@ -118,16 +118,26 @@ def _hydrometry_diagnostics(entry):
 
 
 def _location_diagnostics(entry):
-    """Profiles only: no INSEE code, commune name, centre or home position."""
-    return {
-        "profiles": [
-            {
-                "profile": subentry.data.get("profile"),
-                "water_types": list(subentry.data.get("water_types", ())),
-                "themes": list(subentry.data.get("themes", ())),
-                "point_source": subentry.data.get("point_source"),
-            }
-            for subentry in entry.subentries.values()
-            if subentry.subentry_type == RESTRICTIONS_SUBENTRY_TYPE
-        ],
-    }
+    """Known values only: no INSEE code, commune name, centre or home position.
+
+    A theme outside the dated catalogue came from a provider label: only
+    their number is given, as such text is not reviewed.
+    """
+    from .api.vigieau import PROFILES, WATER_TYPES
+    from .restrictions_profile import THEME_CATALOGUE, PointSource
+
+    sources = {source.value for source in PointSource}
+    profiles = []
+    for subentry in entry.subentries.values():
+        if subentry.subentry_type != RESTRICTIONS_SUBENTRY_TYPE:
+            continue
+        data = subentry.data
+        themes = [theme for theme in data.get("themes", ()) if isinstance(theme, str)]
+        profiles.append({
+            "profile": data.get("profile") if data.get("profile") in PROFILES else "invalid",
+            "water_types": [kind for kind in data.get("water_types", ()) if kind in WATER_TYPES],
+            "themes": [theme for theme in themes if theme in THEME_CATALOGUE],
+            "other_theme_count": sum(theme not in THEME_CATALOGUE for theme in themes),
+            "point_source": data.get("point_source") if data.get("point_source") in sources else "invalid",
+        })
+    return {"profiles": profiles}

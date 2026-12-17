@@ -101,6 +101,13 @@ def theme_key(theme: str) -> str:
     return key
 
 
+def _key_or_none(theme: Any) -> str | None:
+    try:
+        return theme_key(theme)
+    except ValueError:
+        return None
+
+
 def lookup_outcome(lookup: RestrictionLookup, water_types: list[str]) -> LookupOutcome:
     """Whether a lookup can back a profile for the requested water types.
 
@@ -122,24 +129,52 @@ def in_force_themes(lookup: RestrictionLookup, water_types: list[str]) -> frozen
     for kind in water_types:
         result = lookup.for_type(kind)
         if result.status is RestrictionStatus.RESTRICTED and result.zone is not None:
-            themes.update(use.theme for use in result.zone.uses if use.theme)
+            # A provider label without any usable character cannot be keyed:
+            # it is left out of the choices, never read as a permission.
+            themes.update(
+                use.theme for use in result.zone.uses
+                if use.theme and _key_or_none(use.theme) is not None
+            )
     return frozenset(themes)
+
+
+def type_statuses(lookup: RestrictionLookup, water_types: list[str]) -> dict[str, list[str]]:
+    """Water types by state, to tell a confirmed absence from unknown data."""
+    groups: dict[str, list[str]] = {"none": [], "restricted": [], "unknown": []}
+    for kind in water_types:
+        status = lookup.for_type(kind).status
+        if status is RestrictionStatus.NO_RESTRICTION_CONFIRMED:
+            groups["none"].append(kind)
+        elif status is RestrictionStatus.RESTRICTED:
+            groups["restricted"].append(kind)
+        else:
+            groups["unknown"].append(kind)
+    return groups
 
 
 def offered_themes(
     lookup: RestrictionLookup | None, water_types: list[str], selected: tuple[str, ...] = (),
 ) -> tuple[OfferedTheme, ...]:
-    """Catalogue, themes in force and already selected themes, sorted by key.
+    """Catalogue, themes in force and already selected themes, one per key.
 
-    A selected theme stays offered even if it left the catalogue and the
-    order in force, so a reconfiguration never drops it silently.
+    Labels sharing a key (a curly or straight apostrophe, for instance) are
+    offered once, preferring the exact label of the order in force, then the
+    stored one. A selected theme stays offered even if it left the catalogue
+    and the order in force, so a reconfiguration never drops it silently.
     """
     current = in_force_themes(lookup, water_types) if lookup is not None else frozenset()
-    themes = set(THEME_CATALOGUE) | current | set(selected)
-    return tuple(
-        OfferedTheme(theme, theme in current)
-        for theme in sorted(themes, key=lambda item: (theme_key(item), item))
-    )
+    by_key: dict[str, OfferedTheme] = {}
+    for theme in (*sorted(current), *selected, *THEME_CATALOGUE):
+        key = _key_or_none(theme)
+        if key is not None and key not in by_key:
+            by_key[key] = OfferedTheme(theme, theme in current)
+    return tuple(by_key[key] for key in sorted(by_key))
+
+
+def selected_offered(offered: tuple[OfferedTheme, ...], selected: tuple[str, ...]) -> list[str]:
+    """Offered labels matching stored themes by key, to prefill a form."""
+    keys = {key for key in map(_key_or_none, selected) if key is not None}
+    return [item.theme for item in offered if theme_key(item.theme) in keys]
 
 
 def _centre(value: Any) -> list[float]:
@@ -163,6 +198,9 @@ def restrictions_data(
     chosen = sorted({_clean_theme(theme) for theme in themes}, key=lambda item: (theme_key(item), item))
     if not chosen:
         raise ValueError("At least one theme is required")
+    if len({theme_key(theme) for theme in chosen}) != len(chosen):
+        # Two labels with one key would give one entity identifier (#55).
+        raise ValueError("Two themes share one key")
     source = PointSource(point_source)
     data: dict[str, Any] = {
         "profile": validate_profile(profile),

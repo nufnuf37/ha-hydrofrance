@@ -15,8 +15,8 @@ from custom_components.hydrofrance.api.vigieau import (
 )
 from custom_components.hydrofrance.restrictions_profile import (
     CATALOGUE_OBSERVED_ON, THEME_CATALOGUE, LookupOutcome, OfferedTheme, PointSource,
-    in_force_themes, lookup_outcome, offered_themes, restrictions_data, theme_key,
-    validate_profile, validate_water_types,
+    in_force_themes, lookup_outcome, offered_themes, restrictions_data, selected_offered, theme_key,
+    type_statuses, validate_profile, validate_water_types,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "vigieau"
@@ -28,6 +28,21 @@ def lookup(name, profile="particulier"):
     assert data["status"] == 200
     payload = data["response"]
     return RestrictionLookup(profile, NOW, tuple(evaluate(payload, kind, NOW) for kind in WATER_TYPES))
+
+
+def restricted_lookup(themes):
+    """synthetic: one restricted AEP zone whose uses carry the given themes."""
+    payload = {
+        "zones": [{
+            "id": 1, "type": "AEP", "niveauGravite": "alerte", "nom": "Zone",
+            "usages": [{"nom": f"Usage {i}", "thematique": theme, "concerneParticulier": True}
+                       for i, theme in enumerate(themes)],
+        }],
+        "availability": {kind: {"status": "available" if kind == "AEP" else "unavailable",
+                                "asOf": "2026-12-17T09:00:00Z", "sourceRevision": "1"}
+                         for kind in WATER_TYPES},
+    }
+    return RestrictionLookup("particulier", NOW, tuple(evaluate(payload, kind, NOW) for kind in WATER_TYPES))
 
 
 def synthetic_lookup(reasons):
@@ -142,6 +157,40 @@ class LookupTest(unittest.TestCase):
         offered = offered_themes(None, ["AEP"], ("Ancienne thématique",))
         self.assertIn(OfferedTheme("Ancienne thématique", False), offered)
         self.assertEqual(len(offered), len(THEME_CATALOGUE) + 1)
+
+
+class KeyCollisionTest(unittest.TestCase):
+    def test_one_label_per_key_preferring_the_order_in_force(self):
+        curly = "Travaux et activités en cours d’eau"
+        lookup = restricted_lookup([curly, "Arroser"])
+        offered = offered_themes(lookup, ["AEP"], ("Travaux et activités en cours d'eau",))
+        labels = [item.theme for item in offered]
+        self.assertIn(curly, labels)
+        self.assertNotIn("Travaux et activités en cours d'eau", labels)
+        self.assertEqual(len(labels), len({theme_key(label) for label in labels}))
+        self.assertEqual(len(labels), len(THEME_CATALOGUE))
+        # A stored label prefills the offered variant with the same key.
+        self.assertEqual(selected_offered(offered, ("Travaux et activités en cours d'eau", "Arroser")),
+                         ["Arroser", curly])
+
+    def test_two_labels_with_one_key_are_refused(self):
+        with self.assertRaises(ValueError):
+            restrictions_data("particulier", ["AEP"], [
+                "Travaux et activités en cours d'eau", "Travaux et activités en cours d’eau"], "commune")
+
+    def test_unreadable_provider_theme_is_left_out(self):
+        lookup = restricted_lookup(["€€", "\u200d", "x" * 201, "Arroser"])
+        self.assertEqual(in_force_themes(lookup, ["AEP"]), {"Arroser"})
+        self.assertEqual(len(offered_themes(lookup, ["AEP"], ("€€",))), len(THEME_CATALOGUE))
+
+
+class StatusTest(unittest.TestCase):
+    def test_confirmed_absence_is_told_from_unknown(self):
+        self.assertEqual(type_statuses(lookup("zones_v2_tours_confirmed_none.json"), ["AEP", "SOU"]),
+                         {"none": ["AEP", "SOU"], "restricted": [], "unknown": []})
+        auch = lookup("zones_v2_auch_centre_point_full.json")
+        self.assertEqual(type_statuses(auch, ["AEP", "SUP", "SOU"]),
+                         {"none": [], "restricted": ["AEP", "SUP"], "unknown": ["SOU"]})
 
 
 class DataTest(unittest.TestCase):

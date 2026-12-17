@@ -112,6 +112,8 @@ async def test_commune_without_restriction_creates_place_and_profile(hass):
             result["flow_id"], {"profile": "particulier", "water_types": ["AEP"]})
         assert result["step_id"] == "restrictions_themes"
         assert result["description_placeholders"]["in_force"] == "—"
+        assert result["description_placeholders"]["none"] == "AEP"
+        assert result["description_placeholders"]["unknown"] == "—"
         assert set(_themes(result)) == set(THEME_CATALOGUE)
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"themes": ["Remplir ou vidanger", "Arroser"]})
@@ -178,14 +180,14 @@ async def test_ambiguous_commune_uses_the_public_centre(hass, caplog):
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics == {"profiles": [{
         "profile": "particulier", "water_types": ["AEP", "SUP"], "themes": ["Arroser"],
-        "point_source": "commune_centre",
+        "other_theme_count": 0, "point_source": "commune_centre",
     }]}
 
 
 async def test_ambiguous_commune_with_home_stores_no_coordinate(hass, caplog):
     caplog.set_level(logging.DEBUG)
-    # synthetic: the home is placed at the public centre of Auch.
-    hass.config.latitude, hass.config.longitude = 43.6602, 0.5673
+    # synthetic: a home position inside Auch, distinct from the public centre.
+    hass.config.latitude, hass.config.longitude = 43.6481, 0.5852
     api = FakeVigiEau({"32013": "zones_v2_auch_commune_409.json"}, "zones_v2_auch_centre_point_full.json")
     patches = patched(api, search=(AUCH,), at=(TOURS,))
     with patches[0], patches[1], patches[2] as at, patches[3]:
@@ -203,7 +205,13 @@ async def test_ambiguous_commune_with_home_stores_no_coordinate(hass, caplog):
     assert dict(subentry.data) == {
         "profile": "particulier", "water_types": ["AEP"], "themes": ["Nettoyer"], "point_source": "home",
     }
-    for secret in ("43.66", "0.567"):
+    # The checked home position is the one sent; nothing of it is stored.
+    assert at.await_args_list[-1].args[1:] == (43.6481, 0.5852)
+    assert api.requests[-1] == {"lat": 43.6481, "lon": 0.5852, "profil": "particulier"}
+    assert "43.64" not in str(dict(subentry.data)) + str(dict(result["result"].data))
+    diagnostics = await async_get_config_entry_diagnostics(hass, result["result"])
+    assert "43.64" not in str(diagnostics) and "32013" not in str(diagnostics)
+    for secret in ("43.64", "0.585", "32013"):
         assert secret not in caplog.text
 
 
@@ -273,7 +281,7 @@ async def test_search_failures(hass):
 
 
 async def test_point_failures(hass):
-    # synthetic: the centre is missing, then VigiEau fails or stays ambiguous at the point.
+    # synthetic: VigiEau fails or stays ambiguous at the point, then API Géo fails.
     api = FakeVigiEau({"32013": "zones_v2_auch_commune_409.json"}, ApiUnavailable("down"))
     patches = patched(api, search=(AUCH,))
     with patches[0], patches[1], patches[2] as at, patches[3]:
@@ -313,6 +321,8 @@ async def test_place_setup_has_no_entity_options_or_reconfigure(hass):
     assert set(HydroFranceConfigFlow.async_get_supported_subentry_types(entry)) == {"restrictions"}
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id})
+    # HA offers reconfiguration for every entry of the handler; a place refuses it.
+    assert entry.supports_reconfigure and not entry.supports_options
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "location_identity_fixed"
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED
@@ -383,3 +393,34 @@ async def test_reconfigure_profile_keeps_identity(hass):
         "profile": "particulier", "water_types": ["AEP", "SUP"], "themes": ["Arroser"],
         "point_source": "commune_centre", "centre": [43.6602, 0.5673],
     }
+
+
+async def test_added_profile_without_public_centre(hass):
+    # synthetic: API Géo no longer knows the code, so no centre can be sent.
+    entry = location_entry("32013", "Auch")
+    entry.add_to_hass(hass)
+    api = FakeVigiEau({"32013": "zones_v2_auch_commune_409.json"}, "zones_v2_auch_centre_point_full.json")
+    patches = patched(api, by_code=None)
+    with patches[0], patches[1], patches[2], patches[3]:
+        result = await hass.config_entries.subentries.async_init(
+            (entry.entry_id, "restrictions"), context={"source": config_entries.SOURCE_USER})
+        result = await hass.config_entries.subentries.async_configure(
+            result["flow_id"], {"profile": "particulier", "water_types": ["AEP"]})
+        assert result["step_id"] == "restrictions_point"
+        result = await hass.config_entries.subentries.async_configure(
+            result["flow_id"], {"point_source": "commune_centre"})
+    assert result["errors"] == {"base": "restrictions_unsupported_area"}
+    assert len(api.requests) == 1
+    assert entry.subentries == {}
+
+
+async def test_diagnostics_keep_known_values_only(hass):
+    # synthetic: a stored provider label could hold anything; it is only counted.
+    entry = location_entry(subentries=[profile_subentry(
+        themes=["Arroser", "12 rue X 37000 Tours"], point_source="elsewhere", water_types=["AEP", "??"])])
+    entry.add_to_hass(hass)
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics == {"profiles": [{
+        "profile": "particulier", "water_types": ["AEP"], "themes": ["Arroser"],
+        "other_theme_count": 1, "point_source": "invalid",
+    }]}

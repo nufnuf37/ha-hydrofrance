@@ -10,14 +10,14 @@
       },
       "location_commune": {
         "title": "Search a town",
-        "description": "The town name or postal code is sent to API Géo. Only the INSEE code of the chosen town is sent to VigiEau.",
+        "description": "The town name or postal code is sent to API Géo. The INSEE code of the chosen town and the profile are then sent to VigiEau.",
         "data": {
           "query": "Town name or postal code"
         }
       },
       "location_home": {
         "title": "Town of the home",
-        "description": "To find the town, the Home Assistant home location is sent once to API Géo (geo.api.gouv.fr). It is not stored. Only the INSEE code of the town is then sent to VigiEau."
+        "description": "To find the town, the Home Assistant home location is sent once to API Géo (geo.api.gouv.fr). It is not stored. The INSEE code of the town and the profile are then sent to VigiEau."
       },
       "location_selection": {
         "title": "Choose the town",
@@ -36,14 +36,14 @@
       },
       "restrictions_point": {
         "title": "Town covered by several zones",
-        "description": "VigiEau answered that the town spans several alert zones: the town alone cannot tell which one applies. Choose the position sent to api.vigieau.gouv.fr at each collection. The public town centre (API Géo) is less precise and may fall in another zone than the place. The home location is more precise: it is checked once with API Géo to belong to the town, it is not stored, and it is read again at each collection.",
+        "description": "VigiEau answered that the town spans several alert zones: the town alone cannot tell which one applies. The chosen position is sent to api.vigieau.gouv.fr as soon as this step is confirmed, then at each collection. The public town centre (API Géo) is less precise and may fall in another zone than the place. The home location is more precise: it is checked once with API Géo to belong to the town, it is not stored, and it is read again at each collection.",
         "data": {
           "point_source": "Position sent to VigiEau"
         }
       },
       "restrictions_themes": {
         "title": "Uses to follow",
-        "description": "VigiEau themes. Themes in the order in force here: {in_force}. If a followed theme is missing from a later order, its state is unknown, never allowed.",
+        "description": "VigiEau answer for the chosen water: no restriction confirmed: {none}; restricted zone: {restricted}; unknown, to be checked again at collection: {unknown}. Themes returned by VigiEau here: {in_force}. Order dates are checked at collection (#55). If a followed theme is missing from a later order, its state is unknown, never allowed.",
         "data": {
           "themes": "Themes"
         }
@@ -249,6 +249,7 @@
       "invalid_profile": "Unsupported profile.",
       "no_water_type": "Choose at least one water origin.",
       "no_theme": "Choose at least one use.",
+        "invalid_theme": "These themes cannot be saved together (same theme written twice, or an unreadable label).",
       "vigieau_unavailable": "VigiEau could not be reached. Try again later.",
       "restrictions_unsupported_area": "VigiEau has no data for this place and these water origins.",
       "restrictions_still_ambiguous": "VigiEau still cannot tell the zone at this position.",
@@ -306,14 +307,14 @@
         },
         "restrictions_point": {
           "title": "Town covered by several zones",
-          "description": "VigiEau answered that the town spans several alert zones: the town alone cannot tell which one applies. Choose the position sent to api.vigieau.gouv.fr at each collection. The public town centre (API Géo) is less precise and may fall in another zone than the place. The home location is more precise: it is checked once with API Géo to belong to the town, it is not stored, and it is read again at each collection.",
+          "description": "VigiEau answered that the town spans several alert zones: the town alone cannot tell which one applies. The chosen position is sent to api.vigieau.gouv.fr as soon as this step is confirmed, then at each collection. The public town centre (API Géo) is less precise and may fall in another zone than the place. The home location is more precise: it is checked once with API Géo to belong to the town, it is not stored, and it is read again at each collection.",
           "data": {
             "point_source": "Position sent to VigiEau"
           }
         },
         "restrictions_themes": {
           "title": "Uses to follow",
-          "description": "VigiEau themes. Themes in the order in force here: {in_force}. If a followed theme is missing from a later order, its state is unknown, never allowed.",
+          "description": "VigiEau answer for the chosen water: no restriction confirmed: {none}; restricted zone: {restricted}; unknown, to be checked again at collection: {unknown}. Themes returned by VigiEau here: {in_force}. Order dates are checked at collection (#55). If a followed theme is missing from a later order, its state is unknown, never allowed.",
           "data": {
             "themes": "Themes"
           }
@@ -323,6 +324,7 @@
         "invalid_profile": "Unsupported profile.",
         "no_water_type": "Choose at least one water origin.",
         "no_theme": "Choose at least one use.",
+        "invalid_theme": "These themes cannot be saved together (same theme written twice, or an unreadable label).",
         "vigieau_unavailable": "VigiEau could not be reached. Try again later.",
         "restrictions_unsupported_area": "VigiEau has no data for this place and these water origins.",
         "restrictions_still_ambiguous": "VigiEau still cannot tell the zone at this position.",
@@ -330,6 +332,7 @@
         "geo_unavailable": "Could not reach API Géo."
       },
       "abort": {
+        "already_configured": "This profile is already configured for this place.",
         "profile_already_configured": "This profile is already configured for this place.",
         "reconfigure_successful": "Profile updated."
       }
