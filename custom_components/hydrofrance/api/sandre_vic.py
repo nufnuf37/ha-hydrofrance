@@ -116,8 +116,11 @@ def _code(feature: Any) -> str | None:
     props = feature.get("properties") if isinstance(feature, dict) else None
     if not isinstance(props, dict) or props.get("TypEntVigiCru") != TRONCON_TYPE:
         return None
+    code = props.get("CdEntVigiCru")
+    if not isinstance(code, str):
+        return None
     try:
-        return normalize_section_code(props.get("CdEntVigiCru"))
+        return normalize_section_code(code)
     except ValueError:
         return None
 

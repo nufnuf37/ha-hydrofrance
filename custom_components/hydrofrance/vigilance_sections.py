@@ -165,9 +165,11 @@ def stored_sections(data: Mapping[str, Any]) -> list[SectionChoice]:
     for row in rows if isinstance(rows, list) else []:
         if not isinstance(row, Mapping):
             continue
-        name, origin = row.get("name"), row.get("origin")
+        raw, name, origin = row.get("code"), row.get("name"), row.get("origin")
+        if not isinstance(raw, str):
+            continue
         try:
-            code = normalize_section_code(row.get("code"))
+            code = normalize_section_code(raw)
         except ValueError:
             continue
         if code in seen or not isinstance(name, str) or not name.strip() or origin not in ORIGINS:
