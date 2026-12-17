@@ -17,29 +17,30 @@ Le module `custom_components/hydrofrance/restrictions.py` donne, pour un type d'
 
 The four states are `allowed`, `prohibited`, `conditional` and `unknown`. Only a dated `confirmed_none` or the exact phrase "Pas de limitation sauf arrêté (municipal) spécifique" gives `allowed`.
 
-Chaque résultat garde le texte de l'arrêté **tel quel** (horaires, exceptions, sauts de ligne), la thématique, le nom de l'usage, les profils concernés, la zone (nom, code, niveau), l'arrêté (dates, fin ouverte, liens vers le PDF et l'arrêté cadre), `asOf` et `sourceRevision`. Un état `conditional` n'est jamais réduit à vrai ou faux : les objets de résultat refusent même un test booléen implicite (`TypeError`).
+Chaque résultat garde le texte de l'arrêté **tel quel** (horaires, exceptions, sauts de ligne), la thématique, le nom de l'usage, les profils concernés, la zone (nom, code, niveau), l'arrêté (dates, fin ouverte, liens vers le PDF et l'arrêté cadre), `asOf` et `sourceRevision`. Un état `conditional` n'est jamais réduit à vrai ou faux : les états et les objets de résultat refusent même un test booléen implicite (`TypeError`), il faut les comparer explicitement.
 
-Every result keeps the order text verbatim, with the theme, use name, profiles, zone, order dates and links, `asOf` and `sourceRevision`. A conditional state is never reduced to a boolean: result objects refuse implicit truth tests.
+Every result keeps the order text verbatim, with the theme, use name, profiles, zone, order dates and links, `asOf` and `sourceRevision`. A conditional state is never reduced to a boolean: states and result objects refuse implicit truth tests and must be compared explicitly.
 
 ## Règle de décision / Decision rule
 
 1. Type d'eau inconnu pour l'adaptateur (`unavailable`, 409, disponibilité absente, zone invalide…) → `unknown`, motif `lookup_<raison>`. Type d'eau non demandé → `unknown`.
-2. `no_restriction_confirmed` → `allowed`.
+2. `no_restriction_confirmed` → `allowed`, si la confirmation est datée et sans zone (sinon `unknown`, `invalid_confirmation`).
 3. Zone restreinte :
    - liste d'usages incomplète (`uses_complete=False`) → `unknown` (`uses_incomplete`), même si des usages de la sélection sont lisibles ;
+   - sélection par thématique et usage sans thématique dans la zone → `unknown` (`theme_missing`) : il pourrait en faire partie ;
    - aucun usage sélectionné dans une liste complète → `unknown` (`use_not_listed`) ;
    - sinon, classement du texte de chaque usage.
-4. Classement du texte : comparaison sur une forme normalisée (NFKC, caractères invisibles retirés, espaces fusionnés, minuscules, sans accents, ponctuation finale ignorée), **ancrée au début du texte**. Le texte d'origine n'est jamais modifié.
+4. Classement du texte : comparaison sur une forme normalisée (NFC, espace de largeur nulle lue comme une espace, caractères de jointure retirés, espaces fusionnés, minuscules, accents français retirés, un seul point final ignoré), **ancrée au début du texte**. Une autre marque combinante (texte barré…) donne `unknown` (`unexpected_mark`) ; des points de suspension ou deux-points finaux empêchent toute phrase exacte. Le texte d'origine n'est jamais modifié.
    - texte entier « interdit(e)(s) », « interdiction », « interdiction totale » → `prohibited` (`explicit_prohibition`) ;
    - texte entier « pas de limitation sauf arrêté (municipal) spécifique » → `allowed` (`no_limitation_text`) ;
    - commence par interdit / interdiction + autre texte → `conditional` (`prohibition_with_conditions`) ;
    - commence par autorisé / autorisation / réduction / restriction / limitation → `conditional` (`conditions_in_text`) ;
    - texte absent ou vide → `unknown` (`text_missing`) ; tout autre texte → `unknown` (`unrecognised_text`).
-5. Synthèse d'une sélection : un seul état → cet état ; un `unknown` parmi d'autres → `unknown` (`contains_unknown`) ; sinon `conditional` (`mixed`). La synthèse n'est jamais plus permissive que l'un de ses usages, et le détail reste dans `items`.
+5. Synthèse d'une sélection : un seul état → cet état ; un `unknown` parmi d'autres → `unknown` (`contains_unknown`) ; sinon `conditional` (`mixed`), qui signale une sélection hétérogène : il faut lire `items`. La synthèse ne vaut `allowed` que si tous les usages sélectionnés le sont, et le détail reste dans `items`.
 
 **Le niveau de la zone n'entre jamais dans le classement.** En zone de crise (centre d'Auch, 17 décembre 2026), « Abreuvement des animaux » affiche « Pas de limitation sauf arrêté spécifique ».
 
-Rule of #9: unknown, missing, incomplete, contradictory or failed data is never an authorisation. The zone severity never qualifies a use. Unknown water type, 409, incomplete use list, unlisted use, missing or unrecognised text all give `unknown`; a mixed selection is never more permissive than any of its uses.
+Rule of #9: unknown, missing, incomplete, contradictory or failed data is never an authorisation. The zone severity never qualifies a use. Unknown water type, 409, incomplete use list, unlisted use, missing or unrecognised text all give `unknown`; a selection is `allowed` only when every selected use is; a mixed selection is `conditional` and its `items` must be read.
 
 ## Motifs ambigus / Ambiguous patterns
 

@@ -1,7 +1,7 @@
 """Offline tests of the per-use permission model (#56).
 
 Real responses come from tests/fixtures/vigieau: complete ``*_full.json``
-captures of 17 December 2026 (09:2x UTC) and the earlier excerpts (00:38 UTC),
+captures of 17 December 2026 (09:35 UTC) and the earlier excerpts (00:38 UTC),
 all on public communes or the public API Géo centre of Auch. Cases built in
 this file are marked "synthetic". Rule of #9: nothing unknown, missing,
 incomplete or unrecognised may become an authorisation.
@@ -10,6 +10,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import unicodedata
 import unittest
 
 from custom_components.hydrofrance.api.http import ApiResponseError
@@ -26,6 +27,17 @@ ALLOWED, PROHIBITED, CONDITIONAL, UNKNOWN = (
     UsePermission.ALLOWED, UsePermission.PROHIBITED, UsePermission.CONDITIONAL,
     UsePermission.UNKNOWN,
 )
+# Use counts per water type of the complete captures (17 Dec 2026 09:35 UTC).
+FULL_COUNTS = {
+    "zones_v2_rennes_particulier_full.json": {"AEP": 9, "SUP": 12, "SOU": 11},
+    "zones_v2_auch_centre_point_full.json": {"AEP": 12, "SUP": 16},
+    "zones_v2_saint_denis_reunion_full.json": {"AEP": 10, "SUP": 11, "SOU": 11},
+}
+# Independent list of the live texts that may give "allowed".
+LIVE_NO_LIMITATION = {
+    "Pas de limitation sauf arrêté spécifique",
+    "Pas de limitation sauf arrêté municipal spécifique",
+}
 FULL = (
     "zones_v2_rennes_particulier_full.json",
     "zones_v2_auch_centre_point_full.json",
@@ -56,6 +68,18 @@ def real_texts():
                 yield use["description"]
 
 
+def use(text, use_id, theme="Arroser"):
+    """Synthetic use with the adapter's field layout."""
+    return WaterUse(use_id, theme, f"Usage {use_id}", text, frozenset({"particulier"}))
+
+
+def with_uses(*uses):
+    """Synthetic: the real Rennes AEP zone with its use list replaced."""
+    rennes = lookup("zones_v2_rennes_particulier_full.json")
+    aep = rennes.for_type("AEP")
+    return replace(rennes, results=(replace(aep, zone=replace(aep.zone, uses=uses)),))
+
+
 class FakeHttp:
     def __init__(self, outcome):
         self.outcome = outcome
@@ -70,10 +94,15 @@ class RealUseTests(unittest.TestCase):
     """Watering, swimming pools and washing on the complete live responses."""
 
     def test_fixtures_are_complete(self):
-        for name in FULL:
-            for result in lookup(name).results:
-                if result.zone is not None:
-                    self.assertTrue(result.zone.uses_complete, name)
+        for name, counts in FULL_COUNTS.items():
+            raw = {z["type"]: len(z["usages"]) for z in response(name)[1]["zones"]}
+            self.assertEqual(raw, counts, name)
+            found = lookup(name)
+            for kind, count in counts.items():
+                zone = found.for_type(kind).zone
+                self.assertEqual(found.for_type(kind).status, RestrictionStatus.RESTRICTED)
+                self.assertTrue(zone.uses_complete, name)
+                self.assertEqual(len(zone.uses), count, name)
 
     def test_watering_hours_are_conditional_and_text_is_kept(self):
         rennes = lookup("zones_v2_rennes_particulier_full.json")
@@ -141,12 +170,16 @@ class RealUseTests(unittest.TestCase):
     def test_every_live_text_is_classified_without_guess(self):
         texts = list(real_texts())
         self.assertGreater(len(texts), 80)
+        counts = {state: 0 for state in UsePermission}
         for text in texts:
             permission, _ = classify_text(text)
-            if permission is ALLOWED:
-                self.assertTrue(text.startswith("Pas de limitation sauf arrêté"), text)
+            counts[permission] += 1
+            self.assertEqual(permission is ALLOWED, text.strip() in LIVE_NO_LIMITATION, text)
             if isinstance(text, str) and text.lstrip().lower().startswith(("autoris", "réduction", "restriction")):
                 self.assertIs(permission, CONDITIONAL, text)
+        # Every state occurs on live data, conditional by far the most often.
+        self.assertTrue(all(counts.values()), counts)
+        self.assertGreater(counts[CONDITIONAL], counts[PROHIBITED] + counts[UNKNOWN])
 
     def test_states_are_never_booleans(self):
         result = assess_theme(lookup("zones_v2_rennes_particulier_full.json"), "AEP", "Arroser")
@@ -155,7 +188,9 @@ class RealUseTests(unittest.TestCase):
             bool(result)
         with self.assertRaises(TypeError):
             bool(result.items[0])
-        self.assertNotIn(result.permission, (True, False))
+        for permission in UsePermission:
+            with self.assertRaises(TypeError):
+                bool(permission)
 
 
 class DegradedTests(unittest.IsolatedAsyncioTestCase):
@@ -213,6 +248,30 @@ class DegradedTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result.permission, UNKNOWN)
             self.assertTrue(all(item.reason == "text_missing" for item in result.items))
 
+    def test_synthetic_undated_confirmation_is_unknown(self):
+        _, payload = response("zones_v2_tours_confirmed_none.json")
+        tours = RestrictionLookup(None, NOW, tuple(evaluate(payload, k, NOW) for k in WATER_TYPES))
+        aep = tours.for_type("AEP")
+        rennes_zone = lookup("zones_v2_rennes_particulier_full.json").for_type("AEP").zone
+        for broken in (replace(aep, as_of=None), replace(aep, zone=rennes_zone)):
+            result = assess_theme(replace(tours, results=(broken,)), "AEP", "Arroser")
+            self.assertEqual((result.permission, result.reason), (UNKNOWN, "invalid_confirmation"))
+
+    def test_synthetic_use_without_theme_makes_a_theme_unknown(self):
+        found = with_uses(use("Pas de limitation sauf arrêté spécifique", 1),
+                          replace(use("Interdit", 2), theme=None))
+        result = assess_theme(found, "AEP", "Arroser")
+        self.assertEqual((result.permission, result.reason), (UNKNOWN, "theme_missing"))
+        by_name = assess(found, "AEP", lambda u: u.name == "Usage 1")
+        self.assertEqual(by_name.permission, ALLOWED)
+
+    def test_synthetic_allowed_use_in_incomplete_list_is_unknown(self):
+        found = with_uses(use("Pas de limitation sauf arrêté spécifique", 1))
+        aep = found.for_type("AEP")
+        partial = replace(found, results=(replace(aep, zone=replace(aep.zone, uses_complete=False)),))
+        self.assertEqual(assess_theme(found, "AEP", "Arroser").permission, ALLOWED)
+        self.assertEqual(assess_theme(partial, "AEP", "Arroser").reason, "uses_incomplete")
+
     def test_water_type_not_requested_is_unknown(self):
         found = RestrictionLookup("particulier", NOW, ())
         result = assess_theme(found, "AEP", "Arroser")
@@ -251,24 +310,42 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(classify_text(12), (UNKNOWN, "text_missing"))  # type: ignore[arg-type]
 
     def test_synthetic_mixed_theme_combinations(self):
-        def use(text, use_id):
-            return WaterUse(use_id, "Arroser", f"Usage {use_id}", text, frozenset({"particulier"}))
-
-        rennes = lookup("zones_v2_rennes_particulier_full.json")
-        aep = rennes.for_type("AEP")
+        free = "Pas de limitation sauf arrêté spécifique"
         cases = {
-            ("Interdit", "Pas de limitation sauf arrêté spécifique"): (CONDITIONAL, "mixed"),
+            ("Interdit", free): (CONDITIONAL, "mixed"),
+            (free, "Interdit, sauf la nuit"): (CONDITIONAL, "mixed"),
+            (free, free): (ALLOWED, "no_limitation_text"),
+            (free, "Voir arrêté"): (UNKNOWN, "contains_unknown"),
+            (free, None): (UNKNOWN, "contains_unknown"),
             ("Interdit", "Voir arrêté"): (UNKNOWN, "contains_unknown"),
             ("Interdit", "Interdiction totale"): (PROHIBITED, "explicit_prohibition"),
             ("Interdit, sauf la nuit", "Autorisé le matin"): (CONDITIONAL, "all_conditional"),
         }
         for texts, expected in cases.items():
-            uses = tuple(use(text, i) for i, text in enumerate(texts))
-            found = replace(rennes, results=(replace(aep, zone=replace(aep.zone, uses=uses)),))
-            result = assess_theme(found, "AEP", "Arroser")
-            self.assertEqual((result.permission, result.reason), expected, texts)
-            self.assertIsInstance(result, PermissionAssessment)
-            self.assertTrue(all(isinstance(item, UseAssessment) for item in result.items))
+            for ordered in (texts, texts[::-1]):
+                found = with_uses(*(use(text, i) for i, text in enumerate(ordered)))
+                result = assess_theme(found, "AEP", "Arroser")
+                self.assertEqual((result.permission, result.reason), expected, ordered)
+                self.assertIsInstance(result, PermissionAssessment)
+                self.assertTrue(all(isinstance(item, UseAssessment) for item in result.items))
+
+    def test_synthetic_unicode_never_creates_an_authorisation(self):
+        free = "Pas de limitation sauf arrêté spécifique"
+        nfd = unicodedata.normalize("NFD", free)
+        allowed = (free + ".", nfd, free.replace(" ", "\u202f"), free.replace(" ", "\u00a0"),
+                   "\u200d" + free + "\ufeff", free.upper(), free + " \r\n")
+        for text in allowed:
+            self.assertEqual(classify_text(text), (ALLOWED, "no_limitation_text"), repr(text))
+        not_allowed = (free + "\u2026", free + "...", free + "..", free + " :", free + " !",
+                       free + "\nsauf dimanche", free + "\u0336", free.replace("a", "a\u0336"),
+                       "Pas de limitation sauf arrêté spécifique ; voir annexe")
+        for text in not_allowed:
+            self.assertNotEqual(classify_text(text)[0], ALLOWED, repr(text))
+        self.assertEqual(classify_text(free + "\u0336"), (UNKNOWN, "unexpected_mark"))
+        self.assertEqual(classify_text("Interdit\u200bde 8h à 20h"),
+                         (CONDITIONAL, "prohibition_with_conditions"))
+        self.assertEqual(classify_text("Interdit\u2026"), (CONDITIONAL, "prohibition_with_conditions"))
+        self.assertEqual(classify_text("Interdit :"), (CONDITIONAL, "prohibition_with_conditions"))
 
 
 if __name__ == "__main__":
