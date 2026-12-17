@@ -15,7 +15,7 @@ from custom_components.hydrofrance.api.vigieau import (
 )
 from custom_components.hydrofrance.restrictions_profile import (
     CATALOGUE_OBSERVED_ON, THEME_CATALOGUE, LookupOutcome, OfferedTheme, PointSource,
-    in_force_themes, lookup_outcome, offered_themes, restrictions_data, selected_offered, theme_key,
+    home_fingerprint, in_force_themes, lookup_outcome, offered_themes, restrictions_data, selected_offered, theme_key,
     type_statuses, validate_profile, validate_water_types,
 )
 
@@ -207,6 +207,19 @@ class DataTest(unittest.TestCase):
         self.assertNotIn("centre", data)
         with self.assertRaises(ValueError):
             restrictions_data("exploitation", ["SUP"], ["Irriguer"], "home", centre=[43.66, 0.57])
+
+    def test_home_point_stores_a_digest_of_the_checked_position(self):
+        # synthetic positions.
+        data = restrictions_data("particulier", ["AEP"], ["Arroser"], "home", home=(43.6481, 0.5852))
+        self.assertEqual(data["home_fingerprint"], home_fingerprint(43.6481, 0.5852))
+        self.assertNotIn("43.64", str(data))
+        self.assertEqual(len(data["home_fingerprint"]), 32)
+        self.assertEqual(home_fingerprint(43.648100001, 0.5852), home_fingerprint(43.6481, 0.5852))
+        self.assertNotEqual(home_fingerprint(43.6512, 0.5901), home_fingerprint(43.6481, 0.5852))
+        for source in ("commune", "commune_centre"):
+            with self.assertRaises(ValueError):
+                restrictions_data("particulier", ["AEP"], ["Arroser"], source, (43.6602, 0.5673)
+                                  if source == "commune_centre" else None, home=(43.6481, 0.5852))
 
     def test_commune_centre_stores_the_public_centre(self):
         data = restrictions_data("entreprise", ["SUP"], ["Arroser"], "commune_centre", (43.6602, 0.5673))

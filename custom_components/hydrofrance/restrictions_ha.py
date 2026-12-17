@@ -15,16 +15,19 @@ to reconfigure the profile (the subentry flow checks the commune again).
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+import hashlib
+import json
 import logging
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
+from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
@@ -38,7 +41,7 @@ from .api.vigieau import SEVERITIES, RestrictionLookup, RestrictionStatus
 from .const import DEFAULT_VIGIEAU_SCAN_INTERVAL_MINUTES, DOMAIN, RESTRICTIONS_SUBENTRY_TYPE
 from .polling import PollResult, SharedPolling
 from .restrictions import UsePermission
-from .restrictions_profile import LookupOutcome, PointSource, lookup_outcome, theme_key
+from .restrictions_profile import LookupOutcome, PointSource, home_fingerprint, lookup_outcome, theme_key
 from .restrictions_state import (
     ZONE_LEVEL_NONE, Collection, OrderValidity, ThemeState, is_stale, order_validity, theme_attributes,
     theme_state, zone_level,
@@ -71,6 +74,32 @@ class VigiEauRuntime:
     polling: SharedPolling[ProfileLookup]
     coordinators: dict[str, RestrictionsCoordinator] = field(default_factory=dict)
     entries: set[str] = field(default_factory=set)
+    # Profiles of each place and the digest of their request, so a reload
+    # keeps the cached answer of an unchanged profile (6 h stays 6 h).
+    profiles: dict[str, set[str]] = field(default_factory=dict)
+    digests: dict[str, str] = field(default_factory=dict)
+    unsub_stop: Callable[[], None] | None = None
+
+
+# Answers where the source itself could not tell: they never erase a known
+# restriction before it is stale.
+_SOURCE_UNAVAILABLE = frozenset({"unavailable", "availability_missing", "unknown_status"})
+
+
+def _source_degraded(lookup: RestrictionLookup, water_types: list[str]) -> bool:
+    for kind in water_types:
+        try:
+            found = lookup.for_type(kind)
+        except KeyError:
+            return True
+        if found.status is RestrictionStatus.UNKNOWN and found.reason in _SOURCE_UNAVAILABLE:
+            return True
+    return False
+
+
+def _request_digest(entry: ConfigEntry, subentry: ConfigSubentry) -> str:
+    raw = json.dumps([entry.data.get("insee"), dict(subentry.data)], sort_keys=True, default=str)
+    return hashlib.sha256(raw.encode()).hexdigest()
 
 
 def issue_id(kind: str, entry_id: str, subentry_id: str) -> str:
@@ -104,9 +133,9 @@ def theme_unique_id(subentry_id: str, water_type: str, theme: str) -> str:
 def expected_unique_ids(subentry: ConfigSubentry) -> set[str]:
     sid, data = subentry.subentry_id, subentry.data
     ids = {f"{sid}:collection:{key}" for key in ("source_unavailable", "stale_data", "last_success")}
-    for kind in data.get("water_types", ()):
+    for kind in _strings(data.get("water_types")):
         ids.add(f"{sid}:zone_level:{kind}")
-        ids.update(theme_unique_id(sid, kind, theme) for theme in data.get("themes", ()))
+        ids.update(theme_unique_id(sid, kind, theme) for theme in _strings(data.get("themes")))
     return ids
 
 
@@ -120,8 +149,10 @@ def _remove_orphan_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
     expected: dict[str, set[str]] = {
         s.subentry_id: expected_unique_ids(s) for s in _restriction_subentries(entry)}
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        # Only entities of a restrictions profile; a removed subentry is
+        # cleared by Home Assistant itself.
         sid = entity.config_subentry_id
-        if sid is not None and entity.unique_id not in expected.get(sid, set()):
+        if sid in expected and entity.unique_id not in expected[sid]:
             registry.async_remove(entity.entity_id)
 
 
@@ -134,19 +165,20 @@ class RestrictionsCoordinator(DataUpdateCoordinator[Collection]):
             hass, _LOGGER, config_entry=entry,
             name="HydroFrance VigiEau", update_interval=CHECK_INTERVAL,
         )
+        # Read leniently: a damaged profile turns into ``invalid_configuration``
+        # at collection time instead of failing the other profiles of the place.
         data = subentry.data
         self.subentry_id = subentry.subentry_id
-        self.profile: str = data["profile"]
-        self.water_types: list[str] = list(data["water_types"])
-        self.themes: list[str] = list(data["themes"])
-        self.point_source: str = data["point_source"]
+        self.profile: str = str(data.get("profile") or "")
+        self.water_types: list[str] = _strings(data.get("water_types"))
+        self.themes: list[str] = _strings(data.get("themes"))
+        self.point_source: str = str(data.get("point_source") or "")
         self._centre = data.get("centre")
-        self._commune: str = entry.data["insee"]
+        self._home_fingerprint = data.get("home_fingerprint")
+        self._commune = entry.data.get("insee")
         self._polling = polling
         self.collection_result: PollResult[ProfileLookup] | None = None
         self.collection_status: str | None = None
-        # The home position known at load time, in memory only.
-        self._home = self._read_home() if self.point_source == PointSource.HOME.value else None
 
     def _read_home(self) -> tuple[float, float]:
         return (self.hass.config.latitude, self.hass.config.longitude)
@@ -170,6 +202,8 @@ class RestrictionsCoordinator(DataUpdateCoordinator[Collection]):
     def location(self) -> dict[str, Any]:
         """Parameters sent to VigiEau; read at each collection, never logged."""
         if self.point_source == PointSource.COMMUNE.value:
+            if not isinstance(self._commune, str):
+                raise ValueError("Missing commune")
             return {"commune": self._commune}
         if self.point_source == PointSource.COMMUNE_CENTRE.value:
             latitude, longitude = self._centre
@@ -182,12 +216,13 @@ class RestrictionsCoordinator(DataUpdateCoordinator[Collection]):
     def _blocked(self) -> str | None:
         if self.point_source != PointSource.HOME.value:
             return None
-        registry = ir.async_get(self.hass)
-        if registry.async_get_issue(DOMAIN, self._issue(ISSUE_HOME_CHANGED)) is not None:
-            return ISSUE_HOME_CHANGED
-        if self._read_home() != self._home:
+        # Compared with the digest stored by the flow, so a move made while
+        # Home Assistant was stopped is caught too; no digest means unchecked.
+        stored = self._home_fingerprint
+        if not isinstance(stored, str) or stored != home_fingerprint(*self._read_home()):
             self._create_issue(ISSUE_HOME_CHANGED)
             return ISSUE_HOME_CHANGED
+        ir.async_delete_issue(self.hass, DOMAIN, self._issue(ISSUE_HOME_CHANGED))
         return None
 
     async def _async_update_data(self) -> Collection:
@@ -209,18 +244,30 @@ class RestrictionsCoordinator(DataUpdateCoordinator[Collection]):
             _LOGGER.debug("VigiEau collection refused: %s", type(exc).__name__)
             self.collection_status = "invalid_configuration"
             return Collection(lookup, False, last_success, "invalid_configuration")
+        except Exception as exc:
+            # Anything else is a failed collection too: the coordinator must
+            # never keep serving an old success (an authorisation) after it.
+            _LOGGER.debug("VigiEau collection error: %s", type(exc).__name__)
+            self.collection_status = "error"
+            return Collection(lookup, False, last_success)
         self.collection_result = result
         self.collection_status = result.status
-        if result.observation is not None:
-            lookup = result.observation.lookup
-        succeeded = result.status == "ok"
         _LOGGER.debug("VigiEau collection: %s", result.status)
-        if succeeded and lookup is not None:
-            if lookup_outcome(lookup, self.water_types) is LookupOutcome.AMBIGUOUS:
-                self._create_issue(ISSUE_AMBIGUOUS)
-            else:
-                ir.async_delete_issue(self.hass, DOMAIN, self._issue(ISSUE_AMBIGUOUS))
-        return Collection(lookup, succeeded, result.last_success_at or last_success)
+        observed = result.observation.lookup if result.observation is not None else None
+        if result.status != "ok" or observed is None:
+            # Failed, rate limited or empty: keep what this coordinator knew.
+            return Collection(lookup if lookup is not None else observed, False, last_success)
+        if (lookup is not None and _source_degraded(observed, self.water_types)
+                and not _source_degraded(lookup, self.water_types)):
+            # The source could not tell this time: a failed collection, so the
+            # known restriction stays until stale and an authorisation drops.
+            self.collection_status = "degraded"
+            return Collection(lookup, False, last_success)
+        if lookup_outcome(observed, self.water_types) is LookupOutcome.AMBIGUOUS:
+            self._create_issue(ISSUE_AMBIGUOUS)
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, self._issue(ISSUE_AMBIGUOUS))
+        return Collection(observed, True, result.last_success_at or last_success)
 
     def permission_state(self, water_type: str, theme: str) -> ThemeState:
         now = dt_util.utcnow()
@@ -271,6 +318,12 @@ class RestrictionsCoordinator(DataUpdateCoordinator[Collection]):
         }
 
 
+def _strings(value: Any) -> list[str]:
+    if isinstance(value, (list, tuple)):
+        return [item for item in value if isinstance(item, str)]
+    return []
+
+
 def _iso(value: datetime | None) -> str | None:
     return value.isoformat() if value else None
 
@@ -297,7 +350,22 @@ def _runtime(hass: HomeAssistant) -> VigiEauRuntime:
         coordinators,
     )
     hass.data[RUNTIME_KEY] = runtime
+
+    async def _on_stop(_event: Event) -> None:
+        runtime.unsub_stop = None
+        await _close_runtime(hass, runtime)
+
+    runtime.unsub_stop = hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _on_stop)
     return runtime
+
+
+async def _close_runtime(hass: HomeAssistant, runtime: VigiEauRuntime) -> None:
+    if hass.data.get(RUNTIME_KEY) is runtime:
+        hass.data.pop(RUNTIME_KEY)
+    if runtime.unsub_stop is not None:
+        runtime.unsub_stop()
+        runtime.unsub_stop = None
+    await runtime.polling.close()
 
 
 async def _release(hass: HomeAssistant, entry: ConfigEntry, runtime: VigiEauRuntime,
@@ -306,11 +374,10 @@ async def _release(hass: HomeAssistant, entry: ConfigEntry, runtime: VigiEauRunt
         await coordinator.async_shutdown()
         if runtime.coordinators.get(sid) is coordinator:
             runtime.coordinators.pop(sid)
-        await runtime.polling.discard(sid)
+    # The runtime and its cached answers outlive an unload, so a reload of an
+    # unchanged profile does not ask VigiEau again before 6 h. It closes when
+    # Home Assistant stops or when the last place is removed.
     runtime.entries.discard(entry.entry_id)
-    if not runtime.entries and hass.data.get(RUNTIME_KEY) is runtime:
-        hass.data.pop(RUNTIME_KEY)
-        await runtime.polling.close()
 
 
 async def _async_reload_on_change(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -322,6 +389,16 @@ async def setup_location_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime = _runtime(hass)
     runtime.entries.add(entry.entry_id)
     subentries = _restriction_subentries(entry)
+    digests = {s.subentry_id: _request_digest(entry, s) for s in subentries}
+    # A removed or reconfigured profile never reads its old cached answer.
+    for sid in runtime.profiles.get(entry.entry_id, set()) - digests.keys():
+        runtime.digests.pop(sid, None)
+        await runtime.polling.discard(sid)
+    for sid, digest in digests.items():
+        if runtime.digests.get(sid, digest) != digest:
+            await runtime.polling.discard(sid)
+        runtime.digests[sid] = digest
+    runtime.profiles[entry.entry_id] = set(digests)
     _prune_issues(hass, entry.entry_id, {s.subentry_id for s in subentries})
     _remove_orphan_entities(hass, entry)
     coordinators: dict[str, RestrictionsCoordinator] = {}
@@ -353,6 +430,17 @@ async def unload_location_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool
 
 def remove_location_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     _prune_issues(hass, entry.entry_id, set())
+    runtime: VigiEauRuntime | None = hass.data.get(RUNTIME_KEY)
+    if runtime is None:
+        return
+    sids = runtime.profiles.pop(entry.entry_id, set())
+    for sid in sids:
+        runtime.digests.pop(sid, None)
+    if not runtime.entries and not runtime.profiles:
+        hass.async_create_task(_close_runtime(hass, runtime), eager_start=True)
+        return
+    for sid in sids:
+        hass.async_create_task(runtime.polling.discard(sid), eager_start=True)
 
 
 class RestrictionsEntity(CoordinatorEntity[RestrictionsCoordinator]):

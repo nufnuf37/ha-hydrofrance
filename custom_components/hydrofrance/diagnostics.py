@@ -133,11 +133,11 @@ def _location_diagnostics(entry):
         if subentry.subentry_type != RESTRICTIONS_SUBENTRY_TYPE:
             continue
         data = subentry.data
-        themes = [theme for theme in data.get("themes", ()) if isinstance(theme, str)]
+        themes = [theme for theme in data.get("themes") or () if isinstance(theme, str)]
         coordinator = coordinators.get(subentry.subentry_id) if isinstance(coordinators, dict) else None
         profile: dict = {
             "profile": data.get("profile") if data.get("profile") in PROFILES else "invalid",
-            "water_types": [kind for kind in data.get("water_types", ()) if kind in WATER_TYPES],
+            "water_types": [kind for kind in data.get("water_types") or () if kind in WATER_TYPES],
             "themes": [theme for theme in themes if theme in THEME_CATALOGUE],
             "other_theme_count": sum(theme not in THEME_CATALOGUE for theme in themes),
             "point_source": data.get("point_source") if data.get("point_source") in sources else "invalid",

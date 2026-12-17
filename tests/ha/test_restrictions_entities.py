@@ -18,7 +18,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant import config_entries
-from homeassistant.config_entries import ConfigSubentry, ConfigSubentryData
+from homeassistant.config_entries import ConfigEntryState, ConfigSubentry, ConfigSubentryData
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -32,6 +32,7 @@ from custom_components.hydrofrance.const import DOMAIN
 from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
 from custom_components.hydrofrance.polling import SharedPolling
 from custom_components.hydrofrance.restrictions_ha import ATTRIBUTION, RUNTIME_KEY
+from custom_components.hydrofrance.restrictions_profile import home_fingerprint
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "vigieau"
 FLOW = "custom_components.hydrofrance.location_flow"
@@ -187,9 +188,12 @@ async def test_rennes_entities_attributes_device_and_diagnostics(hass, frozen, c
     assert RENNES not in str(diagnostics) and aep["nom"] not in str(diagnostics)
     assert RENNES not in caplog.text
 
-    # Reload: same identifiers, cached result discarded and read again.
+    # Reload: same identifiers; the unchanged profile reads its cached answer.
+    sent = len(api.requests)
     assert await hass.config_entries.async_reload(rennes.entry_id)
     await hass.async_block_till_done()
+    assert len(api.requests) == sent
+    assert state(hass, "sensor", f"{s}:AEP:arroser").state == "conditional"
     assert {e.unique_id: e.entity_id for e in er.async_entries_for_config_entry(registry, rennes.entry_id)} == ids
 
 
@@ -324,10 +328,11 @@ async def test_home_moved_blocks_collection_until_reconfigured(hass, frozen, cap
     caplog.set_level(logging.DEBUG)
     hass.config.latitude, hass.config.longitude = HOME
     api = FakeVigiEau({AUCH: "zones_v2_auch_commune_409.json"}, "zones_v2_auch_centre_point_full.json")
-    auch = place(AUCH, "Auch", profile(themes=("Abreuver",), point_source="home"))
+    auch = place(AUCH, "Auch", profile(themes=("Abreuver",), point_source="home",
+                                       home_fingerprint=home_fingerprint(*HOME)))
     await setup(hass, auch, api)
     s = sid(auch)
-    # The home position is read at collection time and sent, never stored.
+    # The home position is read at collection time and sent; only a digest is stored.
     assert api.requests == [{"lat": HOME[0], "lon": HOME[1], "profil": "particulier"}]
     assert state(hass, "sensor", f"{s}:AEP:abreuver").state == "allowed"
     assert "43.648" not in str(dict(auch.subentries[s].data))
@@ -342,7 +347,7 @@ async def test_home_moved_blocks_collection_until_reconfigured(hass, frozen, cap
     found = issue(hass, "home_changed", auch, s)
     assert found is not None and found.is_persistent and not found.is_fixable
 
-    # Still blocked after a reload: the repair is persistent.
+    # Still blocked after a reload: the stored digest no longer matches.
     with patch(f"{FLOW}.create_vigieau_client", return_value=VigiEauClient(api)), \
             patch(POLLING, side_effect=wall_clock_polling):
         assert await hass.config_entries.async_reload(auch.entry_id)
@@ -431,9 +436,94 @@ async def test_subentry_changes_reload_and_remove_entities(hass, frozen):
     assert state(hass, "sensor", f"{s}:AEP:arroser").state == "conditional"
     profiles = sorted(r["profil"] for r in api.requests)
     assert profiles.count("entreprise") == 1
+    # The unchanged profile kept its cached answer through the reloads; only
+    # its own reconfiguration asked VigiEau again.
+    assert profiles.count("particulier") == 2
 
 
-async def test_unload_releases_the_shared_collector(hass, frozen):
+async def test_home_moved_while_stopped_or_never_checked_is_blocked(hass, frozen):
+    # synthetic: checked at HOME, Home Assistant starts again at MOVED_HOME;
+    # the second profile has no stored digest at all.
+    hass.config.latitude, hass.config.longitude = MOVED_HOME
+    api = FakeVigiEau({}, "zones_v2_auch_centre_point_full.json")
+    auch = place(AUCH, "Auch",
+                 profile(themes=("Abreuver",), point_source="home", home_fingerprint=home_fingerprint(*HOME)),
+                 profile("exploitation", themes=("Abreuver",), point_source="home"))
+    await setup(hass, auch, api)
+    assert api.requests == []
+    for name in ("particulier", "exploitation"):
+        s = sid(auch, name)
+        abreuver = state(hass, "sensor", f"{s}:AEP:abreuver")
+        assert abreuver.state == "unknown" and abreuver.attributes["reason"] == "home_changed"
+        assert issue(hass, "home_changed", auch, s) is not None
+
+    # synthetic: back at the checked position, the first profile collects again.
+    hass.config.latitude, hass.config.longitude = HOME
+    await refresh(hass, auch)
+    assert [r["profil"] for r in api.requests] == ["particulier"]
+    assert issue(hass, "home_changed", auch, sid(auch)) is None
+    assert issue(hass, "home_changed", auch, sid(auch, "exploitation")) is not None
+
+
+async def test_unexpected_error_never_keeps_an_authorisation(hass, frozen, caplog):
+    caplog.set_level(logging.DEBUG)
+    api = FakeVigiEau({TOURS: "zones_v2_tours_confirmed_none.json"})
+    tours = place(TOURS, "Tours", profile())
+    await setup(hass, tours, api)
+    s = sid(tours)
+    assert state(hass, "sensor", f"{s}:AEP:arroser").state == "allowed"
+
+    # synthetic: an error outside the API error family, its text holding the code.
+    api.by_commune[TOURS] = RuntimeError(f"boom {TOURS}")
+    frozen.tick(SIX_HOURS)
+    await refresh(hass, tours)
+    arroser = state(hass, "sensor", f"{s}:AEP:arroser")
+    assert arroser.state == "unknown" and arroser.attributes["reason"] == "collection_failed"
+    assert state(hass, "binary_sensor", f"{s}:collection:source_unavailable").state == "on"
+    assert "boom" not in caplog.text and TOURS not in caplog.text
+
+
+async def test_source_unavailable_answer_keeps_the_known_restriction_until_stale(hass, frozen):
+    api = FakeVigiEau({RENNES: "zones_v2_rennes_particulier_full.json"})
+    rennes = place(RENNES, "Rennes", profile())
+    await setup(hass, rennes, api)
+    s = sid(rennes)
+    assert state(hass, "sensor", f"{s}:AEP:arroser").state == "conditional"
+
+    # synthetic: a 200 whose availability says "unavailable" (capture reused).
+    api.by_commune[RENNES] = "zones_v2_unknown_commune.json"
+    frozen.tick(SIX_HOURS)
+    await refresh(hass, rennes)
+    assert state(hass, "sensor", f"{s}:AEP:arroser").state == "conditional"
+    assert state(hass, "sensor", f"{s}:zone_level:AEP").state == "alerte_renforcee"
+    assert state(hass, "binary_sensor", f"{s}:collection:source_unavailable").state == "on"
+    assert state(hass, "sensor", f"{s}:collection:last_success").state == FROZEN
+
+    frozen.tick(timedelta(hours=18))
+    await refresh(hass, rennes)
+    arroser = state(hass, "sensor", f"{s}:AEP:arroser")
+    assert arroser.state == "unknown" and arroser.attributes["reason"] == "stale"
+    assert state(hass, "binary_sensor", f"{s}:collection:stale_data").state == "on"
+
+
+async def test_damaged_profile_does_not_block_the_others(hass, frozen):
+    api = FakeVigiEau({RENNES: "zones_v2_rennes_particulier_full.json"})
+    # synthetic: stored data the flow would never write.
+    damaged = ConfigSubentryData(
+        subentry_type="restrictions", title="Restrictions · exploitation", unique_id="exploitation",
+        data={"profile": "exploitation", "themes": None, "point_source": "commune"})
+    rennes = place(RENNES, "Rennes", profile(), damaged)
+    await setup(hass, rennes, api)
+    assert rennes.state is ConfigEntryState.LOADED
+    assert state(hass, "sensor", f"{sid(rennes)}:AEP:arroser").state == "conditional"
+    assert [r["profil"] for r in api.requests] == ["particulier"]
+    diagnostics = await async_get_config_entry_diagnostics(hass, rennes)
+    (broken,) = [p for p in diagnostics["profiles"] if p["profile"] == "exploitation"]
+    assert broken["collection"]["collection_status"] == "invalid_configuration"
+    assert broken["collection"]["theme_entity_count"] == 0
+
+
+async def test_unload_keeps_answers_and_last_removal_releases_the_collector(hass, frozen):
     api = FakeVigiEau({RENNES: "zones_v2_rennes_particulier_full.json",
                        TOURS: "zones_v2_tours_confirmed_none.json"})
     rennes, tours = place(RENNES, "Rennes", profile()), place(TOURS, "Tours", profile())
@@ -441,9 +531,14 @@ async def test_unload_releases_the_shared_collector(hass, frozen):
     await setup(hass, tours, api)
     runtime = hass.data[RUNTIME_KEY]
     assert await hass.config_entries.async_unload(rennes.entry_id)
-    assert hass.data[RUNTIME_KEY] is runtime
     assert await hass.config_entries.async_unload(tours.entry_id)
-    assert RUNTIME_KEY not in hass.data
+    # Nothing loaded, the answers stay cached: loading again asks nothing.
+    assert hass.data[RUNTIME_KEY] is runtime
+    sent = len(api.requests)
+    assert await hass.config_entries.async_setup(rennes.entry_id)
+    await hass.async_block_till_done()
+    assert len(api.requests) == sent
+    assert state(hass, "sensor", f"{sid(rennes)}:AEP:arroser").state == "conditional"
     # Removing a place drops its repairs; the history is left to the Recorder purge.
     issue_id = f"restrictions_ambiguous_{rennes.entry_id}_{sid(rennes)}"
     ir.async_create_issue(hass, DOMAIN, issue_id, is_fixable=False, severity=ir.IssueSeverity.WARNING,
@@ -452,3 +547,7 @@ async def test_unload_releases_the_shared_collector(hass, frozen):
     await hass.config_entries.async_remove(rennes.entry_id)
     await hass.async_block_till_done()
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    assert hass.data[RUNTIME_KEY] is runtime  # Tours is still configured
+    await hass.config_entries.async_remove(tours.entry_id)
+    await hass.async_block_till_done()
+    assert RUNTIME_KEY not in hass.data

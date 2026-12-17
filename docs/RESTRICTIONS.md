@@ -55,7 +55,7 @@ Le module pur `custom_components/hydrofrance/restrictions_state.py` ajoute ce qu
 | `no_order` | absence confirmée (`confirmed_none`) ou aucune zone lue | aucun |
 
 Collecte :
-- après une collecte en échec, un `allowed` gardé en mémoire devient `unknown` (`collection_failed`) ; `prohibited` et `conditional` restent affichés ;
+- après une collecte en échec, un `allowed` gardé en mémoire devient `unknown` (`collection_failed`) ; `prohibited` et `conditional` restent affichés. Une erreur inattendue est un échec, tout comme une réponse où la source dit ne pas savoir (`unavailable`, disponibilité absente, statut inconnu) succédant à une réponse exploitable : elle n’efface pas la restriction connue ;
 - sans collecte réussie depuis 24 h, tout devient `unknown` (`stale`) ;
 - une collecte bloquée (domicile déplacé : `home_changed`, configuration invalide) donne `unknown`.
 

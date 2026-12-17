@@ -72,6 +72,7 @@ class RestrictionSteps:
     _water_types: list[str]
     _point_source: str
     _centre: list[float] | None
+    _home: tuple[float, float] | None = None
     _lookup: RestrictionLookup | None
 
     def _place_code(self) -> str:
@@ -118,6 +119,7 @@ class RestrictionSteps:
                     else:
                         self._point_source, self._centre, self._lookup = (
                             PointSource.COMMUNE.value, None, lookup)
+                        self._home = None
                         return await self.async_step_restrictions_themes()
         fields: dict[Any, Any] = {}
         if self._fixed_profile is None:
@@ -173,6 +175,7 @@ class RestrictionSteps:
                 _LOGGER.debug("VigiEau point lookup: %s", outcome.value)
                 if outcome is LookupOutcome.USABLE:
                     self._point_source, self._centre, self._lookup = source, centre, lookup
+                    self._home = point if source == PointSource.HOME.value else None
                     return await self.async_step_restrictions_themes()
                 errors["base"] = (
                     "restrictions_still_ambiguous" if outcome is LookupOutcome.AMBIGUOUS
@@ -201,6 +204,7 @@ class RestrictionSteps:
                 try:
                     data = restrictions_data(
                         self._profile, self._water_types, themes, self._point_source, self._centre,
+                        home=self._home,
                     )
                 except ValueError:
                     errors["themes"] = "invalid_theme"

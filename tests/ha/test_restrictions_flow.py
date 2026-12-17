@@ -25,7 +25,7 @@ from custom_components.hydrofrance.api.vigieau import VigiEauClient
 from custom_components.hydrofrance.config_flow import HydroFranceConfigFlow
 from custom_components.hydrofrance.const import DOMAIN
 from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
-from custom_components.hydrofrance.restrictions_profile import THEME_CATALOGUE
+from custom_components.hydrofrance.restrictions_profile import THEME_CATALOGUE, home_fingerprint
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "vigieau"
 FLOW = "custom_components.hydrofrance.location_flow"
@@ -213,6 +213,7 @@ async def test_ambiguous_commune_with_home_stores_no_coordinate(hass, caplog):
     (subentry,) = result["result"].subentries.values()
     assert dict(subentry.data) == {
         "profile": "particulier", "water_types": ["AEP"], "themes": ["Nettoyer"], "point_source": "home",
+        "home_fingerprint": home_fingerprint(43.6481, 0.5852),
     }
     # The checked home position is the one sent; nothing of it is stored.
     assert at.await_args_list[-1].args[1:] == (43.6481, 0.5852)
