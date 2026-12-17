@@ -45,7 +45,7 @@ Pour toute recette qui touche au parcours UDI :
 3. Confirmation BDLISA : utiliser uniquement des identifiants publics (BSS001HMAP, un candidat ; BSS003FVEA, cas ambigu) sur une entrée de test. Ne jamais confirmer de code pour une entrée réelle.
 4. Redémarrer uniquement le conteneur DEV, comparer les relevés, puis télécharger le diagnostic et vérifier qu’il ne contient ni code déclaré ni coordonnée.
 
-Après la recette du 17 décembre, l’entrée de test `UDI · 37031` reste sur DEV en attendant l’accord du mainteneur pour la supprimer. Voir [le journal de validation](PROJECT_STATUS.md#phase-2--découverte-dans-configflow).
+Après la recette du 17 décembre, l’entrée de test `UDI · 37031` a été supprimée avec l’accord du mainteneur. DEV conserve ses 5 entrées et 28 identifiants d’origine. Voir [le journal de validation](PROJECT_STATUS.md#phase-2--découverte-dans-configflow).
 
 ## Phase 4 — stations de rivière
 
