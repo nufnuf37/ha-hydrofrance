@@ -1,0 +1,9 @@
+{
+ "_source": "GET https://services.sandre.eaufrance.fr/geo/vic?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=sa%3ATronEntVigiCru&OUTPUTFORMAT=application%2Fjson%3B+subtype%3Dgeojson&SRSNAME=urn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4326&BBOX=44.8383%2C2.3147%2C45.0179%2C2.5685%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4326 — 10 km box around the public centre of Aurillac (API Géo, commune 15014); HTTP 200 application/json; subtype=geojson; response unmodified — 17 Dec 2026 19:04 UTC",
+ "response": {
+  "type": "FeatureCollection",
+  "numberMatched": 0,
+  "name": "TronEntVigiCru",
+  "features": []
+ }
+}
