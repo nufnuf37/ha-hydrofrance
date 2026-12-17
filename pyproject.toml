@@ -14,6 +14,8 @@ files = [
   "custom_components/hydrofrance/api/hubeau_udi.py",
   "custom_components/hydrofrance/api/vigieau.py",
   "custom_components/hydrofrance/api/vigicrues.py",
+  "custom_components/hydrofrance/api/sandre_vic.py",
+  "custom_components/hydrofrance/vigilance_sections.py",
 ]
 
 [tool.coverage.run]
@@ -30,6 +32,8 @@ include = [
   "custom_components/hydrofrance/api/hubeau_udi.py",
   "custom_components/hydrofrance/api/vigieau.py",
   "custom_components/hydrofrance/api/vigicrues.py",
+  "custom_components/hydrofrance/api/sandre_vic.py",
+  "custom_components/hydrofrance/vigilance_sections.py",
 ]
 
 [tool.coverage.report]

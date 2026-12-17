@@ -178,6 +178,20 @@ class SectionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sections["LC195"], "Loire tourangelle")
         self.assertEqual(set(sections), {"AD1", "GU1", "LC195"})
 
+    async def test_synthetic_ambiguous_or_empty_reference_list(self):
+        # synthetic: a code listed twice with two names is left out (#58).
+        rows = [{"CdEntVigiCru": "LC195", "TypEntVigiCru": "8", "LbEntVigiCru": "Loire tourangelle"},
+                {"CdEntVigiCru": "lc195", "TypEntVigiCru": "8", "LbEntVigiCru": "Autre nom"},
+                {"CdEntVigiCru": "AD1", "TypEntVigiCru": "8", "LbEntVigiCru": "Adour amont - Echez"},
+                {"CdEntVigiCru": "AD1", "TypEntVigiCru": "8", "LbEntVigiCru": "Adour amont - Echez"}]
+        api, _ = client(Response(200, {"ListEntVigiCru": rows}))
+        self.assertEqual(await api.sections(), {"AD1": "Adour amont - Echez"})
+        # An empty list would make every section unknown: it is an error.
+        for rows in ([], [{"CdEntVigiCru": "K490003010", "TypEntVigiCru": "7", "LbEntVigiCru": "Tours"}]):
+            api, _ = client(Response(200, {"ListEntVigiCru": rows}))
+            with self.subTest(rows=rows), self.assertRaises(ApiResponseError):
+                await api.sections()
+
     async def test_real_section_detail(self):
         api, session = client(Response(200, fixture("troncon_lc195.json")))
         section = await api.section("LC195")

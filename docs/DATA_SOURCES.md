@@ -15,6 +15,7 @@ Les URL suivantes sont des points de départ documentaires ; aucun contrat JSON 
 | SISE-Eaux | Analyses et installations amont | https://www.data.gouv.fr/datasets/resultats-du-controle-sanitaire-de-leau-distribuee-commune-par-commune |
 | VigiEau | Restrictions par type d’eau et profil (`/api/zones/v2` qualifié le 17/12/2026 ; adaptateur testé, non branché) | https://www.data.gouv.fr/dataservices/api-vigieau · [Preuves](api/VIGIEAU_EVIDENCE.md) · Licence Ouverte 2.0 (jeu de données) |
 | Vigicrues | Vigilance par tronçon (nomenclature Sandre 837) et prévisions (API Services v1.1 qualifiée le 17/12/2026 ; adaptateur testé, non branché) | https://www.vigicrues.gouv.fr/services/v1.1 · [Preuves](api/VIGICRUES_EVIDENCE.md) · Licence Ouverte 2.0 |
+| Sandre (VIC) | Tracés des tronçons de vigilance crues, WFS `sa:TronEntVigiCru` filtré par boîte (qualifié le 17/12/2026 ; sert seulement à proposer des tronçons, tracés non conservés) | https://services.sandre.eaufrance.fr/geo/vic · [Preuves](api/VIGICRUES_EVIDENCE.md#tracés-des-tronçons-wfs-du-sandre--section-traces-sandre-wfs--58) · Licence Ouverte 2.0 |
 | Météo-France | Pluie facultative | https://portail-api.meteofrance.fr/ |
 | SISPEA | Tarifs, rendement | https://www.services.eaufrance.fr/ |
 
