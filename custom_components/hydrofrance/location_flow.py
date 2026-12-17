@@ -3,7 +3,7 @@
 A ``location`` entry identifies a commune (INSEE code, public name and
 department; never coordinates). Each ``restrictions`` subentry stores one
 profile: water types declared by the user, VigiEau themes, and the location
-sent to VigiEau. No entity is created here: collection belongs to #55.
+sent to VigiEau. Collection and entities live in ``restrictions_ha.py`` (#55).
 """
 from __future__ import annotations
 
@@ -340,12 +340,14 @@ class RestrictionsSubentryFlow(RestrictionSteps, config_entries.ConfigSubentryFl
         if self.source == config_entries.SOURCE_RECONFIGURE:
             from .restrictions_ha import delete_profile_issues
 
+            entry, subentry = self._get_entry(), self._get_reconfigure_subentry()
             # The flow has just checked the commune (and the home) again.
-            delete_profile_issues(
-                self.hass, self._get_entry().entry_id, self._get_reconfigure_subentry().subentry_id)
-            return self.async_update_and_abort(
-                self._get_entry(), self._get_reconfigure_subentry(), data=data,
-            )
+            delete_profile_issues(self.hass, entry.entry_id, subentry.subentry_id)
+            if dict(subentry.data) == data:
+                # Unchanged data fires no update listener; the profile must
+                # still restart with the home position just checked.
+                self.hass.config_entries.async_schedule_reload(entry.entry_id)
+            return self.async_update_and_abort(entry, subentry, data=data)
         if self._profile_taken(data["profile"]):
             # Another flow added this profile meanwhile.
             return self.async_abort(reason="profile_already_configured")

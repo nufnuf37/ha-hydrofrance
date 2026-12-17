@@ -22,8 +22,9 @@ ADR-0002 proposait une entrée par lieu, avec des subentries « si HA cible les 
 ## Conséquences
 
 - Deux régimes coexistent : entrées par station pour les modules existants, lieu avec subentries pour les restrictions, puis éventuellement Vigicrues (#59).
-- Le partage de collecte entre profils d'un même lieu se décide avec #55 (une requête VigiEau par profil, le profil filtrant les usages côté serveur).
-- Supprimer une subentry supprimera ses entités (#55), sans purge silencieuse du Recorder.
+- Collecte (#55) : une requête VigiEau par profil (le profil filtre les usages côté serveur), toutes les 6 h, par un collecteur partagé par l'intégration (Retry-After commun) ; un coordinateur par subentry, pannes isolées. Un changement de subentry recharge le lieu.
+- Supprimer une subentry supprime ses entités et son appareil (mécanisme natif de HA) ; retirer une thématique ou un type retire l'entité concernée. Le Recorder n'est jamais purgé par l'intégration.
+- Les entrées lieu n'ont toujours pas d'options : la cadence de 6 h est fixe (décision du mainteneur du 17 décembre 2026).
 
 ## Validation
 

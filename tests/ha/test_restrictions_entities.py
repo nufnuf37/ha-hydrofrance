@@ -166,7 +166,7 @@ async def test_rennes_entities_attributes_device_and_diagnostics(hass, frozen, c
     assert state(hass, "binary_sensor", f"{s}:collection:stale_data").state == "off"
     assert state(hass, "sensor", f"{s}:collection:last_success").state == "2026-12-17T09:40:00+00:00"
 
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"restrictions:{s}")})
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, f"restrictions:{s}"), rennes.entry_id)
     assert device.name == "Rennes (35) · particulier"
     assert device.configuration_url == "https://vigieau.gouv.fr"
     assert device.config_entries_subentries == {rennes.entry_id: {s}}
@@ -267,7 +267,11 @@ async def test_ambiguity_after_creation_raises_and_clears_a_repair(hass, frozen)
     assert found.translation_placeholders == {"place": "Auch (32)", "profile": "particulier"}
     # synthetic: the commune is no longer ambiguous.
     api.by_commune[AUCH] = "zones_v2_tours_confirmed_none.json"
+    # A 409 is a complete answer: it is kept for the 6-hour interval.
     frozen.tick(timedelta(minutes=6))
+    await refresh(hass, auch)
+    assert issue(hass, "ambiguous", auch, s) is not None
+    frozen.tick(SIX_HOURS)
     await refresh(hass, auch)
     assert issue(hass, "ambiguous", auch, s) is None
     assert state(hass, "sensor", f"{s}:SUP:arroser").state == "allowed"
@@ -362,7 +366,8 @@ async def test_home_moved_blocks_collection_until_reconfigured(hass, frozen, cap
         await hass.async_block_till_done()
     assert issue(hass, "home_changed", auch, s) is None
     assert api.requests[-1] == {"lat": MOVED_HOME[0], "lon": MOVED_HOME[1], "profil": "particulier"}
-    assert state(hass, "sensor", f"{s}:AEP:abreuver").state == "allowed"
+    abreuver = state(hass, "sensor", f"{s}:AEP:abreuver")
+    assert abreuver.state == "allowed", (abreuver.attributes.get("reason"), len(api.requests))
     diagnostics = await async_get_config_entry_diagnostics(hass, auch)
     for private in ("43.648", "0.585", "43.651", "0.590", AUCH):
         assert private not in caplog.text
@@ -421,7 +426,8 @@ async def test_subentry_changes_reload_and_remove_entities(hass, frozen):
         hass.config_entries.async_remove_subentry(rennes, added.subentry_id)
         await hass.async_block_till_done()
     assert registry.async_get_entity_id("sensor", DOMAIN, f"{added.subentry_id}:SOU:nettoyer") is None
-    assert dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"restrictions:{added.subentry_id}")}) is None
+    assert dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, f"restrictions:{added.subentry_id}"), rennes.entry_id) is None
     assert state(hass, "sensor", f"{s}:AEP:arroser").state == "conditional"
     profiles = sorted(r["profil"] for r in api.requests)
     assert profiles.count("entreprise") == 1
