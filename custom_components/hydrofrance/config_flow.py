@@ -34,10 +34,11 @@ from .historical_import import ImportRange
 from .history_ha import HistoryJobs
 from .runtime import create_bdlisa_client, create_client, create_geo_client
 
-from .const import HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE
+from .const import HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE, VIGILANCE_SUBENTRY_TYPE
 from .hydrometry_flow import HydrometryOptionsFlow, RiverStationFlow
 from .location_flow import LocationFlow, RestrictionsSubentryFlow
 from .udi_flow import DistributionNetworkFlow, DistributionNetworkOptionsFlow, UDI_ENTRY_TYPE
+from .vigilance_flow import VigilanceSubentryFlow
 
 MAX_PROBES = 24
 DISCOVERY_TIMEOUT = 90
@@ -68,7 +69,8 @@ class HydroFranceConfigFlow(
     @callback
     def async_get_supported_subentry_types(cls, config_entry):
         if config_entry.data.get("entry_type") == LOCATION_ENTRY_TYPE:
-            return {RESTRICTIONS_SUBENTRY_TYPE: RestrictionsSubentryFlow}
+            return {RESTRICTIONS_SUBENTRY_TYPE: RestrictionsSubentryFlow,
+                    VIGILANCE_SUBENTRY_TYPE: VigilanceSubentryFlow}
         return {}
 
     def __init__(self):

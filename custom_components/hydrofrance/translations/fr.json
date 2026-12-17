@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "location": {
-        "title": "Lieu suivi pour les restrictions",
+        "title": "Lieu suivi pour les restrictions ou la vigilance crues",
         "menu_options": {
           "location_commune": "Rechercher une commune ou un code postal",
           "location_home": "Utiliser la commune du domicile Home Assistant"
@@ -24,6 +24,22 @@
         "description": "Le code INSEE, le nom et le département de la commune sont enregistrés, jamais de coordonnées.",
         "data": {
           "commune_code": "Commune"
+        }
+      },
+      "location_module": {
+        "title": "Que suivre d’abord ?",
+        "description": "Les autres éléments s’ajoutent ensuite depuis le lieu.",
+        "menu_options": {
+          "restrictions_profile": "Restrictions d’eau (VigiEau)",
+          "vigilance_sections": "Tronçons de vigilance crues (Vigicrues)"
+        }
+      },
+      "vigilance_sections": {
+        "title": "Tronçons de vigilance crues",
+        "description": "Proposés : les {count} tronçons Vigicrues dont le tracé officiel passe à moins de {radius} km du centre public de la commune, du plus proche au plus éloigné. La proximité ne dit pas quel tronçon concerne votre lieu : vérifiez sur la carte de vigicrues.gouv.fr. Rien n’est coché à votre place. Vous pouvez aussi saisir des codes de tronçon (par exemple LC195), séparés par des virgules ; chaque code est vérifié dans le référentiel Vigicrues. {max} tronçons au plus. Le centre public de la commune est envoyé au Sandre (services.sandre.eaufrance.fr) et n’est jamais enregistré ; seuls le code, le nom et l’origine de chaque tronçon le sont. Les niveaux de vigilance et les entités arrivent dans une version ultérieure (#59).",
+        "data": {
+          "sections": "Tronçons proposés",
+          "manual_codes": "Codes de tronçon saisis"
         }
       },
       "restrictions_profile": {
@@ -57,7 +73,7 @@
           "bss": "Saisir un identifiant BSS",
           "udi": "Configurer les réseaux d’eau potable",
           "hydrometry": "Suivre une station de rivière (hauteur et débit)",
-          "location": "Suivre les restrictions d’eau d’un lieu (VigiEau)"
+          "location": "Suivre un lieu : restrictions d’eau (VigiEau) ou vigilance crues (Vigicrues)"
         }
       },
       "home": {
@@ -246,6 +262,13 @@
         }
     },
     "error": {
+      "vigicrues_unavailable": "Le référentiel Vigicrues est illisible (service en panne ou en maintenance). Rien ne peut être enregistré tant qu’il ne répond pas : réessayez plus tard.",
+      "section_search_unavailable": "La recherche des tronçons autour de la commune a échoué. Vous pouvez toujours saisir des codes.",
+      "no_section_nearby": "Aucun tronçon n’a pu être proposé autour de cette commune (aucun dans le rayon, ou non confirmé par le référentiel). Vous pouvez saisir un code si un tronçon concerne votre lieu.",
+      "no_section": "Choisissez ou saisissez au moins un tronçon.",
+      "invalid_section_code": "Code de tronçon mal formé : 2 à 10 lettres ou chiffres, par exemple LC195.",
+      "unknown_section": "Ce tronçon ne figure pas dans le référentiel Vigicrues.",
+      "too_many_sections": "Trop de tronçons.",
       "invalid_profile": "Profil non pris en charge.",
       "no_water_type": "Choisissez au moins une origine de l’eau.",
       "no_theme": "Choisissez au moins un usage.",
@@ -282,8 +305,9 @@
       "hydrometry_stale_station": "La dernière mesure date de plus de 6 heures. Choisissez une autre station."
     },
     "abort": {
+      "vigilance_already_configured": "La vigilance crues est déjà suivie pour ce lieu : modifiez plutôt ses tronçons.",
       "location_identity_fixed": "La commune d’un lieu ne peut pas changer. Ajoutez un nouveau lieu.",
-      "location_already_configured": "Cette commune est déjà configurée. Ajoutez un profil depuis son entrée.",
+      "location_already_configured": "Cette commune est déjà configurée. Ajoutez les restrictions ou la vigilance crues depuis son entrée.",
       "profile_already_configured": "Ce profil est déjà configuré pour ce lieu.",
       "already_configured": "Cette station est déjà configurée.",
       "reconfigure_successful": "Réseaux mis à jour.",
@@ -291,6 +315,36 @@
     }
   },
   "config_subentries": {
+    "vigilance": {
+      "initiate_flow": {
+        "user": "Ajouter la vigilance crues (Vigicrues)",
+        "reconfigure": "Modifier les tronçons"
+      },
+      "entry_type": "Vigilance crues",
+      "step": {
+        "vigilance_sections": {
+          "title": "Tronçons de vigilance crues",
+          "description": "Proposés : les {count} tronçons Vigicrues dont le tracé officiel passe à moins de {radius} km du centre public de la commune, du plus proche au plus éloigné. La proximité ne dit pas quel tronçon concerne votre lieu : vérifiez sur la carte de vigicrues.gouv.fr. Aucun nouveau tronçon n’est coché à votre place ; les tronçons déjà suivis restent cochés. Vous pouvez aussi saisir des codes de tronçon (par exemple LC195), séparés par des virgules ; chaque code est vérifié dans le référentiel Vigicrues. {max} tronçons au plus. Le centre public de la commune est envoyé au Sandre (services.sandre.eaufrance.fr) et n’est jamais enregistré ; seuls le code, le nom et l’origine de chaque tronçon le sont. Les niveaux de vigilance et les entités arrivent dans une version ultérieure (#59).",
+          "data": {
+            "sections": "Tronçons proposés ou suivis",
+            "manual_codes": "Codes de tronçon saisis"
+          }
+        }
+      },
+      "error": {
+        "vigicrues_unavailable": "Le référentiel Vigicrues est illisible (service en panne ou en maintenance). Rien ne peut être enregistré tant qu’il ne répond pas : réessayez plus tard.",
+        "section_search_unavailable": "La recherche des tronçons autour de la commune a échoué. Vous pouvez toujours saisir des codes.",
+        "no_section_nearby": "Aucun tronçon n’a pu être proposé autour de cette commune (aucun dans le rayon, ou non confirmé par le référentiel). Vous pouvez saisir un code si un tronçon concerne votre lieu.",
+        "no_section": "Choisissez ou saisissez au moins un tronçon.",
+        "invalid_section_code": "Code de tronçon mal formé : 2 à 10 lettres ou chiffres, par exemple LC195.",
+        "unknown_section": "Ce tronçon ne figure pas dans le référentiel Vigicrues.",
+        "too_many_sections": "Trop de tronçons."
+      },
+      "abort": {
+        "vigilance_already_configured": "La vigilance crues est déjà suivie pour ce lieu : modifiez plutôt ses tronçons.",
+        "reconfigure_successful": "Tronçons mis à jour."
+      }
+    },
     "restrictions": {
       "initiate_flow": {
         "user": "Ajouter un profil d’usage de l’eau"

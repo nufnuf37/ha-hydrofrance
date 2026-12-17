@@ -3,7 +3,9 @@
 A ``location`` entry identifies a commune (INSEE code, public name and
 department; never coordinates). Each ``restrictions`` subentry stores one
 profile: water types declared by the user, VigiEau themes, and the location
-sent to VigiEau. Collection and entities live in ``restrictions_ha.py`` (#55).
+sent to VigiEau. Collection and entities live in ``restrictions_ha.py`` (#55). The first
+subentry of a new place is either a profile or its flood-vigilance sections
+(``vigilance_flow.py``, #58).
 """
 from __future__ import annotations
 
@@ -22,11 +24,12 @@ from homeassistant.helpers.selector import (
 from .api.geo import CommuneCentre, commune_by_code, commune_centres_at, search_communes
 from .api.http import ApiError, JsonClient
 from .api.vigieau import HOST, PROFILES, WATER_TYPES, RestrictionLookup, VigiEauClient
-from .const import LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE
+from .const import LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE, VIGILANCE_SUBENTRY_TYPE
 from .restrictions_profile import (
     LookupOutcome, PointSource, in_force_themes, lookup_outcome, offered_themes, restrictions_data,
     selected_offered, type_statuses,
 )
+from .vigilance_flow import VIGILANCE_TITLE, VIGILANCE_UNIQUE_ID, VigilanceSteps
 
 _LOGGER = logging.getLogger(__name__)
 LOOKUP_TIMEOUT = 30
@@ -229,8 +232,8 @@ class RestrictionSteps:
         )
 
 
-class LocationFlow(RestrictionSteps):
-    """Config flow steps: choose the commune, then the first profile."""
+class LocationFlow(RestrictionSteps, VigilanceSteps):
+    """Config flow steps: choose the commune, then its first subentry."""
 
     _location_communes: dict[str, CommuneCentre]
 
@@ -286,7 +289,7 @@ class LocationFlow(RestrictionSteps):
                 await self.async_set_unique_id(f"{LOCATION_ENTRY_TYPE}:{commune.code}")
                 self._abort_if_unique_id_configured(error="location_already_configured")
                 self._place = commune
-                return await self.async_step_restrictions_profile()
+                return await self.async_step_location_module()
         return self.async_show_form(
             step_id="location_selection",
             data_schema=vol.Schema({vol.Required("commune_code"): vol.In({
@@ -295,7 +298,28 @@ class LocationFlow(RestrictionSteps):
             })}),
         )
 
+    async def async_step_location_module(self, user_input=None):
+        # First subentry of a new place (#58): HA resolves a menu step by its method.
+        return self.async_show_menu(
+            step_id="location_module", menu_options=["restrictions_profile", "vigilance_sections"])
+
     async def _finish_restrictions(self, data: dict[str, Any]):
+        return self._create_place({
+            "subentry_type": RESTRICTIONS_SUBENTRY_TYPE,
+            "title": subentry_title(data["profile"]),
+            "data": data,
+            "unique_id": data["profile"],
+        })
+
+    async def _finish_vigilance(self, data: dict[str, Any]):
+        return self._create_place({
+            "subentry_type": VIGILANCE_SUBENTRY_TYPE,
+            "title": VIGILANCE_TITLE,
+            "data": data,
+            "unique_id": VIGILANCE_UNIQUE_ID,
+        })
+
+    def _create_place(self, subentry: dict[str, Any]):
         place = self._place
         assert place is not None
         return self.async_create_entry(
@@ -306,12 +330,7 @@ class LocationFlow(RestrictionSteps):
                 "name": place.name,
                 "department": place.department,
             },
-            subentries=[{
-                "subentry_type": RESTRICTIONS_SUBENTRY_TYPE,
-                "title": subentry_title(data["profile"]),
-                "data": data,
-                "unique_id": data["profile"],
-            }],
+            subentries=[subentry],
         )
 
 

@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "location": {
-        "title": "Place for water restrictions",
+        "title": "Place for water restrictions or flood vigilance",
         "menu_options": {
           "location_commune": "Search by town or postal code",
           "location_home": "Use the town of the Home Assistant home"
@@ -24,6 +24,22 @@
         "description": "The INSEE code, name and department of the town are stored, never coordinates.",
         "data": {
           "commune_code": "Town"
+        }
+      },
+      "location_module": {
+        "title": "What to follow first",
+        "description": "Other subentries can be added later from the place.",
+        "menu_options": {
+          "restrictions_profile": "Water-use restrictions (VigiEau)",
+          "vigilance_sections": "Flood vigilance sections (Vigicrues)"
+        }
+      },
+      "vigilance_sections": {
+        "title": "Flood vigilance sections",
+        "description": "Proposed: the {count} Vigicrues sections whose official trace passes within {radius} km of the public town centre, nearest first. Nearness does not tell which section concerns your place: check the map on vigicrues.gouv.fr. Nothing is selected for you. You can also type section codes (for example LC195), separated by commas; every code is checked against the Vigicrues reference list. At most {max} sections. The public town centre is sent to the Sandre (services.sandre.eaufrance.fr) and never stored; only the code, name and origin of each section are saved. Vigilance levels and entities come in a later version (#59).",
+        "data": {
+          "sections": "Proposed sections",
+          "manual_codes": "Section codes typed by hand"
         }
       },
       "restrictions_profile": {
@@ -57,7 +73,7 @@
           "bss": "Enter a BSS identifier",
           "udi": "Set up drinking water networks",
           "hydrometry": "Monitor a river station (height and discharge)",
-          "location": "Follow water-use restrictions for a place (VigiEau)"
+          "location": "Follow a place: water restrictions (VigiEau) or flood vigilance (Vigicrues)"
         }
       },
       "home": {
@@ -246,6 +262,13 @@
         }
     },
     "error": {
+      "vigicrues_unavailable": "The Vigicrues reference list could not be read (service down or under maintenance). Nothing can be saved until it answers: try again later.",
+      "section_search_unavailable": "The section search near the town failed. You can still type section codes.",
+      "no_section_nearby": "No section could be proposed around this town (none found within the radius, or not confirmed by the reference list). You can still type a section code if one concerns your place.",
+      "no_section": "Choose or type at least one section.",
+      "invalid_section_code": "Malformed section code: 2 to 10 letters or digits, for example LC195.",
+      "unknown_section": "This section is not in the Vigicrues reference list.",
+      "too_many_sections": "Too many sections.",
       "invalid_profile": "Unsupported profile.",
       "no_water_type": "Choose at least one water origin.",
       "no_theme": "Choose at least one use.",
@@ -282,8 +305,9 @@
       "hydrometry_stale_station": "The latest measurement is older than 6 hours. Choose another station."
     },
     "abort": {
+      "vigilance_already_configured": "Flood vigilance is already followed for this place: change its sections instead.",
       "location_identity_fixed": "The town of a place cannot change. Add a new place instead.",
-      "location_already_configured": "This town is already configured. Add a profile from its entry.",
+      "location_already_configured": "This town is already configured. Add restrictions or flood vigilance from its entry.",
       "profile_already_configured": "This profile is already configured for this place.",
       "already_configured": "This station is already configured.",
       "reconfigure_successful": "Networks updated.",
@@ -291,6 +315,36 @@
     }
   },
   "config_subentries": {
+    "vigilance": {
+      "initiate_flow": {
+        "user": "Add flood vigilance (Vigicrues)",
+        "reconfigure": "Change the sections"
+      },
+      "entry_type": "Flood vigilance",
+      "step": {
+        "vigilance_sections": {
+          "title": "Flood vigilance sections",
+          "description": "Proposed: the {count} Vigicrues sections whose official trace passes within {radius} km of the public town centre, nearest first. Nearness does not tell which section concerns your place: check the map on vigicrues.gouv.fr. No new section is selected for you; sections already followed stay selected. You can also type section codes (for example LC195), separated by commas; every code is checked against the Vigicrues reference list. At most {max} sections. The public town centre is sent to the Sandre (services.sandre.eaufrance.fr) and never stored; only the code, name and origin of each section are saved. Vigilance levels and entities come in a later version (#59).",
+          "data": {
+            "sections": "Proposed or followed sections",
+            "manual_codes": "Section codes typed by hand"
+          }
+        }
+      },
+      "error": {
+        "vigicrues_unavailable": "The Vigicrues reference list could not be read (service down or under maintenance). Nothing can be saved until it answers: try again later.",
+        "section_search_unavailable": "The section search near the town failed. You can still type section codes.",
+        "no_section_nearby": "No section could be proposed around this town (none found within the radius, or not confirmed by the reference list). You can still type a section code if one concerns your place.",
+        "no_section": "Choose or type at least one section.",
+        "invalid_section_code": "Malformed section code: 2 to 10 letters or digits, for example LC195.",
+        "unknown_section": "This section is not in the Vigicrues reference list.",
+        "too_many_sections": "Too many sections."
+      },
+      "abort": {
+        "vigilance_already_configured": "Flood vigilance is already followed for this place: change its sections instead.",
+        "reconfigure_successful": "Sections updated."
+      }
+    },
     "restrictions": {
       "initiate_flow": {
         "user": "Add a water-use profile"

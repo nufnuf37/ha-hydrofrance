@@ -14,6 +14,10 @@ ADR-0002 proposait une entrée par lieu, avec des subentries « si HA cible les 
 - Seules les entrées `location` proposent des subentries et n'ont pas d'options. Les entrées existantes (piézomètres, rivières, UDI) restent identiques : aucune migration.
 - Identifiants des futures entités (#55) : `<subentry_id>:<type d'eau>:<clé de thématique>`, où la clé est un slug ASCII stable du libellé VigiEau (`restrictions_profile.theme_key`).
 
+## Complément du 17 décembre 2026 — vigilance crues (#58)
+
+Décision du mainteneur : une subentry `vigilance` par lieu au plus (`unique_id` « vigilance »), qui porte la liste des tronçons Vigicrues suivis (`{code, name, origin}`, 1 à 10). Après le choix de la commune, l’utilisateur choisit la première subentry (restrictions ou vigilance), si bien qu’un lieu peut ne suivre que la vigilance. Les tronçons se reconfigurent ; la subentry garde son identité. Identifiants prévus pour les entités de #59 : `<subentry_id>:section:<code>`. Un tronçon retiré retirera son entité, sans purge du Recorder.
+
 ## Alternatives
 
 - Un `entry_type` par profil : cohérent avec les modules existants, mais deux profils d'un même lieu deviennent deux entrées sans lien.
@@ -30,4 +34,4 @@ ADR-0002 proposait une entrée par lieu, avec des subentries « si HA cible les 
 
 Tests HA natifs `tests/ha/test_restrictions_flow.py` sur 2026.10.3 et 2026.10.4 : création du lieu et de son premier profil, ajout, doublon de profil, reconfiguration, chargement sans entité, absence d'options, entrées existantes sans subentry.
 
-**English.** A `location` entry (one commune, `location:<INSEE>`, no coordinates) holds one `restrictions` subentry per VigiEau profile. The commune and the profile are identities and cannot change; water types, themes and location mode can be reconfigured. Existing station entries are unchanged and not migrated. Future entity IDs: `<subentry_id>:<water type>:<theme key>`.
+**English.** A `location` entry (one commune, `location:<INSEE>`, no coordinates) holds one `restrictions` subentry per VigiEau profile. The commune and the profile are identities and cannot change; water types, themes and location mode can be reconfigured. Existing station entries are unchanged and not migrated. Future entity IDs: `<subentry_id>:<water type>:<theme key>`. Since #58, at most one `vigilance` subentry per place holds the followed Vigicrues sections; #59 entity IDs will be `<subentry_id>:section:<code>`.
