@@ -187,3 +187,31 @@ Recette HA DEV du 16 décembre 2026 (HA 2026.10.4, code `0602102`) :
 - La station de la Loire reste configurée sur DEV à la demande du mainteneur.
 
 Non vérifié en réel : une panne de Hub’Eau (seule la panne simulée en CI est couverte), une hauteur négative et la révision d’une valeur brute. Défaut connu, non traité : la piézométrie ne réévalue pas sa fraîcheur pendant une panne longue, contrairement aux stations de rivière. Suites ouvertes : #180 (attribution des sources sur les autres modules), #181 (historique initial par exports en masse), #182 (API ONDE) et #183 (température des cours d’eau).
+
+## Phase 5 — restrictions et vigilance
+
+Ordre validé le 17 décembre 2026 (#173) :
+1. Lot 1, sans recette DEV : #53 (contrat VigiEau) et #57 (contrat Vigicrues).
+2. Restrictions : #56 (permissions), #54 (profil d'usage), puis #55 (collecte, première recette DEV).
+3. Vigilance : #58 (tronçons), puis #59 (vigilance, deuxième recette DEV).
+4. #60 (notifications), en fin de phase.
+
+Le lot 1 est clos le 17 décembre 2026 :
+- PR #196 (#53, fusion `66b2956`). Sur `66b2956`, [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/49946345071) et les [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/49946345049) sont verts.
+- PR #197 (#57, fusion `4013e78`). Sur `4013e78`, [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/49947743560) et les [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/49947743437) sont verts.
+
+Niveau de preuve : API réelle (sondes en lecture seule du 17 décembre, de 00 h 35 à 00 h 46 UTC, sur des points publics uniquement) et tests simulés. Il n'y a pas de recette HA DEV : aucun ConfigFlow ni aucune entité n'utilise encore les adaptateurs `api/vigieau.py` et `api/vigicrues.py`. Les preuves sont consignées dans [VIGIEAU_EVIDENCE.md](api/VIGIEAU_EVIDENCE.md) et [VIGICRUES_EVIDENCE.md](api/VIGICRUES_EVIDENCE.md).
+
+Constats qui orientent la suite :
+- VigiEau : seule `/api/zones/v2` distingue l'absence confirmée de restriction (`confirmed_none`) d'une donnée inconnue (`unavailable`). La v1 renvoie la même réponse pour une commune inconnue et une commune sans restriction.
+- VigiEau accepte en silence un profil ou un type d'eau inconnus.
+- VigiEau : une commune à plusieurs zones d'un même type répond 409. La recherche par point lève l'ambiguïté, au prix d'une localisation plus précise (#54).
+- VigiEau : les conditions et horaires n'existent qu'en texte libre (#56).
+- Vigicrues : les niveaux suivent la nomenclature Sandre 837 (1 à 4), sans code « non couvert ». Un tronçon absent du bulletin reste inconnu, jamais vert.
+- Vigicrues : les codes inconnus sont servis en HTTP 200 avec un message d'erreur.
+- Vigicrues : la fraîcheur du bulletin, le polling et les entités relèvent de #59.
+
+Règle de #9 appliquée par les deux adaptateurs : une donnée inconnue, absente, contradictoire ou en échec n'est jamais interprétée comme une autorisation ou comme une vigilance verte. Aucune commande automatique. Prochaine étape : #56.
+
+Phase 5 (restrictions and flood vigilance): the VigiEau and Vigicrues contracts were qualified on live responses on 17 December 2026 (PR #196 and #197). They have tested offline adapters but no entities yet. Unknown or failed data never means "allowed" or "green". Next ticket: #56.
+
