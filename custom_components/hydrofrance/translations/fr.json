@@ -1,6 +1,53 @@
 {
   "config": {
     "step": {
+      "location": {
+        "title": "Lieu suivi pour les restrictions",
+        "menu_options": {
+          "location_commune": "Rechercher une commune ou un code postal",
+          "location_home": "Utiliser la commune du domicile Home Assistant"
+        }
+      },
+      "location_commune": {
+        "title": "Rechercher une commune",
+        "description": "Le nom de commune ou le code postal est envoyé à API Géo. Le code INSEE de la commune choisie et le profil sont ensuite envoyés à VigiEau.",
+        "data": {
+          "query": "Nom de commune ou code postal"
+        }
+      },
+      "location_home": {
+        "title": "Commune du domicile",
+        "description": "Pour trouver la commune, la position du domicile Home Assistant est envoyée une fois à API Géo (geo.api.gouv.fr). Elle n’est pas enregistrée. Le code INSEE de la commune et le profil sont ensuite envoyés à VigiEau."
+      },
+      "location_selection": {
+        "title": "Choisir la commune",
+        "description": "Le code INSEE, le nom et le département de la commune sont enregistrés, jamais de coordonnées.",
+        "data": {
+          "commune_code": "Commune"
+        }
+      },
+      "restrictions_profile": {
+        "title": "Profil d’usage de l’eau",
+        "description": "VigiEau n’indique pas quelle ressource alimente un lieu : l’origine de l’eau est votre déclaration, jamais déduite des stations proches. Le code INSEE de la commune et le profil sont envoyés à VigiEau (api.vigieau.gouv.fr).",
+        "data": {
+          "profile": "Profil",
+          "water_types": "Eau utilisée"
+        }
+      },
+      "restrictions_point": {
+        "title": "Commune couverte par plusieurs zones",
+        "description": "VigiEau indique que la commune s’étend sur plusieurs zones d’alerte : la commune seule ne permet pas de savoir laquelle s’applique. La position choisie est envoyée à api.vigieau.gouv.fr dès la validation de cette étape, puis à chaque collecte. Le centre public de la commune (API Géo) est moins précis et peut tomber dans une autre zone que le lieu. Le domicile est plus précis : il est vérifié une fois auprès d’API Géo pour appartenir à la commune, il n’est pas enregistré et il est relu à chaque collecte.",
+        "data": {
+          "point_source": "Position envoyée à VigiEau"
+        }
+      },
+      "restrictions_themes": {
+        "title": "Usages suivis",
+        "description": "Réponse de VigiEau pour l’eau choisie : aucune restriction confirmée : {none} ; zone restreinte : {restricted} ; inconnu, à revérifier lors de la collecte : {unknown}. Thématiques renvoyées par VigiEau ici : {in_force}. Les dates des arrêtés sont vérifiées lors de la collecte (#55). Si une thématique suivie disparaît d’un arrêté ultérieur, son état est inconnu, jamais autorisé.",
+        "data": {
+          "themes": "Thématiques"
+        }
+      },
       "user": {
         "title": "Localisation",
         "menu_options": {
@@ -9,7 +56,8 @@
           "commune": "Rechercher une commune ou un code postal",
           "bss": "Saisir un identifiant BSS",
           "udi": "Configurer les réseaux d’eau potable",
-          "hydrometry": "Suivre une station de rivière (hauteur et débit)"
+          "hydrometry": "Suivre une station de rivière (hauteur et débit)",
+          "location": "Suivre les restrictions d’eau d’un lieu (VigiEau)"
         }
       },
       "home": {
@@ -198,6 +246,15 @@
         }
     },
     "error": {
+      "invalid_profile": "Profil non pris en charge.",
+      "no_water_type": "Choisissez au moins une origine de l’eau.",
+      "no_theme": "Choisissez au moins un usage.",
+        "invalid_theme": "Ces thématiques ne peuvent pas être enregistrées ensemble (même thématique écrite deux fois, ou libellé illisible).",
+      "vigieau_unavailable": "Impossible d’interroger VigiEau. Réessayez plus tard.",
+      "restrictions_unsupported_area": "VigiEau n’a pas de données pour ce lieu et ces origines de l’eau.",
+      "restrictions_still_ambiguous": "VigiEau ne peut toujours pas déterminer la zone à cette position.",
+      "home_not_in_commune": "Le domicile Home Assistant n’est pas dans cette commune.",
+      "home_outside_france": "Aucune commune française trouvée à la position du domicile Home Assistant.",
       "cannot_connect": "Impossible d’interroger Hub’Eau ou zone de recherche non prise en charge.",
       "no_stations": "Aucune station trouvée dans ce rayon.",
       "invalid_station": "Station invalide.",
@@ -225,9 +282,60 @@
       "hydrometry_stale_station": "La dernière mesure date de plus de 6 heures. Choisissez une autre station."
     },
     "abort": {
+      "location_identity_fixed": "La commune d’un lieu ne peut pas changer. Ajoutez un nouveau lieu.",
+      "location_already_configured": "Cette commune est déjà configurée. Ajoutez un profil depuis son entrée.",
+      "profile_already_configured": "Ce profil est déjà configuré pour ce lieu.",
       "already_configured": "Cette station est déjà configurée.",
       "reconfigure_successful": "Réseaux mis à jour.",
       "reconfigure_station_options": "Utilisez les options du piézomètre."
+    }
+  },
+  "config_subentries": {
+    "restrictions": {
+      "initiate_flow": {
+        "user": "Ajouter un profil d’usage de l’eau"
+      },
+      "entry_type": "Profil d’usage de l’eau",
+      "step": {
+        "restrictions_profile": {
+          "title": "Profil d’usage de l’eau",
+          "description": "VigiEau n’indique pas quelle ressource alimente un lieu : l’origine de l’eau est votre déclaration, jamais déduite des stations proches. Le code INSEE de la commune et le profil sont envoyés à VigiEau (api.vigieau.gouv.fr).",
+          "data": {
+            "profile": "Profil",
+            "water_types": "Eau utilisée"
+          }
+        },
+        "restrictions_point": {
+          "title": "Commune couverte par plusieurs zones",
+          "description": "VigiEau indique que la commune s’étend sur plusieurs zones d’alerte : la commune seule ne permet pas de savoir laquelle s’applique. La position choisie est envoyée à api.vigieau.gouv.fr dès la validation de cette étape, puis à chaque collecte. Le centre public de la commune (API Géo) est moins précis et peut tomber dans une autre zone que le lieu. Le domicile est plus précis : il est vérifié une fois auprès d’API Géo pour appartenir à la commune, il n’est pas enregistré et il est relu à chaque collecte.",
+          "data": {
+            "point_source": "Position envoyée à VigiEau"
+          }
+        },
+        "restrictions_themes": {
+          "title": "Usages suivis",
+          "description": "Réponse de VigiEau pour l’eau choisie : aucune restriction confirmée : {none} ; zone restreinte : {restricted} ; inconnu, à revérifier lors de la collecte : {unknown}. Thématiques renvoyées par VigiEau ici : {in_force}. Les dates des arrêtés sont vérifiées lors de la collecte (#55). Si une thématique suivie disparaît d’un arrêté ultérieur, son état est inconnu, jamais autorisé.",
+          "data": {
+            "themes": "Thématiques"
+          }
+        }
+      },
+      "error": {
+        "invalid_profile": "Profil non pris en charge.",
+        "no_water_type": "Choisissez au moins une origine de l’eau.",
+        "no_theme": "Choisissez au moins un usage.",
+        "invalid_theme": "Ces thématiques ne peuvent pas être enregistrées ensemble (même thématique écrite deux fois, ou libellé illisible).",
+        "vigieau_unavailable": "Impossible d’interroger VigiEau. Réessayez plus tard.",
+        "restrictions_unsupported_area": "VigiEau n’a pas de données pour ce lieu et ces origines de l’eau.",
+        "restrictions_still_ambiguous": "VigiEau ne peut toujours pas déterminer la zone à cette position.",
+        "home_not_in_commune": "Le domicile Home Assistant n’est pas dans cette commune.",
+        "geo_unavailable": "Impossible d’interroger API Géo."
+      },
+      "abort": {
+        "already_configured": "Ce profil est déjà configuré pour ce lieu.",
+        "profile_already_configured": "Ce profil est déjà configuré pour ce lieu.",
+        "reconfigure_successful": "Profil mis à jour."
+      }
     }
   },
   "options": {
@@ -532,6 +640,27 @@
     }
   },
   "selector": {
+    "vigieau_profile": {
+      "options": {
+        "particulier": "Particulier",
+        "entreprise": "Entreprise",
+        "collectivite": "Collectivité",
+        "exploitation": "Exploitation agricole"
+      }
+    },
+    "vigieau_water_type": {
+      "options": {
+        "AEP": "Réseau public d’eau potable (AEP)",
+        "SOU": "Puits ou forage : eaux souterraines (SOU)",
+        "SUP": "Rivière, étang ou autre eau de surface (SUP)"
+      }
+    },
+    "vigieau_point_source": {
+      "options": {
+        "commune_centre": "Centre public de la commune (API Géo)",
+        "home": "Position du domicile Home Assistant"
+      }
+    },
     "quality_groups": {
       "options": {
         "mineralization": "Minéralisation",

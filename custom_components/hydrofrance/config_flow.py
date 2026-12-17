@@ -34,8 +34,9 @@ from .historical_import import ImportRange
 from .history_ha import HistoryJobs
 from .runtime import create_bdlisa_client, create_client, create_geo_client
 
-from .const import HYDROMETRY_ENTRY_TYPE
+from .const import HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE
 from .hydrometry_flow import HydrometryOptionsFlow, RiverStationFlow
+from .location_flow import LocationFlow, RestrictionsSubentryFlow
 from .udi_flow import DistributionNetworkFlow, DistributionNetworkOptionsFlow, UDI_ENTRY_TYPE
 
 MAX_PROBES = 24
@@ -44,7 +45,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class HydroFranceConfigFlow(
-    RiverStationFlow, DistributionNetworkFlow, config_entries.ConfigFlow, domain=DOMAIN
+    RiverStationFlow, DistributionNetworkFlow, LocationFlow, config_entries.ConfigFlow, domain=DOMAIN
 ):
     VERSION = 1
 
@@ -57,6 +58,19 @@ class HydroFranceConfigFlow(
             return HydrometryOptionsFlow()
         return HydroFranceOptionsFlow()
 
+    @classmethod
+    @callback
+    def async_supports_options_flow(cls, config_entry) -> bool:
+        # A place has no option yet; its profiles are subentries (#54).
+        return config_entry.data.get("entry_type") != LOCATION_ENTRY_TYPE
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(cls, config_entry):
+        if config_entry.data.get("entry_type") == LOCATION_ENTRY_TYPE:
+            return {RESTRICTIONS_SUBENTRY_TYPE: RestrictionsSubentryFlow}
+        return {}
+
     def __init__(self):
         self._stations: dict[str, Station | StationReference] = {}
         self._labels: dict[str, str] = {}
@@ -66,12 +80,16 @@ class HydroFranceConfigFlow(
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
             step_id="user",
-            menu_options=["home", "coordinates", "commune", "bss", "udi", "hydrometry"],
+            menu_options=["home", "coordinates", "commune", "bss", "udi", "hydrometry", "location"],
         )
 
     async def async_step_reconfigure(self, user_input=None):
-        if self._get_reconfigure_entry().data.get("entry_type") == UDI_ENTRY_TYPE:
+        entry_type = self._get_reconfigure_entry().data.get("entry_type")
+        if entry_type == UDI_ENTRY_TYPE:
             return await self.async_step_udi()
+        if entry_type == LOCATION_ENTRY_TYPE:
+            # The commune is the identity of the place: add a new place instead.
+            return self.async_abort(reason="location_identity_fixed")
         return self.async_abort(reason="reconfigure_station_options")
 
     async def async_step_home(self, user_input=None):

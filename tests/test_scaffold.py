@@ -23,3 +23,36 @@ class ScaffoldTests(unittest.TestCase):
         metadata = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
         self.assertEqual(metadata["name"], "HydroFrance")
         self.assertEqual([p.name for p in (ROOT / "custom_components").iterdir() if p.is_dir() and not p.name.startswith(".") and p.name != "__pycache__"], ["hydrofrance"])
+
+
+def _keys(tree, prefix=""):
+    if not isinstance(tree, dict):
+        return {prefix}
+    return set().union(*(_keys(value, f"{prefix}/{key}") for key, value in tree.items())) | {prefix}
+
+
+class TranslationTests(unittest.TestCase):
+    def load(self, name):
+        return json.loads((COMPONENT / name).read_text(encoding="utf-8"))
+
+    def test_translations_share_the_keys_of_strings(self):
+        strings = self.load("strings.json")
+        self.assertEqual(strings, self.load("translations/en.json"))
+        self.assertEqual(_keys(strings), _keys(self.load("translations/fr.json")))
+
+    def test_water_use_profile_strings(self):
+        from custom_components.hydrofrance.api.vigieau import PROFILES, WATER_TYPES
+
+        strings = self.load("strings.json")
+        selector = strings["selector"]
+        self.assertEqual(set(selector["vigieau_profile"]["options"]), set(PROFILES))
+        self.assertEqual(set(selector["vigieau_water_type"]["options"]), set(WATER_TYPES))
+        self.assertEqual(set(selector["vigieau_point_source"]["options"]), {"commune_centre", "home"})
+        subentry = strings["config_subentries"]["restrictions"]
+        self.assertEqual(subentry["step"], {
+            key: value for key, value in strings["config"]["step"].items() if key.startswith("restrictions_")
+        })
+        self.assertIn("{in_force}", subentry["step"]["restrictions_themes"]["description"])
+        for step in ("location_commune", "location_home"):
+            self.assertIn("API Géo", strings["config"]["step"][step]["description"])
+        self.assertIn("api.vigieau.gouv.fr", subentry["step"]["restrictions_point"]["description"])

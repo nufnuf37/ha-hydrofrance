@@ -1,13 +1,15 @@
 """Minimal allowlisted diagnostics; never include coordinates or response bodies."""
 from datetime import datetime, timezone
 
-from .const import HYDROMETRY_ENTRY_TYPE
+from .const import HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE
 from .udi_flow import UDI_ENTRY_TYPE
 
 
 async def async_get_config_entry_diagnostics(hass, entry):
     if entry.data.get("entry_type") == HYDROMETRY_ENTRY_TYPE:
         return _hydrometry_diagnostics(entry)
+    if entry.data.get("entry_type") == LOCATION_ENTRY_TYPE:
+        return _location_diagnostics(entry)
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
         resource = entry.data.get("resource", {})
         return {
@@ -113,3 +115,29 @@ def _hydrometry_diagnostics(entry):
         "quantities": quantities,
     })
     return result
+
+
+def _location_diagnostics(entry):
+    """Known values only: no INSEE code, commune name, centre or home position.
+
+    A theme outside the dated catalogue came from a provider label: only
+    their number is given, as such text is not reviewed.
+    """
+    from .api.vigieau import PROFILES, WATER_TYPES
+    from .restrictions_profile import THEME_CATALOGUE, PointSource
+
+    sources = {source.value for source in PointSource}
+    profiles = []
+    for subentry in entry.subentries.values():
+        if subentry.subentry_type != RESTRICTIONS_SUBENTRY_TYPE:
+            continue
+        data = subentry.data
+        themes = [theme for theme in data.get("themes", ()) if isinstance(theme, str)]
+        profiles.append({
+            "profile": data.get("profile") if data.get("profile") in PROFILES else "invalid",
+            "water_types": [kind for kind in data.get("water_types", ()) if kind in WATER_TYPES],
+            "themes": [theme for theme in themes if theme in THEME_CATALOGUE],
+            "other_theme_count": sum(theme not in THEME_CATALOGUE for theme in themes),
+            "point_source": data.get("point_source") if data.get("point_source") in sources else "invalid",
+        })
+    return {"profiles": profiles}

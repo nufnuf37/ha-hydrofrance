@@ -22,3 +22,16 @@ Cache borné et durée documentée par source ; supprimer stockage propre lors d
 Respecter licence, attribution, millésime et restrictions de diffusion. Ne pas publier des coordonnées de captages non autorisées ni réidentifier des adresses à partir de contributions. Le registre complémentaire n'accepte que preuves publiques publiables, sans informations personnelles.
 ## Publication
 Dépôt privé jusqu'à accord explicite. Revue des dépendances, secrets, historique Git et artefacts avant toute ouverture. Canal de signalement sécurité à définir avec le propriétaire. Aucun token ni donnée domestique dans les exemples ou tests.
+
+## Restrictions d’eau (#54)
+
+| Donnée | Envoyée à | Enregistrée |
+|---|---|---|
+| Nom de commune ou code postal recherché | API Géo | non |
+| Position du domicile HA (commune du domicile, ou vérification après un 409) | API Géo, une fois par action | non |
+| Code INSEE, profil | VigiEau à chaque vérification | oui (entrée et subentry) |
+| Centre public de la commune (après un 409, au choix) | VigiEau, dès la validation de l’étape puis à chaque collecte (#55) | oui, point public |
+| Position du domicile (après un 409, au choix) | API Géo puis VigiEau, dès la validation de l’étape ; VigiEau à chaque collecte (#55) | non, relue dans HA |
+| Origine de l’eau, thématiques | aucun service | oui |
+
+Les journaux ne contiennent que des types d’exception et des issues (`usable`, `ambiguous`, `unsupported`). Le diagnostic ne contient ni code INSEE, ni nom de commune, ni coordonnée ; il ne reprend que des valeurs connues (profils, types, thématiques du catalogue) et compte les autres libellés sans les recopier (tests natifs `test_restrictions_flow.py`).

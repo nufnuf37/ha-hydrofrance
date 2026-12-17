@@ -15,3 +15,17 @@ Le code INSEE est une chaîne. Le résultat est une liste, avec un objet par cor
 ### Frontière franco-allemande
 
 Le même appel a renvoyé Strasbourg (`67482`) au point public `lat=48.5709&lon=7.7925`, et une liste vide au point `lat=48.5737&lon=7.8123` côté Kehl. Les deux réponses sont HTTP 200. Le centre retourné pour Strasbourg était `[7.7621, 48.5691]`. Ce contrôle fixe deux points de part et d’autre de la frontière et ne mesure pas la précision de son tracé. Voir la [comparaison BDLISA](BDLISA_EVIDENCE.md#frontière-franco-allemande).
+
+### Commune par code et centre public / Commune by code and public centre — 17 décembre 2026
+
+Pour #54, deux opérations documentées sont lues en lecture seule, sur des points publics :
+
+| Requête | Heure UTC | HTTP | Résultat |
+|---|---|---:|---|
+| `GET /communes/32013?fields=nom,code,centre,codeDepartement&format=json` | 10:17 | 200 | Auch, `32013`, département `32`, centre `[0.5673, 43.6602]` |
+| `GET /communes/99999?fields=…` | 10:24 | 404 | `Not Found` (deux essais précédents sans réponse, délai dépassé) |
+| `GET /communes?lat=43.6602&lon=0.5673&fields=…` | 10:24 | 200 | **Duran**, `32117`, et non Auch |
+
+Le centre public renvoyé pour Auch se trouve dans la commune voisine de Duran. Le centre d'une commune n'est donc pas forcément à l'intérieur de celle-ci. Le parcours des restrictions l'indique quand il propose ce centre après un 409, et il vérifie que le domicile est bien dans la commune avant de l'utiliser. Un code inconnu (404) est lu comme une absence, et non comme une erreur de transport.
+
+The public centre returned for Auch lies in the neighbouring commune of Duran: a commune centre may fall outside the commune. An unknown code returns 404.
