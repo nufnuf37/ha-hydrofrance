@@ -59,3 +59,15 @@ Pour une recette qui touche aux rivières :
 5. Télécharger le diagnostic et vérifier qu’il ne contient aucune coordonnée.
 
 La qualification réelle de l’API reste distincte de la recette DEV : voir les [preuves Hub’Eau Hydrométrie](api/HYDROMETRY_EVIDENCE.md). La piézométrie ne réévalue pas encore sa fraîcheur pendant une panne longue.
+
+## Phase 5 — restrictions d’eau
+
+Les restrictions VigiEau passent par une entrée « lieu » (`location:<INSEE>`) et une subentry par profil ([ADR-0007](adr/0007-location-subentries.md), [CONFIG_FLOW.md](CONFIG_FLOW.md#restrictions-deau--water-restrictions)). Après la recette du 17 décembre 2026 (#55), DEV ne garde aucun lieu.
+
+Pour une recette qui touche aux restrictions :
+1. Avant toute action, relever par l’API (jeton DEV dédié, jamais affiché ni enregistré) les entrées, les identifiants d’entités, les appareils, les réparations et les premiers points Recorder de BSS003FVEA, des UDI de Paris et de K490003010.
+2. Créer le lieu par le vrai flux sur une commune publique (Rennes 35238 : une zone AEP sous arrêté ; Tours 37261 : absence confirmée). Ne jamais choisir le domicile ni saisir de coordonnées. Après un 409, prendre le centre public de la commune.
+3. Comparer états et attributs (zone, niveau, dates, révision, usages) avec un appel direct en lecture seule à `zones/v2`, en datant la preuve. Une thématique absente de l’arrêté doit rester inconnue (`use_not_listed`).
+4. Télécharger le diagnostic et lire les journaux : ni code INSEE, ni coordonnée, ni nom de zone dans le diagnostic.
+5. Redémarrer uniquement le conteneur DEV, puis comparer les relevés. Une nouvelle requête VigiEau après le redémarrage est normale, car le cache ne dure que la session.
+6. Supprimer le lieu de test avec l’accord du mainteneur, puis vérifier que DEV est revenu exactement au relevé initial.

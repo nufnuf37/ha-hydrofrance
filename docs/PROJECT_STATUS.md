@@ -224,7 +224,24 @@ Le lot 3 (#54, profil d'usage) est clos le 17 décembre 2026 : PR #207, fusion `
 - Thématiques : un catalogue de 14, relevé le 17 décembre sur toutes les zones sous arrêté, auquel s'ajoutent celles de l'arrêté en vigueur au lieu. Pas de sous-usage. Une thématique absente d'un arrêté reste inconnue, jamais autorisée.
 - Niveau de preuve : API réelle (sondes en lecture seule du 17 décembre, de 10 h 09 à 10 h 24 UTC, sans aucun lieu personnel) et tests simulés. Constat : le centre public d'Auch se trouve dans la commune de Duran ([GEO_EVIDENCE.md](api/GEO_EVIDENCE.md)). Pas de recette HA DEV : aucune entité.
 
-Prochaine étape : #55 (collecte, polling de 6 h et entités ; première recette DEV de la phase, avec un nouveau jeton DEV).
+Le lot 4 (#55, collecte VigiEau et entités) est clos le 17 décembre 2026. Il a été livré en deux PR :
+- PR #209, fusion `c50f3b7` : la partie pure. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50039194433), [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50039194493) et [HA DEV sandbox](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50039194467) verts.
+- PR #210, fusion `4f17bf8` : la collecte et les entités. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50042418037), [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50042418239) (2026.10.3 et 2026.10.4) et [HA DEV sandbox](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50042418025) verts.
 
-Phase 5 (restrictions and flood vigilance): the VigiEau and Vigicrues contracts were qualified on live responses on 17 December 2026 (PR #196 and #197). They have tested offline adapters but no entities yet. Unknown or failed data never means "allowed" or "green". Per-use permissions (#56, PR #205) use four states, keep the order text verbatim and ignore the zone severity. The water-use profile (#54, PR #207) adds a place entry per commune with one subentry per VigiEau profile, without coordinates or entities. Next ticket: #55.
+Ce que le lot apporte :
+- Collecte : polling fixe de 6 h par profil, partagé et coalescé ; la fraîcheur est réévaluée toutes les 5 min. Un profil en échec n'affecte pas les autres.
+- Entités, détaillées dans le [catalogue](ENTITY_CATALOG.md) : une permission par (type d'eau, thématique), un niveau de zone par type, et des diagnostics (collecte en échec, données périmées après 24 h, dernière collecte réussie).
+- Règle de #9 : une donnée expirée, future, non datée, en échec, périmée, une réponse où la source ne sait pas, ou une erreur inattendue ne donne jamais `allowed`. Une restriction connue reste visible jusqu'à 24 h ([RESTRICTIONS.md](RESTRICTIONS.md)).
+- Réparations :
+  - 409 apparu après la création ;
+  - domicile déplacé : seule une empreinte SHA-256 tronquée est enregistrée, et aucune requête n'est envoyée tant que le profil n'est pas reconfiguré.
+- Niveau de preuve :
+  - tests simulés : 14 tests natifs des entités ;
+  - API réelle : appel en lecture seule le 17 décembre à 14 h 48 UTC sur Rennes ;
+  - **première recette HA DEV** le 17 décembre, de 14 h 46 à 14 h 51 UTC. Un lieu de test « Rennes (35) », par la commune, donne 8 entités cohérentes avec l'API. Après redémarrage du seul conteneur, les identifiants et les premiers points Recorder sont inchangés. Après suppression du lieu, avec accord, DEV est revenu exactement au relevé initial.
+- Limite : pas de 409 réel en recette, car Rennes n'a qu'une zone. Le 409, le centre de commune et le domicile ne sont couverts que par les tests.
+
+Prochaine étape : #58 (tronçons Vigicrues).
+
+Phase 5 (restrictions and flood vigilance): the VigiEau and Vigicrues contracts were qualified on live responses on 17 December 2026 (PR #196 and #197). They have tested offline adapters but no entities yet. Unknown or failed data never means "allowed" or "green". Per-use permissions (#56, PR #205) use four states, keep the order text verbatim and ignore the zone severity. The water-use profile (#54, PR #207) adds a place entry per commune with one subentry per VigiEau profile, without coordinates. Collection and entities (#55, PR #209 and #210) poll every 6 hours, expose one permission per water type and theme, a zone level and diagnostics, and passed the first HA DEV acceptance test on 17 December 2026 (Rennes, created, restarted, removed). Next ticket: #58.
 
