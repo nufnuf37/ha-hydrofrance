@@ -1,6 +1,6 @@
 # État du projet HydroFrance
 
-Dernière mise à jour : 16 décembre 2026. Ce document est un instantané : GitHub (branches, PR, issues, CI) prime sur les statuts ci-dessous.
+Dernière mise à jour : 17 décembre 2026. Ce document est un instantané : GitHub (branches, PR, issues, CI) prime sur les statuts ci-dessous.
 
 ## Périmètre et état
 Dépôt privé nufnuf37/ha-hydrofrance, domaine hydrofrance, Apache-2.0. Pas de release publiée. Manifeste 0.0.1. Le MVP piézométrique fonctionne sur une instance HA DEV réelle, mais n'est pas encore stabilisé ni destiné à la production. Roadmap : docs/ROADMAP.md ; backlog : docs/BACKLOG.md ; vision : docs/PRODUCT_VISION.md. Les 98 issues initiales ne sont pas toutes terminées : consulter leurs critères avant clôture.
@@ -136,9 +136,18 @@ La mise à niveau et le retour arrière SQLite ont réussi dans la [CI isolée](
 
 ## Phase 2 — découverte dans ConfigFlow
 
-L’epic #5 reste ouvert (état GitHub relu le 17 décembre 2026) jusqu’à la recette DEV d’ensemble de la phase 2. #30 et #178 sont clos. Le cas de Lesges et le rapprochement BNPE–BDLISA sont suivis au #33.
+**Phase 2 close le 17 décembre 2026.** L’epic #5 et ses tickets #30 à #37 et #178 sont clos. Fusions : #189 (`3f147aa`, #178), #190 (`c6c8dad`, #30), #191 (`8d5aeb3`) et #192 (`f990d60`) pour le #33. Sur `f990d60`, [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/49937728812), les [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/49937729453) et le [déploiement DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/49937729158) sont verts. Suite hors epic : #193, attestation SESV/ARS pour Lesges, dont la ressource reste inconnue d’ici là.
 
-Au 17 décembre 2026, la PR 3b du #33 branche la comparaison BSS–BDLISA sur le parcours UDI. Pour un aquifère local ou un puits personnel, chaque identifiant BSS moderne déclaré est recherché dans Hub’Eau Piézométrie. Les codes BDLISA trouvés sont proposés à confirmer, sans présélection, et le cas ambigu est signalé. Seuls les codes cochés sont enregistrés (`user_confirmed`). En cas de panne de l’API, la déclaration est enregistrée sans aquifère. Lesges reste inconnu. Les tests HA natifs simulent les réponses publiques lues ce jour-là pour BSS001HMAP, BSS000HYEN et BSS003FVEA ([preuves](api/BNPE_BDLISA_EVIDENCE.md#confirmation-dans-home-assistant-17-décembre-2026)). La recette HA DEV n’est pas faite.
+La #192 branche la comparaison BSS–BDLISA sur le parcours UDI. Pour un aquifère local ou un puits personnel, chaque identifiant BSS moderne déclaré est recherché dans Hub’Eau Piézométrie. Les codes BDLISA trouvés sont proposés à confirmer, sans présélection, et le cas ambigu est signalé. Seuls les codes cochés sont enregistrés (`user_confirmed`). Une panne de l’API, traitée identifiant par identifiant, ne bloque pas la déclaration. Les tests HA natifs simulent les réponses publiques lues le 17 décembre pour BSS001HMAP, BSS000HYEN et BSS003FVEA ([preuves](api/BNPE_BDLISA_EVIDENCE.md#confirmation-dans-home-assistant-17-décembre-2026)).
+
+Recette HA DEV d’ensemble du 17 décembre 2026 (HA 2026.10.4, code `f990d60`, détail dans #5) :
+- Relevé de départ : 28 identifiants HydroFrance, 5 entrées, premiers points Recorder de BSS003FVEA, BSS000SYKG, Paris, Lesges et K490003010.
+- Paris : reconfiguration sans ressources après découverte DIS réelle (4 réseaux proposés, aucun présélectionné). Les 2 UDI et la branche Voulzie–Champigny, avec ses attributs, sont conservées.
+- Lesges : lecture DIS réelle du 13 mars 2026, étape « ressource inconnue », aucune recherche piézométrique. Formulaire fermé sans enregistrer.
+- Confirmation BSS sur une entrée de test (commune 37031, réseau 037000828, puits personnel). BSS003FVEA affiche l’étape ambiguë avec quatre candidats réels, sans présélection. Pour BSS001HMAP, 123AE05 a été confirmé : le capteur expose `user_confirmed`, le code et la fiche source.
+- Lecture amont réelle de Lesges : le 14 mars 2026 donne un résultat vide, affiché à part ; le 13 mars donne `002001260` à 100 %. Une panne réelle de Hub’Eau n’a pas été reproduite : elle reste couverte par les tests simulés seulement.
+- Après redémarrage du seul conteneur DEV : les 28 identifiants d’origine sont conservés (2 entités de test en plus), les 6 entrées sont chargées, les premiers points Recorder et les attributs sont identiques.
+- Le diagnostic de l’entrée de test contient le code BDLISA confirmé, sans code déclaré ni coordonnée.
 
 Sur `main` à `8beaa20`, [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47510421331), les [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47510421336) et le [déploiement DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47510421288) sont verts. Les lectures réelles de [`communes_udi`](api/UDI_SISE_EAUX_EVIDENCE.md#nouvelle-lecture-hubeau-du-5-décembre-2026) ont donné quatre HTTP 503 et un délai dépassé. La [jointure BSS–BNPE à Ciry-Salsogne](SISE_UPSTREAM.md#lesges-et-la-vallée-de-la-vesle) donne quatre ouvrages candidats. Leur mobilisation au 13 mars 2026 reste à confirmer. Les critères correspondants de #30, #33 et #5 restent ouverts.
 
