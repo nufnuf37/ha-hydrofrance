@@ -1,0 +1,56 @@
+{
+ "_source": "GET /services/TronEntVigiCru.json?CdEntVigiCru=LC195&TypEntVigiCru=8 (Loire tourangelle); placeholder fields \"A renseigner obligatoirement\" removed except CdTCC — 17 Dec 2026 00:45 UTC, www.vigicrues.gouv.fr",
+ "response": {
+  "Scenario": {
+   "Flux": {
+    "Version": "1",
+    "DateRevision": "2019-07-02T10:00:00"
+   },
+   "CodeScenario": "VIC",
+   "VersionScenario": "1.1",
+   "NomScenario": "Référentiels et données de la vigilance crues métropolitaine",
+   "DateHeureCreationFichier": "2026-12-17T00:45:39+00:00",
+   "Emetteur": "1524"
+  },
+  "ListEntVigiCru": [
+   {
+    "CdEntVigiCru": "LC195",
+    "TypEntVigiCru": "8",
+    "LbEntVigiCru": "Loire tourangelle",
+    "StEntVigiCru": "Validé",
+    "CdTCC": "A renseigner obligatoirement",
+    "aNPlusUn": {
+     "CdEntVigiCruSuperieur": "30",
+     "TypEntVigiCruSuperieur": "5",
+     "Link": "https://www.vigicrues.gouv.fr/services/v1.1/TerEntVigiCru.json?CdEntVigiCru=30&TypEntVigiCru=5"
+    },
+    "aNMoinsUn": [
+     {
+      "CdEntVigiCruInferieur": "K493000202",
+      "TypEntVigiCruInferieur": "7",
+      "LbEntVigiCruInferieur": "Fondettes [Station débitmétrique]",
+      "Link": "https://www.vigicrues.gouv.fr/services/v1.1/StaEntVigiCru.json?CdEntVigiCru=K493000202&TypEntVigiCru=7"
+     },
+     {
+      "CdEntVigiCruInferieur": "K681000201",
+      "TypEntVigiCruInferieur": "7",
+      "LbEntVigiCruInferieur": "Langeais [Cerisier]",
+      "Link": "https://www.vigicrues.gouv.fr/services/v1.1/StaEntVigiCru.json?CdEntVigiCru=K681000201&TypEntVigiCru=7"
+     },
+     {
+      "CdEntVigiCruInferieur": "K490003010",
+      "TypEntVigiCruInferieur": "7",
+      "LbEntVigiCruInferieur": "Tours [Pont Mirabeau]",
+      "Link": "https://www.vigicrues.gouv.fr/services/v1.1/StaEntVigiCru.json?CdEntVigiCru=K490003010&TypEntVigiCru=7"
+     },
+     {
+      "CdEntVigiCruInferieur": "K683002001",
+      "TypEntVigiCruInferieur": "7",
+      "LbEntVigiCruInferieur": "Langeais",
+      "Link": "https://www.vigicrues.gouv.fr/services/v1.1/StaEntVigiCru.json?CdEntVigiCru=K683002001&TypEntVigiCru=7"
+     }
+    ]
+   }
+  ]
+ }
+}

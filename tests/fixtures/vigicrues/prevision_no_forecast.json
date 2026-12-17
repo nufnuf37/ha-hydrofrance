@@ -1,0 +1,10 @@
+{
+ "_source": "GET /services/v1.1/prevision.json?CdEntVigiCru=K493000201&TypEntVigiCru=7&FormatDate=iso — existing station without forecast (Choisille); same body as a non-existent code — 17 Dec 2026 00:45 UTC, www.vigicrues.gouv.fr",
+ "response": {
+  "Simul": {
+   "Prevs": []
+  },
+  "message": "Code de station inconnu",
+  "code": 204
+ }
+}
