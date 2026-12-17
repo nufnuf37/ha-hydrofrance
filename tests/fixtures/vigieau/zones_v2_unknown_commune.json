@@ -1,0 +1,27 @@
+{
+ "_source": "GET /api/zones/v2?commune=99999 — non-existent commune: HTTP 200, no zone, every type unavailable — 17 Dec 2026 00:38 UTC, api.vigieau.gouv.fr",
+ "status": 200,
+ "response": {
+  "zones": [],
+  "availability": {
+   "AEP": {
+    "status": "unavailable",
+    "asOf": null,
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SUP": {
+    "status": "unavailable",
+    "asOf": null,
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SOU": {
+    "status": "unavailable",
+    "asOf": null,
+    "sourceRevision": "169568",
+    "officialUrl": null
+   }
+  }
+ }
+}

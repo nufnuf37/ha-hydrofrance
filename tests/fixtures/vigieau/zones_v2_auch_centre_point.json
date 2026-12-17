@@ -1,0 +1,116 @@
+{
+ "_source": "GET /api/zones/v2?lat=43.6602&lon=0.5673&profil=particulier — public API Géo centre of Auch (32013): AEP and SUP crise, SOU unavailable; usages cut to 2 per zone — 17 Dec 2026 00:38 UTC, api.vigieau.gouv.fr",
+ "status": 200,
+ "response": {
+  "zones": [
+   {
+    "id": 9499172,
+    "nom": "Neste",
+    "code": null,
+    "type": "AEP",
+    "arrete": {
+     "id": 38420,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38420/541e97b5-a3e6-4059-9daf-e3bf57651033/AP_32-2026-10-30-00005_Secheresse_RestrictionsEauPotable.pdf",
+     "dateFinValidite": "2027-02-28T00:00:00.000Z",
+     "dateDebutValidite": "2026-11-01T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-cadre/30456/ACI_Neste_RG_signeetannexes.pdf"
+    },
+    "usages": [
+     {
+      "id": 2705984,
+      "nom": "Abreuvement des animaux",
+      "thematique": "Abreuver",
+      "description": "Pas de limitation sauf arrêté spécifique",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2705985,
+      "nom": "Alimentation des fontaines publiques et privées d'ornement en circuit ouvert",
+      "thematique": "Alimenter des fontaines et autres usages de loisirs",
+      "description": "Interdiction totale",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     }
+    ],
+    "idSandre": null,
+    "departement": "32",
+    "niveauGravite": "crise",
+    "ressourceInfluencee": false,
+    "gid": null,
+    "CdZAS": null,
+    "LbZAS": "Neste",
+    "TypeZAS": "AEP",
+    "_usages_total": 12
+   },
+   {
+    "id": 9499158,
+    "nom": "Bassin du Gers non réalimenté",
+    "code": "2921",
+    "type": "SUP",
+    "arrete": {
+     "id": 38602,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38602/90b2bffd-3b2a-4dfe-ad92-34b4421947e7/AP_32-2026-12-04-00003_Secheresse_MN_Neste_Vf.pdf",
+     "dateFinValidite": "2027-02-28T00:00:00.000Z",
+     "dateDebutValidite": "2026-12-05T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-cadre/30456/ACI_Neste_RG_signeetannexes.pdf"
+    },
+    "usages": [
+     {
+      "id": 2766481,
+      "nom": "Abreuvement des animaux",
+      "thematique": "Abreuver",
+      "description": "Pas de limitation sauf arrêté spécifique",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2766482,
+      "nom": "Alimentation des fontaines publiques et privées d'ornement en circuit ouvert",
+      "thematique": "Alimenter des fontaines et autres usages de loisirs",
+      "description": "Interdiction totale",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     }
+    ],
+    "idSandre": 2921,
+    "departement": "32",
+    "niveauGravite": "crise",
+    "ressourceInfluencee": false,
+    "gid": 2921,
+    "CdZAS": "2921",
+    "LbZAS": "Bassin du Gers non réalimenté",
+    "TypeZAS": "SUP",
+    "_usages_total": 16
+   }
+  ],
+  "availability": {
+   "AEP": {
+    "status": "available",
+    "asOf": "2026-12-16T01:30:33.276Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SUP": {
+    "status": "available",
+    "asOf": "2026-12-16T01:30:33.276Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SOU": {
+    "status": "unavailable",
+    "asOf": null,
+    "sourceRevision": "169568",
+    "officialUrl": null
+   }
+  }
+ }
+}
