@@ -125,6 +125,20 @@
         "title": "Ressource inconnue",
         "description": "Aucune preuve ne relie le réseau {network} à une ressource pour le prélèvement du {sample_date}. Pour Lesges, le lien daté entre le traitement SISE-Eaux et les ouvrages BNPE actifs reste à établir."
       },
+      "resource_aquifers": {
+        "title": "Confirmer les aquifères",
+        "description": "La fiche de mesure ADES de même identifiant ({stations}) indique {candidate_count} code(s) BDLISA. Ce ne sont que des candidats : ils ne prouvent ni l’exploitation du point ni l’aquifère réellement capté. Cochez les codes à conserver. Ne cochez rien pour laisser l’aquifère inconnu.",
+        "data": {
+          "aquifers": "Aquifères que vous confirmez"
+        }
+      },
+      "resource_aquifers_ambiguous": {
+        "title": "Confirmer les aquifères (cas ambigu)",
+        "description": "Cas ambigu : les fiches ADES de mêmes identifiants ({stations}) indiquent {candidate_count} codes BDLISA différents. Aucun n’est choisi automatiquement. Ils ne prouvent ni l’exploitation des points ni l’aquifère réellement capté. Cochez seulement les codes que vous pouvez confirmer. Ne cochez rien pour laisser l’aquifère inconnu.",
+        "data": {
+          "aquifers": "Aquifères que vous confirmez"
+        }
+      },
         "hydrometry": {
           "title": "Station de rivière",
           "menu_options": {
@@ -202,6 +216,7 @@
       "udi_choose_networks": "Sélectionnez au moins un réseau proposé.",
       "udi_invalid_network_codes": "Saisissez de 1 à 50 codes UDI à neuf chiffres.",
       "invalid_resource_codes": "Saisissez 1 à 10 identifiants de 32 caractères maximum, séparés par des virgules.",
+      "aquifer_invalid_choice": "Sélectionnez uniquement les aquifères proposés.",
       "upstream_invalid_date": "Saisissez une date comprise entre 2016 et aujourd’hui.",
       "upstream_unavailable": "Impossible d’obtenir un relevé complet pour ce réseau et cette date.",
       "invalid_hydrometry_code": "Un code de station comporte 10 lettres ou chiffres, par exemple K490003010.",
@@ -434,6 +449,15 @@
           },
           "aquifer_proportions": {
             "name": "Parts des aquifères"
+          },
+          "aquifer_status": {
+            "name": "Statut de l’aquifère"
+          },
+          "aquifer_codes": {
+            "name": "Aquifères BDLISA confirmés"
+          },
+          "aquifer_source_station": {
+            "name": "Fiche ADES source"
           }
         }
       }

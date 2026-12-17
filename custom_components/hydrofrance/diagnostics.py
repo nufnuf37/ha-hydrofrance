@@ -14,6 +14,13 @@ async def async_get_config_entry_diagnostics(hass, entry):
             "resource_kind": resource.get("kind", "unknown"),
             "resource_status": resource.get("status", "unknown"),
             "resource_count": len(resource.get("ids", ())),
+            # BDLISA codes only: station identifiers repeat declared codes, and a declared
+            # alias equal to a BDLISA code is withheld too.
+            "confirmed_aquifer_count": len(confirmed := {
+                aquifer["bdlisa_code"] for aquifer in resource.get("aquifers", ())
+                if aquifer.get("status") == "user_confirmed"
+            }),
+            "confirmed_aquifer_codes": sorted(confirmed - set(resource.get("ids", ()))),
             "dis_sample_date": resource.get("sample_date"),
             "edition_year": entry.data["edition_year"],
             "network_count": len(entry.data["networks"]),

@@ -191,4 +191,12 @@ class WaterResourceSensor(SensorEntity):
                 ),
                 "confidence": "unknown",
             })
+        if code is not None and network is None and kind in ("local_aquifer", "personal_well"):
+            confirmed = sorted(
+                aquifer["bdlisa_code"] for aquifer in data["resource"].get("aquifers", ())
+                if aquifer.get("status") == "user_confirmed" and aquifer.get("station_bss_id") == code
+            )
+            attributes["aquifer_status"] = "user_confirmed" if confirmed else "unknown"
+            if confirmed:
+                attributes.update({"aquifer_codes": confirmed, "aquifer_source_station": code})
         self._attr_extra_state_attributes = attributes

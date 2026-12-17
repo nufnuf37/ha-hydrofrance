@@ -1,19 +1,35 @@
 """Native Home Assistant coverage for distribution-network configuration."""
 
 from datetime import date
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+import pytest
+import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.hydrofrance.api.http import ApiUnavailable
+from custom_components.hydrofrance.api.http import ApiResponseError, ApiUnavailable
+from custom_components.hydrofrance.api.piezometry import station_reference
 from custom_components.hydrofrance.api.udi import UDI_URL, NetworkLink
 from custom_components.hydrofrance.const import DOMAIN
 from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
 from custom_components.hydrofrance.sise_upstream import PLV_URL, UpstreamObservation
+from custom_components.hydrofrance.udi_flow import _create_piezometry_client
+
+PIEZOMETRY = "custom_components.hydrofrance.udi_flow._create_piezometry_client"
+# Public Hub'Eau /niveaux_nappes/stations?bss_id=…&size=2 responses read on 17 December 2026
+# (count 1, no next page); only the identity and BDLISA fields are kept.
+REAL_STATIONS = {
+    row["bss_id"]: station_reference(row) for row in (
+        {"bss_id": "BSS001HMAP", "code_bss": "04862X0003/FAEP", "codes_bdlisa": ["123AE05"]},
+        {"bss_id": "BSS000HYEN", "code_bss": "01194X0149/FEA7", "codes_bdlisa": ["139AC02"]},
+        {"bss_id": "BSS003FVEA", "code_bss": "BSS003FVEA/X",
+         "codes_bdlisa": ["121AB01", "121AB06", "121AB08", "121AB30"]},
+    )
+}
 
 
 async def _start(hass, manual=False):
@@ -153,9 +169,11 @@ async def test_manual_resource_contexts(hass):
             flow_id, {"resource_codes": "48.1, 2.4"},
         )
         assert invalid["errors"] == {"resource_codes": "invalid_resource_codes"}
-        result = await hass.config_entries.flow.async_configure(
-            flow_id, {"resource_codes": "ref_a, REF_B, REF_A"},
-        )
+        with patch(PIEZOMETRY) as create:
+            result = await hass.config_entries.flow.async_configure(
+                flow_id, {"resource_codes": "ref_a, REF_B, REF_A"},
+            )
+        create.assert_not_called()
         assert result["data"]["resource"] == {
             "kind": kind, "status": "user_declaration", "ids": ["REF_A", "REF_B"],
         }
@@ -195,7 +213,7 @@ async def test_lesges_treatment_observation_leaves_resource_unknown(hass):
     with patch(
         "custom_components.hydrofrance.udi_flow.read_upstream_observations",
         return_value=(observation,),
-    ):
+    ), patch(PIEZOMETRY) as create:
         result = await hass.config_entries.flow.async_configure(
             flow_id, {"network": "002001261", "sample_date": "2026-03-13"},
         )
@@ -203,6 +221,9 @@ async def test_lesges_treatment_observation_leaves_resource_unknown(hass):
         result = await hass.config_entries.flow.async_configure(flow_id, {})
         assert result["data"]["resource"]["status"] == "unknown"
         assert result["data"]["resource"]["ids"] == []
+        assert "aquifers" not in result["data"]["resource"]
+    # The BDLISA lookup belongs to declared groundwater points, never to the Lesges network path.
+    create.assert_not_called()
     await hass.async_block_till_done()
 
 
@@ -292,3 +313,275 @@ async def test_declared_and_unknown_resource_states_and_diagnostics(hass):
     diagnostic = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostic["resource_status"] == "user_declaration"
     assert "FIXTURE" not in str(diagnostic)
+
+
+def _piezometry(side_effect):
+    client = AsyncMock()
+    client.station_by_id.side_effect = side_effect
+    return client
+
+
+def _real_station(code):
+    return REAL_STATIONS.get(code)
+
+
+async def _declare(hass, commune, kind, codes, client):
+    flow_id = await _start_resources(hass, "075000221", commune)
+    await hass.config_entries.flow.async_configure(flow_id, {"kind": kind})
+    with patch(PIEZOMETRY, return_value=client):
+        result = await hass.config_entries.flow.async_configure(
+            flow_id, {"resource_codes": codes},
+        )
+    return flow_id, result
+
+
+def _resource_state(hass, commune, kind, code):
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"resource:{commune}:{kind}:{code}",
+    )
+    return hass.states.get(entity_id)
+
+
+async def test_piezometry_client_is_limited_to_hubeau(hass):
+    assert _create_piezometry_client(hass)._http._hosts == frozenset({"hubeau.eaufrance.fr"})
+
+
+async def test_bss_declaration_confirmation_accepted(hass):
+    client = _piezometry(_real_station)
+    flow_id, result = await _declare(hass, "37031", "personal_well", "bss001hmap", client)
+    client.station_by_id.assert_awaited_once_with("BSS001HMAP")
+    assert result["step_id"] == "resource_aquifers"
+    assert result["description_placeholders"] == {"stations": "BSS001HMAP", "candidate_count": "1"}
+    key = next(key for key in result["data_schema"].schema if key == "aquifers")
+    assert isinstance(key, vol.Optional) and key.default is vol.UNDEFINED
+    assert not hass.config_entries.async_entries(DOMAIN)
+
+    result = await hass.config_entries.flow.async_configure(
+        flow_id, {"aquifers": ["BSS001HMAP:123AE05"]},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"]["resource"] == {
+        "kind": "personal_well", "status": "user_declaration", "ids": ["BSS001HMAP"],
+        "aquifers": [{
+            "bdlisa_code": "123AE05", "station_bss_id": "BSS001HMAP",
+            "status": "user_confirmed", "checked_on": date.today().isoformat(),
+        }],
+    }
+    await hass.async_block_till_done()
+    state = _resource_state(hass, "37031", "personal_well", "BSS001HMAP")
+    assert state.state == "BSS001HMAP"
+    assert state.attributes["provenance"] == "user_declaration"
+    assert state.attributes["aquifer_status"] == "user_confirmed"
+    assert list(state.attributes["aquifer_codes"]) == ["123AE05"]
+    assert state.attributes["aquifer_source_station"] == "BSS001HMAP"
+    assert not {"latitude", "longitude", "x", "y"} & set(state.attributes)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    diagnostic = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostic["confirmed_aquifer_codes"] == ["123AE05"]
+    assert "BSS001HMAP" not in str(diagnostic)
+
+
+async def test_bss_declaration_confirmation_refused(hass):
+    flow_id, result = await _declare(
+        hass, "37031", "local_aquifer", "BSS001HMAP", _piezometry(_real_station),
+    )
+    assert result["step_id"] == "resource_aquifers"
+    result = await hass.config_entries.flow.async_configure(flow_id, {})
+    assert result["data"]["resource"] == {
+        "kind": "local_aquifer", "status": "user_declaration", "ids": ["BSS001HMAP"],
+    }
+    await hass.async_block_till_done()
+    state = _resource_state(hass, "37031", "local_aquifer", "BSS001HMAP")
+    assert state.attributes["aquifer_status"] == "unknown"
+    assert "aquifer_codes" not in state.attributes
+    diagnostic = await async_get_config_entry_diagnostics(
+        hass, hass.config_entries.async_entries(DOMAIN)[0],
+    )
+    assert diagnostic["confirmed_aquifer_codes"] == []
+
+
+async def test_several_candidates_on_one_station_are_ambiguous(hass):
+    flow_id, result = await _declare(
+        hass, "37018", "local_aquifer", "BSS003FVEA", _piezometry(_real_station),
+    )
+    assert result["step_id"] == "resource_aquifers_ambiguous"
+    assert result["description_placeholders"]["candidate_count"] == "4"
+    with pytest.raises(InvalidData):
+        await hass.config_entries.flow.async_configure(
+            flow_id, {"aquifers": ["BSS003FVEA:121AB01", "BSS003FVEA:999ZZ99"]},
+        )
+    assert not hass.config_entries.async_entries(DOMAIN)
+    result = await hass.config_entries.flow.async_configure(
+        flow_id, {"aquifers": ["BSS003FVEA:121AB08", "BSS003FVEA:121AB01"]},
+    )
+    assert [a["bdlisa_code"] for a in result["data"]["resource"]["aquifers"]] == [
+        "121AB01", "121AB08",
+    ]
+    await hass.async_block_till_done()
+
+
+async def test_several_declared_stations_are_ambiguous(hass):
+    flow_id, result = await _declare(
+        hass, "37031", "local_aquifer", "BSS001HMAP, BSS000HYEN", _piezometry(_real_station),
+    )
+    assert result["step_id"] == "resource_aquifers_ambiguous"
+    assert result["description_placeholders"] == {
+        "stations": "BSS000HYEN, BSS001HMAP", "candidate_count": "2",
+    }
+    result = await hass.config_entries.flow.async_configure(
+        flow_id, {"aquifers": ["BSS001HMAP:123AE05"]},
+    )
+    assert result["data"]["resource"]["ids"] == ["BSS001HMAP", "BSS000HYEN"]
+    assert [a["station_bss_id"] for a in result["data"]["resource"]["aquifers"]] == ["BSS001HMAP"]
+    await hass.async_block_till_done()
+    confirmed = _resource_state(hass, "37031", "local_aquifer", "BSS001HMAP")
+    unconfirmed = _resource_state(hass, "37031", "local_aquifer", "BSS000HYEN")
+    assert confirmed.attributes["aquifer_status"] == "user_confirmed"
+    assert unconfirmed.attributes["aquifer_status"] == "unknown"
+
+
+async def test_no_candidate_keeps_the_aquifer_unknown(hass):
+    client = _piezometry(_real_station)
+    _, result = await _declare(hass, "37031", "personal_well", "BSS000ZZZZ", client)
+    client.station_by_id.assert_awaited_once_with("BSS000ZZZZ")
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"]["resource"] == {
+        "kind": "personal_well", "status": "user_declaration", "ids": ["BSS000ZZZZ"],
+    }
+    await hass.async_block_till_done()
+
+    flow_id = await _start_resources(hass, "075000221", "37032")
+    await hass.config_entries.flow.async_configure(flow_id, {"kind": "watercourse"})
+    with patch(PIEZOMETRY) as create:
+        result = await hass.config_entries.flow.async_configure(
+            flow_id, {"resource_codes": "BSS001HMAP"},
+        )
+    create.assert_not_called()
+    assert "aquifers" not in result["data"]["resource"]
+    await hass.async_block_till_done()
+
+
+async def test_unavailable_or_invalid_lookup_does_not_block_or_guess(hass):
+    for index, error in enumerate((ApiUnavailable("Temporary outage"), ApiResponseError("Ambiguous"))):
+        _, result = await _declare(
+            hass, f"3703{index}", "personal_well", "BSS001HMAP", _piezometry(error),
+        )
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        assert result["data"]["resource"] == {
+            "kind": "personal_well", "status": "user_declaration", "ids": ["BSS001HMAP"],
+        }
+    await hass.async_block_till_done()
+
+
+async def test_confirmed_aquifer_survives_reconfigure(hass):
+    confirmed = {
+        "bdlisa_code": "123AE05", "station_bss_id": "BSS001HMAP",
+        "status": "user_confirmed", "checked_on": "2026-12-17",
+    }
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="udi:37031", data={
+        "entry_type": "distribution_networks", "commune_code": "37031",
+        "edition_year": 2026,
+        "networks": {"075000221": {"name": "075000221", "starts": [], "source": None}},
+        "resource": {
+            "kind": "personal_well", "status": "user_declaration",
+            "ids": ["BSS001HMAP"], "aquifers": [confirmed],
+        },
+    })
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id(
+        "sensor", DOMAIN, "resource:37031:personal_well:BSS001HMAP",
+    )
+    assert hass.states.get(entity_id).attributes["aquifer_status"] == "user_confirmed"
+
+    async def reconfigure(configure_resources):
+        flow = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
+        )
+        await hass.config_entries.flow.async_configure(flow["flow_id"], {
+            "edition_year": 2026, "manual": True, "configure_resources": configure_resources,
+        })
+        return flow["flow_id"], await hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"network_codes": "075000221"},
+        )
+
+    _, result = await reconfigure(False)
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.data["resource"]["aquifers"] == [confirmed]
+
+    flow_id, result = await reconfigure(True)
+    assert result["step_id"] == "resource_kind"
+    await hass.config_entries.flow.async_configure(flow_id, {"kind": "personal_well"})
+    with patch(PIEZOMETRY, return_value=_piezometry(ApiUnavailable("Temporary outage"))):
+        result = await hass.config_entries.flow.async_configure(
+            flow_id, {"resource_codes": "BSS001HMAP"},
+        )
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.data["resource"]["aquifers"] == [confirmed]
+    assert registry.async_get_entity_id(
+        "sensor", DOMAIN, "resource:37031:personal_well:BSS001HMAP",
+    ) == entity_id
+    assert hass.states.get(entity_id).attributes["aquifer_codes"] == ["123AE05"]
+
+
+async def test_partial_lookup_failure_keeps_other_candidates(hass):
+    def lookup(code):
+        if code == "BSS000HYEN":
+            raise ApiUnavailable("Temporary outage")
+        return _real_station(code)
+
+    client = _piezometry(lookup)
+    flow_id, result = await _declare(hass, "37031", "local_aquifer", "BSS000HYEN, BSS001HMAP", client)
+    assert client.station_by_id.await_count == 2
+    assert result["step_id"] == "resource_aquifers"
+    assert result["description_placeholders"] == {"stations": "BSS001HMAP", "candidate_count": "1"}
+    result = await hass.config_entries.flow.async_configure(
+        flow_id, {"aquifers": ["BSS001HMAP:123AE05"]},
+    )
+    assert [a["bdlisa_code"] for a in result["data"]["resource"]["aquifers"]] == ["123AE05"]
+    await hass.async_block_till_done()
+
+
+async def test_reconfigure_failure_does_not_move_confirmation_to_another_context(hass):
+    confirmed = {
+        "bdlisa_code": "123AE05", "station_bss_id": "BSS001HMAP",
+        "status": "user_confirmed", "checked_on": "2026-12-17",
+    }
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="udi:37031", data={
+        "entry_type": "distribution_networks", "commune_code": "37031",
+        "edition_year": 2026,
+        "networks": {"075000221": {"name": "075000221", "starts": [], "source": None}},
+        "resource": {
+            "kind": "personal_well", "status": "user_declaration",
+            "ids": ["BSS001HMAP", "123AE05"], "aquifers": [confirmed],
+        },
+    })
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    diagnostic = await async_get_config_entry_diagnostics(hass, entry)
+    # The declared alias "123AE05" equals the confirmed BDLISA code and stays out of diagnostics.
+    assert diagnostic["confirmed_aquifer_count"] == 1
+    assert diagnostic["confirmed_aquifer_codes"] == []
+
+    flow = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
+    )
+    await hass.config_entries.flow.async_configure(flow["flow_id"], {
+        "edition_year": 2026, "manual": True, "configure_resources": True,
+    })
+    await hass.config_entries.flow.async_configure(flow["flow_id"], {"network_codes": "075000221"})
+    await hass.config_entries.flow.async_configure(flow["flow_id"], {"kind": "local_aquifer"})
+    with patch(PIEZOMETRY, return_value=_piezometry(ApiUnavailable("Temporary outage"))):
+        result = await hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"resource_codes": "BSS001HMAP"},
+        )
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.data["resource"] == {
+        "kind": "local_aquifer", "status": "user_declaration", "ids": ["BSS001HMAP"],
+    }

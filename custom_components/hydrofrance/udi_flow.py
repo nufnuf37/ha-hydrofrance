@@ -10,13 +10,17 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import DateSelector, SelectSelector, SelectSelectorConfig
 
+from .abstraction_aquifers import find_aquifer_candidates, is_modern_bss, merge_reviews
 from .api.http import ApiError, JsonClient
+from .api.piezometry import PiezometryClient
 from .api.udi import UDI_HOST, UDI_URL, NetworkLink, discover_networks
 
 from .resource_evidence import BRGM_URL, EAU_DE_PARIS_URL, documented_resources, manual_resource_codes
 from .sise_upstream import PLV_URL, read_upstream_observations
 
 UDI_ENTRY_TYPE = "distribution_networks"
+AQUIFER_KINDS = frozenset({"local_aquifer", "personal_well"})
+PIEZOMETRY_HOST = "hubeau.eaufrance.fr"
 
 
 def _create_dis_client(hass):
@@ -24,6 +28,13 @@ def _create_dis_client(hass):
         async_get_clientsession(hass), allowed_hosts=frozenset({UDI_HOST}),
         timeout=8, attempts=1, transport_errors=(aiohttp.ClientError,),
     )
+
+
+def _create_piezometry_client(hass) -> PiezometryClient:
+    return PiezometryClient(JsonClient(
+        async_get_clientsession(hass), allowed_hosts=frozenset({PIEZOMETRY_HOST}),
+        timeout=8, attempts=1, transport_errors=(aiohttp.ClientError,),
+    ))
 
 
 def _sample_date(value: str) -> date:
@@ -160,11 +171,30 @@ class DistributionNetworkFlow:
             except ValueError:
                 errors["resource_codes"] = "invalid_resource_codes"
             else:
-                return await self._async_save_udi({
-                    "kind": self._resource_kind,
-                    "status": "user_declaration",
-                    "ids": codes,
-                })
+                resource = {"kind": self._resource_kind, "status": "user_declaration", "ids": codes}
+                bss_codes = [code for code in codes if is_modern_bss(code)]
+                if self._resource_kind not in AQUIFER_KINDS or not bss_codes:
+                    return await self._async_save_udi(resource)
+                client = _create_piezometry_client(self.hass)
+                reviews, failed = [], set()
+                for code in bss_codes:
+                    try:
+                        station = await client.station_by_id(code)
+                    except ApiError:
+                        # Never block the declaration or guess a candidate when Hub'Eau fails.
+                        failed.add(code)
+                        continue
+                    if station is not None:
+                        reviews.append(find_aquifer_candidates("SOUT", code, [station]))
+                self._aquifer_kept = self._previous_aquifers(resource, failed)
+                review = merge_reviews(reviews)
+                if not review.candidates:
+                    if self._aquifer_kept:
+                        resource["aquifers"] = self._aquifer_kept
+                    return await self._async_save_udi(resource)
+                self._aquifer_resource = resource
+                self._aquifer_review = review
+                return await self.async_step_resource_aquifers()
         return self.async_show_form(
             step_id="resource_manual",
             data_schema=self.add_suggested_values_to_schema(
@@ -172,6 +202,60 @@ class DistributionNetworkFlow:
             ),
             errors=errors,
         )
+
+    async def async_step_resource_aquifers(self, user_input=None):
+        review = self._aquifer_review
+        options = {
+            f"{candidate.station_bss_id}:{candidate.bdlisa_code}":
+                f"{candidate.bdlisa_code} · {candidate.station_bss_id}"
+            for candidate in review.candidates
+        }
+        errors = {}
+        if user_input is not None:
+            selected = list(dict.fromkeys(user_input.get("aquifers", [])))
+            if all(key in options for key in selected):
+                resource = dict(self._aquifer_resource)
+                checked_on = date.today().isoformat()
+                confirmed = [
+                    {
+                        "bdlisa_code": candidate.bdlisa_code,
+                        "station_bss_id": candidate.station_bss_id,
+                        "status": "user_confirmed",
+                        "checked_on": checked_on,
+                    }
+                    for candidate in review.candidates
+                    if f"{candidate.station_bss_id}:{candidate.bdlisa_code}" in selected
+                ]
+                confirmed += self._aquifer_kept
+                if confirmed:
+                    resource["aquifers"] = confirmed
+                return await self._async_save_udi(resource)
+            errors["aquifers"] = "aquifer_invalid_choice"
+        return self.async_show_form(
+            step_id="resource_aquifers_ambiguous" if review.ambiguous else "resource_aquifers",
+            data_schema=vol.Schema({vol.Optional("aquifers"): cv.multi_select(options)}),
+            description_placeholders={
+                "stations": ", ".join(review.matching_station_ids),
+                "candidate_count": str(len(review.candidates)),
+            },
+            errors=errors,
+        )
+
+    async def async_step_resource_aquifers_ambiguous(self, user_input=None):
+        return await self.async_step_resource_aquifers(user_input)
+
+    def _previous_aquifers(self, resource, failed_codes):
+        """Keep earlier confirmations of identifiers whose reconfigure lookup failed."""
+        if not failed_codes or self.context.get("source") != "reconfigure":
+            return []
+        old = self._get_reconfigure_entry().data.get("resource") or {}
+        if old.get("status") != "user_declaration" or old.get("kind") != resource["kind"]:
+            return []
+        return [
+            aquifer for aquifer in old.get("aquifers", ())
+            if aquifer.get("status") == "user_confirmed"
+            and aquifer.get("station_bss_id") in failed_codes
+        ]
 
     async def async_step_resource_lookup(self, user_input=None):
         errors = {}
