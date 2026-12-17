@@ -30,6 +30,8 @@ STATION_TYPE = "7"
 CLOCK_SKEW = timedelta(minutes=10)
 _TRONCON_CODE = re.compile(r"^[A-Z0-9]{2,10}$")
 _STATION_CODE = re.compile(r"^[A-Z0-9]{10}$")
+_INSTANT = re.compile(
+    r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$")
 
 
 class VigilanceLevel(IntEnum):
@@ -55,9 +57,15 @@ class VigilanceBulletin:
     reference: str | None
     published_at: datetime | None
     retrieved_at: datetime
-    levels: Mapping[str, VigilanceLevel]
+    # Read levels only through for_section(), which applies the date checks.
+    _levels: Mapping[str, VigilanceLevel]
     names: Mapping[str, str]
     invalid: frozenset[str]
+
+    @property
+    def covered(self) -> frozenset[str]:
+        """Section codes with a readable level in this bulletin."""
+        return frozenset(self._levels)
 
     def for_section(self, code: str) -> SectionVigilance:
         code = normalize_section_code(code)
@@ -71,7 +79,7 @@ class VigilanceBulletin:
             return result(None, "bulletin_in_future")
         if code in self.invalid:
             return result(None, "invalid_level")
-        level = self.levels.get(code)
+        level = self._levels.get(code)
         if level is None:
             return result(None, "not_covered")
         return result(level, "official")
@@ -130,20 +138,22 @@ def _text(value: Any) -> str | None:
 
 
 def _instant(value: Any) -> datetime | None:
-    text = _text(value)
-    if text is None:
+    if not (isinstance(value, str) and _INSTANT.fullmatch(value)):
         return None
     try:
-        parsed = datetime.fromisoformat(text)
-    except ValueError:
+        return datetime.fromisoformat(value).astimezone(timezone.utc)
+    except (ValueError, OverflowError):
         return None
-    return parsed.astimezone(timezone.utc) if parsed.tzinfo else None
 
 
 def _number(value: Any) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    return float(value) if math.isfinite(value) else None
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) else None
 
 
 def _reject_error_body(payload: Any) -> None:
@@ -163,6 +173,8 @@ def _level(value: Any) -> VigilanceLevel | None:
 
 
 def parse_bulletin(payload: Any, retrieved_at: datetime) -> VigilanceBulletin:
+    if retrieved_at.tzinfo is None:
+        raise ValueError("retrieved_at must be timezone-aware")
     _reject_error_body(payload)
     if not isinstance(payload, dict) or not isinstance(payload.get("features"), list):
         raise ApiResponseError("Invalid Vigicrues vigilance response")
@@ -176,6 +188,7 @@ def parse_bulletin(payload: Any, retrieved_at: datetime) -> VigilanceBulletin:
         code = _text(props.get("CdEntCru"))
         if code is None:
             continue
+        code = code.upper()
         name = _text(props.get("LbEntCru"))
         if name:
             names[code] = name
@@ -189,7 +202,7 @@ def parse_bulletin(payload: Any, retrieved_at: datetime) -> VigilanceBulletin:
     return VigilanceBulletin(
         reference=_text(payload.get("RefInfoVigiCru")),
         published_at=_instant(payload.get("DtHrInfoVigiCru")),
-        retrieved_at=retrieved_at, levels=levels, names=names, invalid=frozenset(invalid),
+        retrieved_at=retrieved_at, _levels=levels, names=names, invalid=frozenset(invalid),
     )
 
 
@@ -231,19 +244,25 @@ def parse_forecast(payload: Any, station: str, quantity: str) -> Forecast | None
     if not simul["Prevs"]:
         # Live API: code 204 "Code de station inconnu" both for a station
         # without forecast and for a non-existent code.
+        if payload.get("code") != 204 or simul.get("CdEntVigiCru") not in (None, station):
+            raise ApiResponseError("Unexpected empty Vigicrues forecast")
         return None
-    if simul.get("CdEntVigiCru") != station or simul.get("GrdSimul") != quantity:
+    if (simul.get("CdEntVigiCru") != station or simul.get("GrdSimul") != quantity
+            or simul.get("TypEntVigiCru") != STATION_TYPE):
         raise ApiResponseError("Vigicrues forecast for another station or quantity")
     points: list[ForecastPoint] = []
     dropped = 0
     for row in simul["Prevs"]:
         at = _instant(row.get("DtPrev")) if isinstance(row, dict) else None
-        values = [_number(row.get(k)) for k in ("ResMinPrev", "ResMoyPrev", "ResMaxPrev")] \
-            if isinstance(row, dict) else [None, None, None]
+        keys = ("ResMinPrev", "ResMoyPrev", "ResMaxPrev")
+        values = [_number(row.get(k)) for k in keys] if isinstance(row, dict) else [None] * 3
+        # A bound that is present but unreadable invalidates the point.
+        readable = isinstance(row, dict) and all(
+            row.get(k) is None or v is not None for k, v in zip(keys, values))
         low, central, high = values
         ordered = (low is None or central is None or low <= central) and (
             high is None or central is None or central <= high)
-        if at is None or central is None or not ordered:
+        if at is None or central is None or not ordered or not readable:
             dropped += 1
             continue
         points.append(ForecastPoint(at, low, central, high))
@@ -260,6 +279,8 @@ class VigicruesClient:
 
     async def vigilance(self, now: datetime | None = None) -> VigilanceBulletin:
         retrieved_at = now or datetime.now(timezone.utc)
+        if retrieved_at.tzinfo is None:
+            raise ValueError("now must be timezone-aware")
         return parse_bulletin(await self._http.get(VIGILANCE_URL), retrieved_at)
 
     async def sections(self) -> dict[str, str]:

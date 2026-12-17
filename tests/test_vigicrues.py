@@ -109,6 +109,31 @@ class VigilanceTests(unittest.IsolatedAsyncioTestCase):
                                  (None, "invalid_level"))
         self.assertEqual(result.for_section("G7").level, VigilanceLevel.YELLOW)
 
+    def test_synthetic_contradictions_in_any_order_or_case(self):
+        cases = [(("LC195", 1), ("lc195", 4)), (("A1", 1), ("A1", None)), (("A1", None), ("A1", 1)),
+                 (("A1", 1.0),), (("A1", "1"),)]
+        for levels in cases:
+            result = parse_bulletin(bulletin(*levels), NOW)
+            code = levels[0][0]
+            with self.subTest(levels=levels):
+                self.assertEqual((result.for_section(code).level, result.for_section(code).reason),
+                                 (None, "invalid_level"))
+                self.assertNotIn(code.upper(), result.covered)
+        payload = bulletin(("A1", 2))
+        del payload["features"][0]["properties"]["NivInfViCr"]
+        self.assertEqual(parse_bulletin(payload, NOW).for_section("A1").reason, "invalid_level")
+
+    def test_synthetic_malformed_dates_are_undated(self):
+        for published in ("2026-12-16X14:55:45+00:00", "2026-12-16 14:55:45+00:00",
+                          "0001-01-01T00:00:00+01:00", "2026-12-16T14:55:45", 1797467745000):
+            result = parse_bulletin(bulletin(("A1", 1), published=published), NOW)
+            with self.subTest(published=published):
+                self.assertEqual(result.for_section("A1").reason, "bulletin_undated")
+        self.assertEqual(parse_bulletin(bulletin(("A1", 1), published="2026-12-17T00:54:59Z"),
+                                        NOW).for_section("A1").reason, "official")
+        with self.assertRaises(ValueError):
+            parse_bulletin(bulletin(("A1", 1)), NOW.replace(tzinfo=None))
+
     def test_synthetic_undated_or_future_bulletin_is_unknown(self):
         for published, reason in ((None, "bulletin_undated"), ("2026-12-16T15:55:45", "bulletin_undated"),
                                   ("2099-01-01T00:00:00+00:00", "bulletin_in_future")):
@@ -123,7 +148,7 @@ class VigilanceTests(unittest.IsolatedAsyncioTestCase):
                                 {"properties": {"CdEntCru": "30", "TypEntCru": "5", "NivInfViCr": 4}},
                                 {"properties": {"CdEntCru": None, "TypEntCru": "8", "NivInfViCr": 4}}]
         result = parse_bulletin(payload, NOW)
-        self.assertEqual(dict(result.levels), {"A1": VigilanceLevel.RED})
+        self.assertEqual(result.covered, frozenset({"A1"}))
         self.assertEqual(result.for_section("30").reason, "not_covered")
 
     def test_malformed_payloads_raise(self):
@@ -217,20 +242,29 @@ class ForecastTests(unittest.IsolatedAsyncioTestCase):
             {"DtPrev": "2026-12-17T06:00:00+01:00", "ResMinPrev": 1.3, "ResMoyPrev": 1.2},
             {"DtPrev": "2026-12-17T07:00:00+01:00", "ResMoyPrev": None},
             {"DtPrev": "2026-12-17T08:00:00+01:00", "ResMoyPrev": float("nan")},
+            {"DtPrev": "2026-12-17T09:00:00+01:00", "ResMoyPrev": 10 ** 400},
+            {"DtPrev": "2026-12-17T10:00:00+01:00", "ResMinPrev": True, "ResMoyPrev": 1.2},
+            {"DtPrev": "2026-12-17T11:00:00+01:00", "ResMoyPrev": 1.2, "ResMaxPrev": "1.3"},
             "x",
         ]
         forecast = parse_forecast(payload, "K490003010", "H")
         self.assertEqual([p.at.hour for p in forecast.points], [2, 4])
         self.assertEqual(forecast.points[0].low, None)
-        self.assertEqual(forecast.dropped, 6)
+        self.assertEqual(forecast.dropped, 9)
 
     def test_synthetic_mismatch_and_malformed_raise(self):
         payload = fixture("prevision_k490003010_H.json")
+        other_type = json.loads(json.dumps(payload))
+        other_type["Simul"]["TypEntVigiCru"] = "8"
+        with self.assertRaises(ApiResponseError):
+            parse_forecast(other_type, "K490003010", "H")
         for station, quantity in (("K493000201", "H"), ("K490003010", "Q")):
             with self.subTest(station=station, quantity=quantity), \
                     self.assertRaises(ApiResponseError):
                 parse_forecast(payload, station, quantity)
-        for bad in (None, {"Simul": None}, {"Simul": {"Prevs": None}}):
+        for bad in (None, {"Simul": None}, {"Simul": {"Prevs": None}},
+                    {"Simul": {"Prevs": []}, "code": 500},
+                    {"Simul": {"Prevs": [], "CdEntVigiCru": "K493000201"}, "code": 204}):
             with self.subTest(bad=bad), self.assertRaises(ApiResponseError):
                 parse_forecast(bad, "K490003010", "H")
 
