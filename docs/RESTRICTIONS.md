@@ -1,0 +1,60 @@
+# Permissions par usage / Per-use permissions
+
+Statut : modèle pur, testé hors ligne sur des réponses réelles de VigiEau (#56). Il n'est branché sur aucune entité ni aucun ConfigFlow : il n'y a pas de recette HA DEV. Le choix du profil, du type d'eau et des usages suivis relève de #54 ; la collecte et les entités de #55.
+
+Status: pure model, tested offline on live VigiEau responses (#56). No entity or config flow uses it yet, so there is no HA DEV acceptance. Profile, water type and use selection belong to #54; polling and entities to #55.
+
+## États / States
+
+Le module `custom_components/hydrofrance/restrictions.py` donne, pour un type d'eau (AEP, SUP ou SOU) et une sélection d'usages (une thématique VigiEau comme « Arroser », ou un usage précis), l'un de ces quatre états :
+
+| État | Sens | Quand |
+|---|---|---|
+| `allowed` | autorisé | absence de restriction confirmée par la source (`confirmed_none` daté), ou texte exact « Pas de limitation sauf arrêté spécifique » (ou « …arrêté municipal spécifique ») |
+| `prohibited` | interdit | texte réduit à « Interdit », « Interdiction » ou « Interdiction totale », sans rien d'autre |
+| `conditional` | conditionnel | interdiction suivie d'horaires, d'exceptions ou d'une portée ; autorisation, réduction, restriction ou limitation |
+| `unknown` | inconnu | tout le reste |
+
+The four states are `allowed`, `prohibited`, `conditional` and `unknown`. Only a dated `confirmed_none` or the exact phrase "Pas de limitation sauf arrêté (municipal) spécifique" gives `allowed`.
+
+Chaque résultat garde le texte de l'arrêté **tel quel** (horaires, exceptions, sauts de ligne), la thématique, le nom de l'usage, les profils concernés, la zone (nom, code, niveau), l'arrêté (dates, fin ouverte, liens vers le PDF et l'arrêté cadre), `asOf` et `sourceRevision`. Un état `conditional` n'est jamais réduit à vrai ou faux : les objets de résultat refusent même un test booléen implicite (`TypeError`).
+
+Every result keeps the order text verbatim, with the theme, use name, profiles, zone, order dates and links, `asOf` and `sourceRevision`. A conditional state is never reduced to a boolean: result objects refuse implicit truth tests.
+
+## Règle de décision / Decision rule
+
+1. Type d'eau inconnu pour l'adaptateur (`unavailable`, 409, disponibilité absente, zone invalide…) → `unknown`, motif `lookup_<raison>`. Type d'eau non demandé → `unknown`.
+2. `no_restriction_confirmed` → `allowed`.
+3. Zone restreinte :
+   - liste d'usages incomplète (`uses_complete=False`) → `unknown` (`uses_incomplete`), même si des usages de la sélection sont lisibles ;
+   - aucun usage sélectionné dans une liste complète → `unknown` (`use_not_listed`) ;
+   - sinon, classement du texte de chaque usage.
+4. Classement du texte : comparaison sur une forme normalisée (NFKC, caractères invisibles retirés, espaces fusionnés, minuscules, sans accents, ponctuation finale ignorée), **ancrée au début du texte**. Le texte d'origine n'est jamais modifié.
+   - texte entier « interdit(e)(s) », « interdiction », « interdiction totale » → `prohibited` (`explicit_prohibition`) ;
+   - texte entier « pas de limitation sauf arrêté (municipal) spécifique » → `allowed` (`no_limitation_text`) ;
+   - commence par interdit / interdiction + autre texte → `conditional` (`prohibition_with_conditions`) ;
+   - commence par autorisé / autorisation / réduction / restriction / limitation → `conditional` (`conditions_in_text`) ;
+   - texte absent ou vide → `unknown` (`text_missing`) ; tout autre texte → `unknown` (`unrecognised_text`).
+5. Synthèse d'une sélection : un seul état → cet état ; un `unknown` parmi d'autres → `unknown` (`contains_unknown`) ; sinon `conditional` (`mixed`). La synthèse n'est jamais plus permissive que l'un de ses usages, et le détail reste dans `items`.
+
+**Le niveau de la zone n'entre jamais dans le classement.** En zone de crise (centre d'Auch, 17 décembre 2026), « Abreuvement des animaux » affiche « Pas de limitation sauf arrêté spécifique ».
+
+Rule of #9: unknown, missing, incomplete, contradictory or failed data is never an authorisation. The zone severity never qualifies a use. Unknown water type, 409, incomplete use list, unlisted use, missing or unrecognised text all give `unknown`; a mixed selection is never more permissive than any of its uses.
+
+## Motifs ambigus / Ambiguous patterns
+
+Relevés sur les réponses réelles du 17 décembre 2026 (Rennes, centre d'Auch, Saint-Denis de La Réunion) :
+- « Pas de limitation sauf arrêté spécifique » : autorisé par l'arrêté sécheresse, mais un autre arrêté (municipal, spécifique) peut restreindre l'usage. Décision du mainteneur (17 décembre 2026) : `allowed`, avec cette réserve.
+- « Interdiction totale. Voir arrêté préfectoral. », « Interdiction totale sauf impératif sanitaire » : interdiction de fait, classée `conditional` parce qu'un texte suit. Décision du mainteneur : on ne cherche pas à savoir si ce texte est une exception.
+- « Interdiction / A titre privé à domicile » (lavage) et « interdit à partir d'eau potable » (golf) : une portée plutôt qu'une exception → `conditional`.
+- Phrases qui ne commencent pas par un verbe de décision (« Le fonctionnement par éclusées… est interdit du 1er juin au 31 octobre… », « Voir arrêtés départementaux… », « L'éleveur est invité… ») → `unknown`. Le mot « interdit » n'est pas cherché au milieu d'une phrase.
+- Les horaires ne sont pas analysés : leur forme varie (« de 8h à 20h », « entre 6 h et 20 h », « de 20h00 à 8h00 », « 2 fois par semaine »). Ils restent dans le texte.
+
+Ambiguous live patterns: "no limitation unless a specific order" is allowed with that caveat; a total prohibition followed by any text is conditional; scope qualifiers are conditional; sentences that do not start with a decision verb are unknown; hours are never parsed.
+
+## Limites / Limits
+
+- Un arrêté futur ou expiré n'est pas jugé ici : les dates sont transmises (#55).
+- Le choix du sous-usage (pelouse ou potager, piscine familiale ou plan d'eau) et du type d'eau qui alimente le lieu revient à l'utilisateur (#54).
+- Aucune commande automatique n'est déduite de ces états (#9).
+- Preuves : [VIGIEAU_EVIDENCE.md](api/VIGIEAU_EVIDENCE.md). Tests : `tests/test_restrictions.py`.

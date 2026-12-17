@@ -15,7 +15,7 @@ Statut : contrat interne proposé ; les champs des fournisseurs restent à valid
 | Observation | series_key, measured_at, retrieved_at, published_at?, numeric_value?, text_value?, raw_value?, raw_unit?, unit?, censor?, qualification?, provenance, revision? | UTC aware ; valeur finie ; pas de mélange entre résultats |
 | Censor | operator, threshold, unit, kind | <, <=, >, >= selon source ; seuil quantification/détection distinct |
 | Compliance | official_status, scope, sample_ref?, assessed_at?, evidence | conclusion officielle séparée de comparaison locale |
-| Restriction | source_ref, profile, origin, usage, status, conditions, validity, decree_ref, evidence | allowed/prohibited/conditional/unknown, selon preuve |
+| Restriction | source_ref, profile, origin, usage, status, conditions, validity, decree_ref, evidence | allowed/prohibited/conditional/unknown, selon preuve ; conditions et horaires en texte libre conservé tel quel, jamais réduits à un booléen ; niveau de zone sans effet sur l'usage ([règle #56](RESTRICTIONS.md)) |
 | SeriesKey | provider, source_ref, parameter_ref, context? | indépendant du nom affiché ; contexte si réellement nécessaire (profil/usage) |
 | FetchStatus | last_attempt, last_success?, error_kind?, retry_after?, source_health | état collecte séparé de mesure |
 | DerivedMetric | series_key, window, value?, unit, coverage?, method_version, computed_at | paramètres de méthode et couverture documentés |
