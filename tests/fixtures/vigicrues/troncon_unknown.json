@@ -1,0 +1,9 @@
+{
+ "_source": "GET /services/TronEntVigiCru.json?CdEntVigiCru=ZZ9&TypEntVigiCru=8 — HTTP 200 with an error body — 17 Dec 2026 00:45 UTC, www.vigicrues.gouv.fr",
+ "response": [
+  {
+   "error_msg": "Problème dans l'exécution de la requête : tronçon",
+   "code": 400
+  }
+ ]
+}

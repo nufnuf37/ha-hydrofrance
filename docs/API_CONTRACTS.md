@@ -30,9 +30,10 @@ Les noms de champs et opérations ci-dessus sont des candidats de qualification 
 
 - [Hub’Eau Hydrométrie v2](api/HYDROMETRY_EVIDENCE.md) : référentiel des stations par emprise et par code, `observations_tr` H/Q, station sans débit, réponses vides, bornes de dates incluses, limite de taille et unités officielles (mm, l/s). Statut `live_verified` ; l’adaptateur reste à tester (#47, #49).
 
-## Preuves restrictions — 17 décembre 2026
+## Preuves restrictions et vigilance — 17 décembre 2026
 
 - [API VigiEau](api/VIGIEAU_EVIDENCE.md) : `/api/zones/v2` par commune et par point public, profils, types d’eau AEP/SUP/SOU, disponibilité `confirmed_none` / `available` / `unavailable`, ambiguïté 409, commune inconnue, outre-mer, conditions en texte libre. La v1 confond commune inconnue et absence de restriction. Statut `adapter_tested` (#53).
+- [Vigicrues](api/VIGICRUES_EVIDENCE.md) : bulletin `InfoVigiCru.geojson` (niveaux 1 à 4 de la nomenclature Sandre 837, date d’émission UTC), référentiel et détail des tronçons, tronçons absents du bulletin, erreurs servies en HTTP 200, prévisions H/Q en heure légale distinctes des observations. Statut `adapter_tested` (#57).
 
 ## Protocole de validation par source
 1. Identifier documentation officielle, version, base URL HTTPS, licence, attribution, limites d'accès et date de consultation.

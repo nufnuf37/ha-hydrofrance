@@ -1,0 +1,72 @@
+{
+ "_source": "GET /services/InfoVigiCru.geojson — bulletin 16122026_16, 348 features all NivInfViCr 1 (green); 3 features kept, geometries removed (MultiLineString) — 17 Dec 2026 00:45 UTC, www.vigicrues.gouv.fr",
+ "response": {
+  "type": "FeatureCollection",
+  "name": "InfoVigiCru",
+  "RefInfoVigiCru": "16122026_16",
+  "DtHrInfoVigiCru": "2026-12-16T14:55:45+00:00",
+  "_features_total": 348,
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "gid": 0,
+     "CdEntCru": "CO3",
+     "TypEntCru": "8",
+     "LbEntCru": "Tavignano aval",
+     "AcroEntCru": "CO3",
+     "CdDiEnt_1": "FRL",
+     "DhCEntCru": "2020/09/15 09:00:00.000",
+     "DhMEntCru": "2020/09/15 09:00:00.000",
+     "StEntCru": "Validé",
+     "CdTCC": "TCC22",
+     "CdEntSup_1": "26",
+     "TypEnSup_1": "5",
+     "CdInt": "1522",
+     "NivInfViCr": 1
+    },
+    "geometry": null
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "gid": 6,
+     "CdEntCru": "LC195",
+     "TypEntCru": "8",
+     "LbEntCru": "Loire tourangelle",
+     "AcroEntCru": "LC195",
+     "CdDiEnt_1": "FRG",
+     "DhCEntCru": "2019/05/13 15:00:00.000",
+     "DhMEntCru": "2019/05/13 15:00:00.000",
+     "StEntCru": "Validé",
+     "CdTCC": "TCC27",
+     "CdEntSup_1": "30",
+     "TypEnSup_1": "5",
+     "CdInt": "1528",
+     "NivInfViCr": 1
+    },
+    "geometry": null
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "gid": 198,
+     "CdEntCru": "AD1",
+     "TypEntCru": "8",
+     "LbEntCru": "Adour amont - Echez",
+     "AcroEntCru": "AD1",
+     "CdDiEnt_1": "FRF",
+     "DhCEntCru": "2021/08/17 15:00:00.000",
+     "DhMEntCru": "2021/08/17 15:00:00.000",
+     "StEntCru": "Validé",
+     "CdTCC": "TCC23",
+     "CdEntSup_1": "32",
+     "TypEnSup_1": "5",
+     "CdInt": "2117",
+     "NivInfViCr": 1
+    },
+    "geometry": null
+   }
+  ]
+ }
+}
