@@ -5,7 +5,9 @@ import json
 import unittest
 from unittest.mock import AsyncMock
 
-from custom_components.hydrofrance.api.geo import CommuneCentre, communes_at, search_communes
+from custom_components.hydrofrance.api.geo import (
+    CommuneCentre, commune_by_code, commune_centres_at, communes_at, search_communes,
+)
 from custom_components.hydrofrance.api.http import (
     ApiResponseError, ApiUnavailable, JsonClient, RateLimited,
 )
@@ -205,6 +207,49 @@ class CommuneSearchTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             await search_communes(http, "0100")
         http.get.assert_not_awaited()
+
+    async def test_commune_by_code_reads_the_public_centre(self):
+        # Live response of 17 December 2026, 10:17 UTC (public commune of Auch).
+        http = AsyncMock()
+        http.get.return_value = {
+            "nom": "Auch", "code": "32013",
+            "centre": {"type": "Point", "coordinates": [0.5673, 43.6602]}, "codeDepartement": "32",
+        }
+        self.assertEqual(await commune_by_code(http, "32013"),
+                         CommuneCentre("32013", "Auch", "32", 43.6602, 0.5673))
+        self.assertEqual(http.get.await_args.args[0], "https://geo.api.gouv.fr/communes/32013")
+
+    async def test_commune_by_code_unknown_or_invalid(self):
+        http = AsyncMock()
+        http.get.side_effect = ApiResponseError("not found", status=404)  # synthetic
+        self.assertIsNone(await commune_by_code(http, "99999"))
+        http.get.side_effect = ApiResponseError("server", status=500)  # synthetic
+        with self.assertRaises(ApiResponseError):
+            await commune_by_code(http, "37261")
+        http.get.side_effect = None
+        http.get.return_value = {"nom": "Tours", "code": "37261", "codeDepartement": "37",  # synthetic
+                                 "centre": {"type": "Point", "coordinates": [0.6949, 47.3943]}}
+        with self.assertRaises(ApiResponseError):
+            await commune_by_code(http, "32013")
+        http.get.reset_mock()
+        for invalid in ("3201", "ABCDE", "2C123"):
+            with self.assertRaises(ValueError):
+                await commune_by_code(http, invalid)
+        http.get.assert_not_awaited()
+
+    async def test_commune_centres_at_point(self):
+        http = AsyncMock()
+        http.get.return_value = [{"nom": "Auch", "code": "32013", "codeDepartement": "32",
+                                  "centre": {"type": "Point", "coordinates": [0.5673, 43.6602]}}]
+        self.assertEqual([c.code for c in await commune_centres_at(http, 43.6602, 0.5673)], ["32013"])
+        self.assertEqual(http.get.await_args.args[1]["fields"], "nom,code,centre,codeDepartement")
+        http.get.return_value = []  # at sea: a valid empty answer
+        self.assertEqual(await commune_centres_at(http, 46, -4), [])
+        http.get.return_value = {"oops": 1}  # synthetic
+        with self.assertRaises(ApiResponseError):
+            await commune_centres_at(http, 46, -4)
+        with self.assertRaises(ValueError):
+            await commune_centres_at(http, 91, 0)
 
 
 class StationLookupTests(unittest.IsolatedAsyncioTestCase):

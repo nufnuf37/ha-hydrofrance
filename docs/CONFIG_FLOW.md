@@ -1,5 +1,5 @@
 # Parcours de configuration
-Statut : spécification UX ; implémentation #23 #24 #36 #44 #51. [Documentation développeur HA](https://developers.home-assistant.io/docs/config_entries_config_flow_handler/).
+Statut : spécification UX ; implémentation #23 #24 #36 #44 #51 #54. [Documentation développeur HA](https://developers.home-assistant.io/docs/config_entries_config_flow_handler/).
 
 ## Piézométrie — choix du point de recherche
 
@@ -42,7 +42,7 @@ Ajouter ou retirer modules et stations, modifier fréquences, seuils, paramètre
 ## Erreurs et traductions
 Clés FR/EN pour invalid_coordinates, unsupported_area, cannot_connect, rate_limited, no_candidates, stale_candidates, invalid_station, multiple_udi, duplicate_entry, invalid_entity, invalid_auth. Ne pas afficher données personnelles ni corps d'erreur fournisseur. Un module indisponible ne bloque pas la configuration des autres si choix explicite possible.
 ## Décisions ouvertes
-Config entry par lieu avec subentries par station/module si support et UX validés ; sinon architecture alternative documentée en ADR. Doublons par identité de configuration, pas par libellé. Partage de collecte entre lieux surveillant la même station à étudier sans collision du registre d'entités.
+Config entry par lieu avec subentries : retenue pour les restrictions d’eau ([ADR-0007](adr/0007-location-subentries.md), #54) ; les modules par station gardent une entrée par station. Doublons par identité de configuration, pas par libellé. Partage de collecte entre lieux surveillant la même station à étudier sans collision du registre d'entités.
 
 ### Compatibilité des entrées piézométriques existantes
 
@@ -59,3 +59,18 @@ Les options règlent la cadence (15–1 440 min, 30 par défaut ; Hub’Eau publ
 L’entrée crée les capteurs décrits dans le [catalogue des entités](ENTITY_CATALOG.md) : hauteur, débit, variations sur 24 h, date de mesure et diagnostics (#49, #50). Les options s’appliquent sans rechargement.
 
 One entry per Hub’Eau river station, found around home, coordinates or a town centre, or by station code, with an optional accent-insensitive river filter. Only in-service stations with a height or discharge under 6 hours old are offered; the choice is rechecked before creation. Search coordinates are never stored. Options: polling 15–1,440 min (default 30), freshness 1–72 h (default 6), applied without reload. Entities: height, discharge, 24-hour changes, measurement time and diagnostics.
+
+## Restrictions d’eau / Water restrictions
+
+Le menu « Suivre les restrictions d’eau d’un lieu » crée une entrée **lieu** (#54, [ADR-0007](adr/0007-location-subentries.md)). Elle ne crée aucune entité : la collecte, le polling de 6 h et les entités relèvent de #55.
+
+1. **Commune** : recherche par nom ou code postal (envoyés à API Géo), ou commune du domicile Home Assistant (position envoyée une fois à API Géo, non enregistrée). L’entrée enregistre le code INSEE, le nom et le département, jamais de coordonnées. Identité : `location:<INSEE>` ; une commune déjà suivie est refusée.
+2. **Profil** (`particulier`, `entreprise`, `collectivite`, `exploitation`) et **origine de l’eau** (réseau public AEP, puits ou forage SOU, eau de surface SUP ; plusieurs possibles). L’origine est déclarée par l’utilisateur : VigiEau ne dit pas quelle ressource alimente un lieu, et la proximité n’en dit rien non plus. Profil et types sont validés avant tout appel, car l’API accepte l’inconnu en silence.
+3. **Vérification VigiEau** par code INSEE. Échec réseau : `vigieau_unavailable`. Tous les types demandés `unavailable` (commune inconnue de VigiEau, SOU absent…) : `restrictions_unsupported_area`, sans création. Réponse **409** (commune couverte par plusieurs zones) : choisir le point envoyé à VigiEau à chaque collecte, le centre public de la commune (API Géo, par défaut, moins précis, peut tomber hors de la commune) ou le domicile (vérifié une fois auprès d’API Géo comme situé dans la commune, jamais enregistré, relu à chaque collecte).
+4. **Thématiques** : au moins une. La liste réunit les 14 thématiques relevées sur toutes les zones sous arrêté le 17 décembre 2026 ([preuve](api/VIGIEAU_EVIDENCE.md#thématiques--themes)), celles de l’arrêté en vigueur au lieu (citées dans la description) et celles déjà choisies. Pas de sous-usage : leurs noms changent d’un arrêté à l’autre et aucun identifiant stable n’est prouvé.
+
+Chaque profil est une **subentry** `restrictions` (`unique_id` = profil). Données : profil, types, thématiques, `point_source` (`commune`, `commune_centre` ou `home`) et, pour `commune_centre` seulement, le centre public. « Ajouter un profil d’usage de l’eau » crée un autre profil ; un profil déjà présent est refusé. La reconfiguration d’un profil refait la vérification et garde le profil, son identité ; une thématique déjà choisie reste proposée même si elle a disparu des arrêtés. La commune d’un lieu ne se reconfigure pas. Les entrées lieu n’ont pas d’options. Le diagnostic ne liste que profils, types, thématiques et mode de localisation, sans code INSEE ni coordonnée.
+
+Une thématique absente d’un arrêté ultérieur donne un état inconnu (`use_not_listed` ou `theme_missing`), jamais une autorisation ([RESTRICTIONS.md](RESTRICTIONS.md)). Une commune qui devient ambiguë après la création, les arrêtés futurs ou expirés et les entités relèvent de #55. Identifiants prévus pour les entités : `<subentry_id>:<type d’eau>:<clé de thématique>`.
+
+The "water restrictions" menu creates a **place** entry (`location:<INSEE>`; INSEE code, name and department only, never coordinates), found by town search or from the Home Assistant home town (home position sent once to API Géo, not stored). Each VigiEau profile is a `restrictions` subentry with declared water types (AEP, SOU, SUP), at least one theme, and the location mode. A 409 from VigiEau asks for a point: the public town centre (default, less precise) or the home position (checked once to lie in the town, never stored, read at each collection). Themes come from the dated live survey, the order in force and the current selection; no sub-use. A missing theme is unknown, never allowed. No entity is created before #55.

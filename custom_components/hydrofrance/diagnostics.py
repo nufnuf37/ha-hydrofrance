@@ -1,13 +1,15 @@
 """Minimal allowlisted diagnostics; never include coordinates or response bodies."""
 from datetime import datetime, timezone
 
-from .const import HYDROMETRY_ENTRY_TYPE
+from .const import HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE
 from .udi_flow import UDI_ENTRY_TYPE
 
 
 async def async_get_config_entry_diagnostics(hass, entry):
     if entry.data.get("entry_type") == HYDROMETRY_ENTRY_TYPE:
         return _hydrometry_diagnostics(entry)
+    if entry.data.get("entry_type") == LOCATION_ENTRY_TYPE:
+        return _location_diagnostics(entry)
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
         resource = entry.data.get("resource", {})
         return {
@@ -113,3 +115,19 @@ def _hydrometry_diagnostics(entry):
         "quantities": quantities,
     })
     return result
+
+
+def _location_diagnostics(entry):
+    """Profiles only: no INSEE code, commune name, centre or home position."""
+    return {
+        "profiles": [
+            {
+                "profile": subentry.data.get("profile"),
+                "water_types": list(subentry.data.get("water_types", ())),
+                "themes": list(subentry.data.get("themes", ())),
+                "point_source": subentry.data.get("point_source"),
+            }
+            for subentry in entry.subentries.values()
+            if subentry.subentry_type == RESTRICTIONS_SUBENTRY_TYPE
+        ],
+    }

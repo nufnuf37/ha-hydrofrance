@@ -51,7 +51,7 @@ Three complete, unmodified responses (`*_full.json`, 17 December 2026 09:35 UTC)
 
 ## Sémantique / Semantics
 
-- **Localisation** : `commune` (code INSEE) ou `lat`/`lon` (WGS-84). Une commune couverte par plusieurs zones d'un même type renvoie 409. Le point résout cette ambiguïté, mais il transmet une position plus précise. Le choix et l'information de l'utilisateur relèvent de #54. Aucune requête par adresse n'a été faite.
+- **Localisation** : `commune` (code INSEE) ou `lat`/`lon` (WGS-84). Une commune couverte par plusieurs zones d'un même type renvoie 409. Le point résout cette ambiguïté, mais il transmet une position plus précise : depuis #54, le parcours ne l'utilise qu'après un 409, au choix de l'utilisateur ([CONFIG_FLOW.md](../CONFIG_FLOW.md#restrictions-deau--water-restrictions)). Aucune requête par adresse n'a été faite.
 - **Profils** : `particulier`, `entreprise`, `collectivite`, `exploitation`. Le profil filtre les usages selon les drapeaux `concerneParticulier`, `concerneEntreprise`, `concerneCollectivite` et `concerneExploitation`. Un profil inconnu n'est pas rejeté : il vide les usages.
 - **Origine de l'eau** : `type` vaut `AEP` (eau potable), `SUP` (eaux superficielles) ou `SOU` (eaux souterraines). L'API ne dit pas quelle ressource alimente un point : un puits privé relève de SOU, le réseau public d'AEP. Ce choix revient à l'utilisateur (#54).
 - **Niveaux** : `vigilance`, `alerte`, `alerte_renforcee`, `crise`. Une zone de niveau élevé peut contenir un usage « Pas de limitation sauf arrêté spécifique » : le niveau de zone ne qualifie pas chaque usage.
@@ -70,3 +70,13 @@ Three complete, unmodified responses (`*_full.json`, 17 December 2026 09:35 UTC)
 - Les dates d'arrêté sont restituées sans jugement de validité. La gestion des arrêtés futurs ou expirés, le polling de 6 h et les entités relèvent de #55 ; les permissions par usage relèvent de #56.
 
 Decision: only `/zones/v2` is used; profile and water types are validated client-side; each water type resolves to `restricted`, `no_restriction_confirmed` (only a `confirmed_none` without zone, with an `asOf` no later than ten minutes after the read, a source revision and no unclassifiable zone) or `unknown`. Unreadable dates stay absent and are distinguished from an explicit open end; incomplete use lists are flagged. A 409 is unknown; other HTTP and transport errors raise. Nothing unknown becomes an authorisation.
+
+## Thématiques / Themes
+
+La [spécification OpenAPI](https://api.vigieau.gouv.fr/swagger/swagger-ui-init.js), relue le 17 décembre 2026 à 10 h 09 UTC, n'expose aucune liste de thématiques. Ses opérations : `/api/zones`, `/api/zones/v2`, `/api/zones/publication`, `/api/zones/{id}`, `/api/zones/departement/{depCode}`, `/api/departements`, `/api/arretes_restrictions` et `/api/health/*`. Une commune sans restriction ne renvoie aucun usage.
+
+Relevé du 17 décembre 2026, de 10 h 14 à 10 h 15 UTC, en lecture seule et sans aucun lieu : `/api/arretes_restrictions?date=2026-12-17` (HTTP 200, 68 arrêtés, 40 départements), puis `/api/zones/departement/{code}` pour chacun, à une seconde d'intervalle. Les 40 réponses sont en HTTP 200 : 814 zones et 17 713 usages, **tous** avec une thématique. Il y en a 14 : Abreuver, Activités économiques, Alimenter des fontaines et autres usages de loisirs, Arroser, ICPE, Installations de production d'électricité, Irriguer, Nettoyer, Ouvrages hydrauliques, Prélever, Rejeter, Remplir ou vidanger, Sécurité incendie, Travaux et activités en cours d'eau. Chacune concerne les quatre profils et les trois types d'eau ; un filtre par profil n'apporterait donc rien. La fixture `themes_catalogue_20261217.json` ne garde que ces comptes agrégés, sans zone, commune ni coordonnée.
+
+Les noms d'usages diffèrent entièrement d'un département à l'autre (Auch, Rennes, Saint-Denis) : le parcours #54 ne propose que des thématiques. Il y ajoute celles de l'arrêté en vigueur au lieu, pour qu'une thématique nouvelle reste sélectionnable.
+
+The OpenAPI spec (read 17 December 2026, 10:09 UTC) has no theme list. A read-only survey of every department under order (10:14–10:15 UTC, 40 departments, 814 zones, 17,713 uses, all themed) found 14 themes, each concerning all four profiles and all three water types. The fixture keeps aggregated counts only. Use names vary between orders, so #54 offers themes only.

@@ -1,8 +1,8 @@
 # Permissions par usage / Per-use permissions
 
-Statut : modèle pur, testé hors ligne sur des réponses réelles de VigiEau (#56). Il n'est branché sur aucune entité ni aucun ConfigFlow : il n'y a pas de recette HA DEV. Le choix du profil, du type d'eau et des usages suivis relève de #54 ; la collecte et les entités de #55.
+Statut : modèle pur, testé hors ligne sur des réponses réelles de VigiEau (#56). Il n'est branché sur aucune entité : il n'y a pas de recette HA DEV. Le profil, les types d'eau et les thématiques suivies se configurent depuis #54 ([parcours](CONFIG_FLOW.md#restrictions-deau--water-restrictions)) ; la collecte et les entités relèvent de #55.
 
-Status: pure model, tested offline on live VigiEau responses (#56). No entity or config flow uses it yet, so there is no HA DEV acceptance. Profile, water type and use selection belong to #54; polling and entities to #55.
+Status: pure model, tested offline on live VigiEau responses (#56). No entity uses it yet, so there is no HA DEV acceptance. Profile, water types and themes are configured since #54; polling and entities belong to #55.
 
 ## États / States
 
@@ -56,6 +56,7 @@ Ambiguous live patterns: "no limitation unless a specific order" is allowed with
 ## Limites / Limits
 
 - Un arrêté futur ou expiré n'est pas jugé ici : les dates sont transmises (#55).
-- Le choix du sous-usage (pelouse ou potager, piscine familiale ou plan d'eau) et du type d'eau qui alimente le lieu revient à l'utilisateur (#54).
+- Le type d'eau qui alimente le lieu est déclaré par l'utilisateur (#54). Le parcours ne propose que des thématiques : les noms de sous-usages (pelouse ou potager, piscine familiale ou plan d'eau) changent d'un arrêté à l'autre, et leur détail reste dans `items`.
+- Une thématique suivie absente d'un arrêté ultérieur donne `unknown` (`use_not_listed`), jamais `allowed`.
 - Aucune commande automatique n'est déduite de ces états (#9).
 - Preuves : [VIGIEAU_EVIDENCE.md](api/VIGIEAU_EVIDENCE.md). Tests : `tests/test_restrictions.py`.

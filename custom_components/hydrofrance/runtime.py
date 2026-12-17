@@ -12,7 +12,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api.bdlisa import MAX_LOG_BYTES
 from .api.http import JsonClient
 from .api.piezometry import PiezometryClient
-from .const import CONF_ADES_TRENDS, DOMAIN, HYDROMETRY_ENTRY_TYPE
+from .const import CONF_ADES_TRENDS, DOMAIN, HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE
 from .coordinator import PiezometryCoordinator
 from .history_ha import HistoryJobs
 from .polling import SharedPolling, groundwater_identity
@@ -87,6 +87,9 @@ async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         from .hydrometry_ha import setup_hydrometry_entry
 
         return await setup_hydrometry_entry(hass, entry)
+    if entry.data.get("entry_type") == LOCATION_ENTRY_TYPE:
+        # Profiles are stored only; collection and entities come with #55.
+        return True
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
         await hass.config_entries.async_forward_entry_setups(entry, [Platform.SENSOR])
         entry.async_on_unload(entry.add_update_listener(_async_udi_options_updated))
@@ -123,6 +126,8 @@ async def unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         from .hydrometry_ha import unload_hydrometry_entry
 
         return await unload_hydrometry_entry(hass, entry)
+    if entry.data.get("entry_type") == LOCATION_ENTRY_TYPE:
+        return True
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
         return await hass.config_entries.async_unload_platforms(entry, [Platform.SENSOR])
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):

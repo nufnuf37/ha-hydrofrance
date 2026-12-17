@@ -1,0 +1,266 @@
+{
+ "_source": {
+  "method": "Read-only GET /api/arretes_restrictions?date=2026-12-17 (68 orders, 40 departments), then GET /api/zones/departement/{code} for each department, 1 s apart.",
+  "host": "https://api.vigieau.gouv.fr",
+  "retrieved_from": "2026-12-17T10:14:15+00:00",
+  "retrieved_to": "2026-12-17T10:14:58+00:00",
+  "note": "Aggregated counts only: no zone geometry, no commune, no coordinate. Theme labels are copied verbatim."
+ },
+ "http_status": {
+  "01": 200,
+  "02": 200,
+  "08": 200,
+  "09": 200,
+  "10": 200,
+  "11": 200,
+  "18": 200,
+  "22": 200,
+  "26": 200,
+  "29": 200,
+  "31": 200,
+  "32": 200,
+  "34": 200,
+  "35": 200,
+  "38": 200,
+  "47": 200,
+  "49": 200,
+  "51": 200,
+  "56": 200,
+  "59": 200,
+  "62": 200,
+  "63": 200,
+  "65": 200,
+  "66": 200,
+  "70": 200,
+  "74": 200,
+  "75": 200,
+  "76": 200,
+  "77": 200,
+  "78": 200,
+  "79": 200,
+  "80": 200,
+  "82": 200,
+  "91": 200,
+  "92": 200,
+  "93": 200,
+  "94": 200,
+  "971": 200,
+  "972": 200,
+  "974": 200
+ },
+ "zones": 814,
+ "uses": 17713,
+ "uses_without_theme": 0,
+ "themes": {
+  "Abreuver": {
+   "uses": 416,
+   "departments": 22,
+   "water_types": {
+    "SUP": 160,
+    "SOU": 118,
+    "AEP": 138
+   },
+   "profiles": {
+    "exploitation": 408,
+    "particulier": 182,
+    "entreprise": 118,
+    "collectivite": 145
+   }
+  },
+  "Activités économiques": {
+   "uses": 649,
+   "departments": 24,
+   "water_types": {
+    "SUP": 211,
+    "SOU": 195,
+    "AEP": 243
+   },
+   "profiles": {
+    "entreprise": 649,
+    "collectivite": 396,
+    "particulier": 54,
+    "exploitation": 76
+   }
+  },
+  "Alimenter des fontaines et autres usages de loisirs": {
+   "uses": 1088,
+   "departments": 39,
+   "water_types": {
+    "SUP": 408,
+    "SOU": 317,
+    "AEP": 363
+   },
+   "profiles": {
+    "particulier": 967,
+    "entreprise": 948,
+    "collectivite": 1088,
+    "exploitation": 274
+   }
+  },
+  "Arroser": {
+   "uses": 4238,
+   "departments": 39,
+   "water_types": {
+    "SUP": 1618,
+    "SOU": 1258,
+    "AEP": 1362
+   },
+   "profiles": {
+    "entreprise": 4126,
+    "collectivite": 4135,
+    "particulier": 2896,
+    "exploitation": 1827
+   }
+  },
+  "ICPE": {
+   "uses": 861,
+   "departments": 30,
+   "water_types": {
+    "SOU": 246,
+    "SUP": 342,
+    "AEP": 273
+   },
+   "profiles": {
+    "entreprise": 861,
+    "collectivite": 553,
+    "exploitation": 311,
+    "particulier": 18
+   }
+  },
+  "Installations de production d'électricité": {
+   "uses": 558,
+   "departments": 27,
+   "water_types": {
+    "SUP": 253,
+    "SOU": 143,
+    "AEP": 162
+   },
+   "profiles": {
+    "entreprise": 558,
+    "particulier": 139,
+    "collectivite": 190,
+    "exploitation": 54
+   }
+  },
+  "Irriguer": {
+   "uses": 1818,
+   "departments": 33,
+   "water_types": {
+    "SUP": 822,
+    "SOU": 768,
+    "AEP": 228
+   },
+   "profiles": {
+    "exploitation": 1809,
+    "entreprise": 167,
+    "collectivite": 167,
+    "particulier": 12
+   }
+  },
+  "Nettoyer": {
+   "uses": 2842,
+   "departments": 39,
+   "water_types": {
+    "SUP": 1112,
+    "SOU": 816,
+    "AEP": 914
+   },
+   "profiles": {
+    "particulier": 2677,
+    "entreprise": 2179,
+    "collectivite": 2218,
+    "exploitation": 1827
+   }
+  },
+  "Ouvrages hydrauliques": {
+   "uses": 235,
+   "departments": 17,
+   "water_types": {
+    "SUP": 196,
+    "SOU": 21,
+    "AEP": 18
+   },
+   "profiles": {
+    "particulier": 216,
+    "entreprise": 216,
+    "collectivite": 235,
+    "exploitation": 128
+   }
+  },
+  "Prélever": {
+   "uses": 907,
+   "departments": 19,
+   "water_types": {
+    "SUP": 433,
+    "SOU": 279,
+    "AEP": 195
+   },
+   "profiles": {
+    "particulier": 606,
+    "entreprise": 618,
+    "collectivite": 662,
+    "exploitation": 428
+   }
+  },
+  "Rejeter": {
+   "uses": 239,
+   "departments": 11,
+   "water_types": {
+    "SUP": 137,
+    "SOU": 68,
+    "AEP": 34
+   },
+   "profiles": {
+    "entreprise": 207,
+    "collectivite": 174,
+    "particulier": 28,
+    "exploitation": 73
+   }
+  },
+  "Remplir ou vidanger": {
+   "uses": 2898,
+   "departments": 39,
+   "water_types": {
+    "SUP": 1353,
+    "SOU": 917,
+    "AEP": 628
+   },
+   "profiles": {
+    "entreprise": 2197,
+    "collectivite": 2026,
+    "particulier": 2172,
+    "exploitation": 966
+   }
+  },
+  "Sécurité incendie": {
+   "uses": 90,
+   "departments": 5,
+   "water_types": {
+    "SOU": 16,
+    "SUP": 45,
+    "AEP": 29
+   },
+   "profiles": {
+    "particulier": 26,
+    "entreprise": 90,
+    "collectivite": 78,
+    "exploitation": 2
+   }
+  },
+  "Travaux et activités en cours d'eau": {
+   "uses": 874,
+   "departments": 33,
+   "water_types": {
+    "SUP": 632,
+    "SOU": 110,
+    "AEP": 132
+   },
+   "profiles": {
+    "collectivite": 833,
+    "particulier": 719,
+    "entreprise": 798,
+    "exploitation": 470
+   }
+  }
+ }
+}
