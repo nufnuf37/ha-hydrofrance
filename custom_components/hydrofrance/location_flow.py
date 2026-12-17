@@ -289,8 +289,7 @@ class LocationFlow(RestrictionSteps, VigilanceSteps):
                 await self.async_set_unique_id(f"{LOCATION_ENTRY_TYPE}:{commune.code}")
                 self._abort_if_unique_id_configured(error="location_already_configured")
                 self._place = commune
-                return self.async_show_menu(
-                    step_id="location_module", menu_options=["restrictions_profile", "vigilance_sections"])
+                return await self.async_step_location_module()
         return self.async_show_form(
             step_id="location_selection",
             data_schema=vol.Schema({vol.Required("commune_code"): vol.In({
@@ -298,6 +297,11 @@ class LocationFlow(RestrictionSteps, VigilanceSteps):
                 for code, commune in self._location_communes.items()
             })}),
         )
+
+    async def async_step_location_module(self, user_input=None):
+        # First subentry of a new place (#58): HA resolves a menu step by its method.
+        return self.async_show_menu(
+            step_id="location_module", menu_options=["restrictions_profile", "vigilance_sections"])
 
     async def _finish_restrictions(self, data: dict[str, Any]):
         return self._create_place({

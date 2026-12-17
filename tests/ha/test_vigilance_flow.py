@@ -173,7 +173,7 @@ async def test_place_with_vigilance_only_offers_several_sections(hass, no_collec
     assert sources.vigicrues.requests == [(TRONCONS_URL, {})]
     logs = "\n".join(r.getMessage() for r in caplog.records if r.name.startswith("custom_components.hydrofrance"))
     assert "Section search: 4 candidates" in logs
-    for secret in ("LC195", "LC295", "AD1", "37261", "47.39", "0.69"):
+    for secret in ("LC195", "LC295", "AD1", "37261", "47.39", "0.69", "47.30436", "0.56205", "47.48424", "0.82775"):
         assert secret not in logs
 
 
@@ -261,6 +261,9 @@ async def test_unknown_public_centre_leaves_manual_entry(hass, no_collection):
             (entry.entry_id, "vigilance"), context={"source": config_entries.SOURCE_USER})
         assert result["errors"] == {"base": "section_search_unavailable"}
         assert sources.sandre.requests == []
+        result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"manual_codes": "LC195"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {"sections": [{"code": "LC195", "name": "Loire tourangelle", "origin": "manual"}]}
 
 
 async def test_too_many_sections(hass, no_collection):
