@@ -241,7 +241,23 @@ Ce que le lot apporte :
   - **première recette HA DEV** le 17 décembre, de 14 h 46 à 14 h 51 UTC. Un lieu de test « Rennes (35) », par la commune, donne 8 entités cohérentes avec l'API. Après redémarrage du seul conteneur, les identifiants et les premiers points Recorder sont inchangés. Après suppression du lieu, avec accord, DEV est revenu exactement au relevé initial.
 - Limite : pas de 409 réel en recette, car Rennes n'a qu'une zone. Le 409, le centre de commune et le domicile ne sont couverts que par les tests.
 
-Prochaine étape : #58 (tronçons Vigicrues).
+Le lot 5 (#58, tronçons Vigicrues) est clos le 17 décembre 2026. Il a été livré en deux PR :
+- PR #212, fusion `8fea56c` : la partie pure (`api/sandre_vic.py`, `vigilance_sections.py`, `VigicruesClient.sections()`). [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50138670388), [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50138670364) et [HA DEV sandbox](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50138670342) verts.
+- PR #213, fusion `b252388` : le flux HA. [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50172505782), [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50172506151) (2026.10.3 et 2026.10.4) et [HA DEV sandbox](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/50172505790) verts.
 
-Phase 5 (restrictions and flood vigilance): the VigiEau and Vigicrues contracts were qualified on live responses on 17 December 2026 (PR #196 and #197). They have tested offline adapters but no entities yet. Unknown or failed data never means "allowed" or "green". Per-use permissions (#56, PR #205) use four states, keep the order text verbatim and ignore the zone severity. The water-use profile (#54, PR #207) adds a place entry per commune with one subentry per VigiEau profile, without coordinates. Collection and entities (#55, PR #209 and #210) poll every 6 hours, expose one permission per water type and theme, a zone level and diagnostics, and passed the first HA DEV acceptance test on 17 December 2026 (Rennes, created, restarted, removed). Next ticket: #58.
+Ce que le lot apporte :
+- Une subentry `vigilance` par lieu, qui ne stocke que `sections: [{code, name, origin}]` (1 à 10 tronçons, origine `proposed` ou `manual`). Parcours détaillé dans [CONFIG_FLOW.md](CONFIG_FLOW.md).
+- Candidats : les tronçons dont le tracé officiel (WFS du Sandre `sa:TronEntVigiCru`) passe à 10 km ou moins du centre public de la commune, triés, aucun coché d'office. Saisie manuelle des codes, vérifiés dans le référentiel Vigicrues.
+- Si Vigicrues ne répond pas ou renvoie un référentiel vide, rien n'est enregistré.
+- Après le choix de la commune, un menu propose « restrictions » ou « vigilance » pour la première subentry.
+- Aucune entité : #59 créera `<subentry_id>:section:<code>`. Le diagnostic ne donne que le nombre de tronçons.
+- Niveau de preuve :
+  - tests simulés : 13 tests natifs du flux de vigilance, passés pour la première fois en CI avec #213 (ils ont révélé un menu sans méthode d'étape, corrigé) ;
+  - API réelle : sondes Sandre en lecture seule du 17 décembre sur des centres publics de commune (Tours, Aurillac) ;
+  - Vigicrues réel : non. Le 17 décembre, de 18 h 59 UTC jusqu'à au moins 22 h UTC, toutes les routes `services/*` répondaient 302 vers l'accueil (maintenance). Les noms de LC185, LC285 et LC295 sont repris du Sandre et marqués « synthetic » ;
+  - pas de recette HA DEV : aucune entité.
+
+Prochaine étape : #59 (vigilance crue et entités, deuxième recette DEV).
+
+Phase 5 (restrictions and flood vigilance): the VigiEau and Vigicrues contracts were qualified on live responses on 17 December 2026 (PR #196 and #197). They have tested offline adapters but no entities yet. Unknown or failed data never means "allowed" or "green". Per-use permissions (#56, PR #205) use four states, keep the order text verbatim and ignore the zone severity. The water-use profile (#54, PR #207) adds a place entry per commune with one subentry per VigiEau profile, without coordinates. Collection and entities (#55, PR #209 and #210) poll every 6 hours, expose one permission per water type and theme, a zone level and diagnostics, and passed the first HA DEV acceptance test on 17 December 2026 (Rennes, created, restarted, removed). Flood-vigilance sections (#58, PR #212 and #213) add one `vigilance` subentry per place with 1 to 10 sections, proposed from the official Sandre section lines within 10 km of the commune's public centre or entered by hand and checked against the Vigicrues reference list; nothing is saved when Vigicrues is down. No entities yet; Vigicrues itself was under maintenance on 17 December 2026, so its section names are not yet confirmed live. Next ticket: #59.
 
