@@ -152,8 +152,9 @@ async def test_place_with_vigilance_only_offers_several_sections(hass, no_collec
         ]
         assert _default(result, "sections") == []
         assert result["description_placeholders"] == {"radius": "10", "count": "4", "max": "10"}
+        # A doubled selection is counted once.
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"sections": ["LC295", "LC195"], "manual_codes": " ad1, lc195 "})
+            result["flow_id"], {"sections": ["LC295", "LC195", "LC295"], "manual_codes": " ad1, lc195 "})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     entry = result["result"]
     assert entry.unique_id == "location:37261" and entry.title == "Tours (37)"
@@ -168,10 +169,12 @@ async def test_place_with_vigilance_only_offers_several_sections(hass, no_collec
     ]}
     # Only the public centre box reaches the Sandre; Vigicrues gets no location.
     ((url, params),) = sources.sandre.requests
-    assert url == WFS_URL and params["BBOX"].startswith("47.30437,0.56205,47.48423,0.82775")
+    assert url == WFS_URL and params["BBOX"].startswith("47.30436,0.56205,47.48424,0.82775")
     assert sources.vigicrues.requests == [(TRONCONS_URL, {})]
+    logs = "\n".join(r.getMessage() for r in caplog.records if r.name.startswith("custom_components.hydrofrance"))
+    assert "Section search: 4 candidates" in logs
     for secret in ("LC195", "LC295", "AD1", "37261", "47.39", "0.69"):
-        assert secret not in caplog.text
+        assert secret not in logs
 
 
 async def test_manual_codes_are_checked(hass, no_collection):
@@ -181,10 +184,11 @@ async def test_manual_codes_are_checked(hass, no_collection):
         assert result["errors"] == {"base": "no_section"}
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {"manual_codes": "LC-195"})
         assert result["errors"] == {"manual_codes": "invalid_section_code"}
+        assert _default(result, "manual_codes") == "LC-195"  # kept for correction
         # Known shape but not in the reference list (the live "ZZ9" probe of #57).
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {"manual_codes": "ZZ9"})
         assert result["errors"] == {"manual_codes": "unknown_section"}
-        assert _default(result, "manual_codes") == ""
+        assert _default(result, "manual_codes") == "ZZ9"
         # GU1 is in the reference list but missing from the bulletin: #59 shows it unknown.
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {"manual_codes": "gu1"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -225,6 +229,18 @@ async def test_vigicrues_down_saves_nothing_then_recovers(hass, no_collection):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"sections": ["LC195"], "manual_codes": ""})
     assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_empty_reference_list_counts_as_down(hass, no_collection):
+    # synthetic: an empty list would make every section look unknown.
+    with Sources(vigicrues={"ListEntVigiCru": []}) as sources:
+        result = await _to_sections(hass)
+        assert result["errors"] == {"base": "vigicrues_unavailable"}
+        assert sources.sandre.requests == []
+        sources.vigicrues.answers[TRONCONS_URL] = referential()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+        assert result["errors"] == {} and len(_options(result)) == 4
+    assert hass.config_entries.async_entries(DOMAIN) == []
 
 
 async def test_sandre_down_leaves_manual_entry(hass, no_collection):
@@ -296,6 +312,21 @@ async def test_reconfigure_keeps_identity(hass, no_collection):
     subentry = entry.subentries[subentry_id]
     assert subentry.unique_id == "vigilance"
     assert dict(subentry.data) == {"sections": [{"code": "LC295", "name": "Cher tourangeau", "origin": "proposed"}]}
+
+
+async def test_reconfigure_keeps_manual_origin_of_a_nearby_section(hass, no_collection):
+    # Typed by hand while the Sandre was down; nearby once it is back.
+    entry = location_entry([vigilance_subentry(("LC195", "Loire tourangelle", "manual"))])
+    entry.add_to_hass(hass)
+    (subentry_id,) = entry.subentries
+    with Sources(), patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        result = await hass.config_entries.subentries.async_init(
+            (entry.entry_id, "vigilance"),
+            context={"source": config_entries.SOURCE_RECONFIGURE, "subentry_id": subentry_id})
+        result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"sections": ["LC195"]})
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.subentries[subentry_id].data["sections"][0]["origin"] == "manual"
+    reload.assert_called_once_with(entry.entry_id)
 
 
 async def test_reconfigure_refuses_a_section_gone_from_the_reference_list(hass, no_collection):

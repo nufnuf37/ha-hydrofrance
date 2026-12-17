@@ -124,9 +124,10 @@ class VigilanceSteps:
             errors["manual_codes"] = "invalid_section_code"
             return []
         choices: list[SectionChoice] = []
-        for code in user_input.get("sections") or ():
+        for code in dict.fromkeys(user_input.get("sections") or ()):
             if code in referential and (code in candidates or code in kept):
-                origin = ORIGIN_PROPOSED if code in candidates else kept[code].origin
+                # A followed section keeps its origin, even if it is nearby now.
+                origin = kept[code].origin if code in kept else ORIGIN_PROPOSED
                 choices.append(SectionChoice(code, referential[code], origin))
             elif code in kept:
                 # A followed section that left the reference list is not kept silently.

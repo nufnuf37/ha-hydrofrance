@@ -264,7 +264,7 @@
     "error": {
       "vigicrues_unavailable": "Le référentiel Vigicrues est illisible (service en panne ou en maintenance). Rien ne peut être enregistré tant qu’il ne répond pas : réessayez plus tard.",
       "section_search_unavailable": "La recherche des tronçons autour de la commune a échoué. Vous pouvez toujours saisir des codes.",
-      "no_section_nearby": "Aucun tronçon Vigicrues ne passe dans le rayon de recherche. Vous pouvez saisir un code si un tronçon concerne votre lieu.",
+      "no_section_nearby": "Aucun tronçon n’a pu être proposé autour de cette commune (aucun dans le rayon, ou non confirmé par le référentiel). Vous pouvez saisir un code si un tronçon concerne votre lieu.",
       "no_section": "Choisissez ou saisissez au moins un tronçon.",
       "invalid_section_code": "Code de tronçon mal formé : 2 à 10 lettres ou chiffres, par exemple LC195.",
       "unknown_section": "Ce tronçon ne figure pas dans le référentiel Vigicrues.",
@@ -307,7 +307,7 @@
     "abort": {
       "vigilance_already_configured": "La vigilance crues est déjà suivie pour ce lieu : modifiez plutôt ses tronçons.",
       "location_identity_fixed": "La commune d’un lieu ne peut pas changer. Ajoutez un nouveau lieu.",
-      "location_already_configured": "Cette commune est déjà configurée. Ajoutez un profil depuis son entrée.",
+      "location_already_configured": "Cette commune est déjà configurée. Ajoutez les restrictions ou la vigilance crues depuis son entrée.",
       "profile_already_configured": "Ce profil est déjà configuré pour ce lieu.",
       "already_configured": "Cette station est déjà configurée.",
       "reconfigure_successful": "Réseaux mis à jour.",
@@ -324,9 +324,9 @@
       "step": {
         "vigilance_sections": {
           "title": "Tronçons de vigilance crues",
-          "description": "Proposés : les {count} tronçons Vigicrues dont le tracé officiel passe à moins de {radius} km du centre public de la commune, du plus proche au plus éloigné. La proximité ne dit pas quel tronçon concerne votre lieu : vérifiez sur la carte de vigicrues.gouv.fr. Rien n’est coché à votre place. Vous pouvez aussi saisir des codes de tronçon (par exemple LC195), séparés par des virgules ; chaque code est vérifié dans le référentiel Vigicrues. {max} tronçons au plus. Le centre public de la commune est envoyé au Sandre (services.sandre.eaufrance.fr) et n’est jamais enregistré ; seuls le code, le nom et l’origine de chaque tronçon le sont. Les niveaux de vigilance et les entités arrivent dans une version ultérieure (#59).",
+          "description": "Proposés : les {count} tronçons Vigicrues dont le tracé officiel passe à moins de {radius} km du centre public de la commune, du plus proche au plus éloigné. La proximité ne dit pas quel tronçon concerne votre lieu : vérifiez sur la carte de vigicrues.gouv.fr. Aucun nouveau tronçon n’est coché à votre place ; les tronçons déjà suivis restent cochés. Vous pouvez aussi saisir des codes de tronçon (par exemple LC195), séparés par des virgules ; chaque code est vérifié dans le référentiel Vigicrues. {max} tronçons au plus. Le centre public de la commune est envoyé au Sandre (services.sandre.eaufrance.fr) et n’est jamais enregistré ; seuls le code, le nom et l’origine de chaque tronçon le sont. Les niveaux de vigilance et les entités arrivent dans une version ultérieure (#59).",
           "data": {
-            "sections": "Tronçons proposés",
+            "sections": "Tronçons proposés ou suivis",
             "manual_codes": "Codes de tronçon saisis"
           }
         }
@@ -334,7 +334,7 @@
       "error": {
         "vigicrues_unavailable": "Le référentiel Vigicrues est illisible (service en panne ou en maintenance). Rien ne peut être enregistré tant qu’il ne répond pas : réessayez plus tard.",
         "section_search_unavailable": "La recherche des tronçons autour de la commune a échoué. Vous pouvez toujours saisir des codes.",
-        "no_section_nearby": "Aucun tronçon Vigicrues ne passe dans le rayon de recherche. Vous pouvez saisir un code si un tronçon concerne votre lieu.",
+        "no_section_nearby": "Aucun tronçon n’a pu être proposé autour de cette commune (aucun dans le rayon, ou non confirmé par le référentiel). Vous pouvez saisir un code si un tronçon concerne votre lieu.",
         "no_section": "Choisissez ou saisissez au moins un tronçon.",
         "invalid_section_code": "Code de tronçon mal formé : 2 à 10 lettres ou chiffres, par exemple LC195.",
         "unknown_section": "Ce tronçon ne figure pas dans le référentiel Vigicrues.",
