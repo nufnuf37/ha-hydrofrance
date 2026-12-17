@@ -40,7 +40,7 @@ async def test_import_finished_without_suspension_frees_the_station(hass):
 
 @pytest.mark.asyncio
 async def test_import_failed_without_suspension_frees_the_station(hass):
-    """An eager failure is reported once and does not block the next import."""
+    """An eager failure is recorded as failed and does not block the next import."""
     async def failed_at_once(request, *, on_checkpoint):
         raise ValueError("synthetic")
 
