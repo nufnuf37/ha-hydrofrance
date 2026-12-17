@@ -175,6 +175,11 @@ class HistoryJobs:
         task = self._hass.async_create_background_task(
             self._importer.run(request, on_checkpoint=job.advance), "Import HydroFrance history"
         )
+        if task.done():
+            # Eager start can finish the import here; a done callback would only be
+            # scheduled, leaving the station reserved for the next call (#215).
+            self._finish(job, task)
+            return task
         self._jobs[station] = (job, task)
         task.add_done_callback(lambda done: self._finish(job, done))
         return task
