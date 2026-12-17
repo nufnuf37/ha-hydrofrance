@@ -9,7 +9,7 @@ so every doubtful case yields ``RestrictionStatus.UNKNOWN``.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from enum import StrEnum
 import math
 import re
@@ -29,6 +29,9 @@ _PROFILE_FLAGS = {
     "exploitation": "concerneExploitation",
 }
 _INSEE = re.compile(r"^(?:\d{5}|2[AB]\d{3})$")
+_ORDER_DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.0+)?Z)?$")
+# Clock skew tolerated between the source and this host for ``asOf``.
+CLOCK_SKEW = timedelta(minutes=10)
 
 
 class RestrictionStatus(StrEnum):
@@ -51,6 +54,9 @@ class RestrictionOrder:
     order_id: int | None
     valid_from: date | None
     valid_until: date | None
+    # True only when the source explicitly sends no end date; an unreadable
+    # end date leaves both valid_until None and open_ended False.
+    open_ended: bool
     document_url: str | None
     framework_url: str | None
 
@@ -66,6 +72,9 @@ class AlertZone:
     influenced_resource: bool | None
     order: RestrictionOrder | None
     uses: tuple[WaterUse, ...]
+    # False when the use list is missing or holds unreadable entries: an
+    # incomplete list must not be read as "nothing restricted".
+    uses_complete: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,12 +121,16 @@ def _text(value: Any) -> str | None:
     return (value.strip() or None) if isinstance(value, str) else None
 
 
+def _int(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
 def _day(value: Any) -> date | None:
-    text = _text(value)
-    if text is None:
+    match = _ORDER_DATE.fullmatch(value) if isinstance(value, str) else None
+    if match is None:
         return None
     try:
-        return date.fromisoformat(text[:10])
+        return date.fromisoformat(match.group(1))
     except ValueError:
         return None
 
@@ -136,11 +149,12 @@ def _instant(value: Any) -> datetime | None:
 def _order(value: Any) -> RestrictionOrder | None:
     if not isinstance(value, dict):
         return None
-    order_id = value.get("id")
+    end = value.get("dateFinValidite")
     return RestrictionOrder(
-        order_id=order_id if isinstance(order_id, int) else None,
+        order_id=_int(value.get("id")),
         valid_from=_day(value.get("dateDebutValidite")),
-        valid_until=_day(value.get("dateFinValidite")),
+        valid_until=_day(end),
+        open_ended="dateFinValidite" in value and end is None,
         document_url=_text(value.get("cheminFichier")),
         framework_url=_text(value.get("cheminFichierArreteCadre")),
     )
@@ -152,9 +166,8 @@ def _use(value: Any) -> WaterUse | None:
     name = _text(value.get("nom"))
     if name is None:
         return None
-    use_id = value.get("id")
     return WaterUse(
-        use_id=use_id if isinstance(use_id, int) else None,
+        use_id=_int(value.get("id")),
         theme=_text(value.get("thematique")),
         name=name,
         description=_text(value.get("description")),
@@ -166,18 +179,20 @@ def parse_zone(row: Any) -> AlertZone | None:
     """Return a zone, or None when its identity, type or severity is unusable."""
     if not isinstance(row, dict):
         return None
-    zone_id, kind, severity = row.get("id"), row.get("type"), row.get("niveauGravite")
+    zone_id, kind, severity = _int(row.get("id")), row.get("type"), row.get("niveauGravite")
     name = _text(row.get("nom"))
-    if not (isinstance(zone_id, int) and kind in WATER_TYPES and severity in SEVERITIES and name):
+    if not (zone_id is not None and kind in WATER_TYPES and severity in SEVERITIES and name):
         return None
     raw_uses = row.get("usages")
-    uses = tuple(u for u in (_use(x) for x in raw_uses) if u) if isinstance(raw_uses, list) else ()
+    parsed = [_use(x) for x in raw_uses] if isinstance(raw_uses, list) else []
+    uses = tuple(u for u in parsed if u)
     influenced = row.get("ressourceInfluencee")
     return AlertZone(
         zone_id=zone_id, code=_text(row.get("code")), name=name, water_type=kind,
         severity=severity, department=_text(row.get("departement")),
         influenced_resource=influenced if isinstance(influenced, bool) else None,
         order=_order(row.get("arrete")), uses=uses,
+        uses_complete=isinstance(raw_uses, list) and len(uses) == len(raw_uses),
     )
 
 
@@ -189,22 +204,28 @@ def _unknown(kind: str, reason: str, availability: Any = None) -> WaterTypeRestr
     )
 
 
-def evaluate(payload: Any, water_type: str) -> WaterTypeRestriction:
-    """Classify one water type of a ``/zones/v2`` response."""
+def evaluate(payload: Any, water_type: str, now: datetime) -> WaterTypeRestriction:
+    """Classify one water type of a ``/zones/v2`` response read at ``now``."""
     if not isinstance(payload, dict) or not isinstance(payload.get("zones"), list):
         raise ApiResponseError("Invalid VigiEau zones response")
     availability = payload.get("availability")
     meta = availability.get(water_type) if isinstance(availability, dict) else None
     if not isinstance(meta, dict):
         return _unknown(water_type, "availability_missing")
-    rows = [z for z in payload["zones"] if isinstance(z, dict) and z.get("type") == water_type]
+    zones = payload["zones"]
+    rows = [z for z in zones if isinstance(z, dict) and z.get("type") == water_type]
+    unclassified = any(not (isinstance(z, dict) and z.get("type") in WATER_TYPES) for z in zones)
     status = meta.get("status")
     as_of, revision = _instant(meta.get("asOf")), _text(meta.get("sourceRevision"))
     if status == "confirmed_none":
         if rows:
             return _unknown(water_type, "inconsistent_availability", meta)
-        if as_of is None:
+        if unclassified:
+            return _unknown(water_type, "unclassified_zone", meta)
+        if as_of is None or revision is None:
             return _unknown(water_type, "confirmation_undated", meta)
+        if as_of > now + CLOCK_SKEW:
+            return _unknown(water_type, "confirmation_in_future", meta)
         return WaterTypeRestriction(
             water_type, RestrictionStatus.NO_RESTRICTION_CONFIRMED, "confirmed_none",
             as_of=as_of, source_revision=revision,
@@ -242,6 +263,8 @@ class VigiEauClient:
                 raise ValueError("Use either a commune or coordinates")
             params["commune"] = normalize_commune(commune)
         elif latitude is not None and longitude is not None:
+            if isinstance(latitude, bool) or isinstance(longitude, bool):
+                raise ValueError("Invalid coordinates")
             if not (math.isfinite(latitude) and math.isfinite(longitude)
                     and -90 <= latitude <= 90 and -180 <= longitude <= 180):
                 raise ValueError("Invalid coordinates")
@@ -261,4 +284,5 @@ class VigiEauClient:
             return RestrictionLookup(profile, retrieved_at, tuple(
                 _unknown(kind, "ambiguous_location") for kind in water_types))
         return RestrictionLookup(
-            profile, retrieved_at, tuple(evaluate(payload, kind) for kind in water_types))
+            profile, retrieved_at,
+            tuple(evaluate(payload, kind, retrieved_at) for kind in water_types))

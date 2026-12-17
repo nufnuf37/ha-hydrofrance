@@ -108,6 +108,8 @@ class NominalTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(zone_.code, "53_35_3")
         self.assertEqual(zone_.order.valid_from, date(2026, 12, 1))
         self.assertEqual(zone_.order.valid_until, date(2027, 1, 16))
+        self.assertFalse(zone_.order.open_ended)
+        self.assertTrue(zone_.uses_complete)
         self.assertTrue(zone_.order.document_url.startswith("https://"))
         texts = [use.description for use in zone_.uses]
         # Conditions and hours exist only as free text: kept verbatim.
@@ -138,6 +140,7 @@ class NominalTests(unittest.IsolatedAsyncioTestCase):
         order = lookup.for_type("AEP").zone.order
         self.assertEqual(order.valid_from, date(2026, 11, 19))
         self.assertIsNone(order.valid_until)
+        self.assertTrue(order.open_ended)
 
     async def test_selected_water_types_only(self):
         api, _ = client(real("zones_v2_auch_centre_point.json"))
@@ -162,6 +165,13 @@ class DegradedTests(unittest.IsolatedAsyncioTestCase):
                          {(UNKNOWN, "ambiguous_location")})
         self.assertEqual(lookup.retrieved_at, NOW)
 
+    async def test_http_error_carries_status(self):
+        api, _ = client(Response(404, {"statusCode": 404}))
+        with self.assertRaises(ApiResponseError) as caught:
+            await api.restrictions(commune="37261", now=NOW)
+        self.assertEqual(caught.exception.status, 404)
+        self.assertIsNone(ApiResponseError("schema").status)
+
     async def test_http_errors_raise_instead_of_answering(self):
         cases = [
             (Response(400, {"statusCode": 400}), ApiResponseError),
@@ -183,7 +193,7 @@ class DegradedTests(unittest.IsolatedAsyncioTestCase):
             {"commune": "3726"}, {"commune": "37261", "profile": "foo"},
             {"commune": "37261", "water_types": ("XXX",)}, {"commune": "37261", "water_types": ()},
             {"latitude": 91.0, "longitude": 0.0}, {"latitude": float("nan"), "longitude": 0.0},
-            {"latitude": 47.0}, {}, {"commune": "37261", "latitude": 1.0, "longitude": 1.0},
+            {"latitude": 47.0}, {}, {"latitude": True, "longitude": 0.0}, {"commune": "37261", "latitude": 1.0, "longitude": 1.0},
         ]
         for kwargs in bad:
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
@@ -196,7 +206,7 @@ class EvaluateTests(unittest.TestCase):
     """Synthetic payloads for contradictions the live API did not show."""
 
     def check(self, payload, reason, kind="AEP"):
-        result = evaluate(payload, kind)
+        result = evaluate(payload, kind, NOW)
         self.assertIs(result.status, UNKNOWN)
         self.assertEqual(result.reason, reason)
         self.assertIsNone(result.zone)
@@ -214,35 +224,59 @@ class EvaluateTests(unittest.TestCase):
         self.check({"zones": [], "availability": availability("pending")}, "unknown_status")
         self.check({"zones": [], "availability": {}}, "availability_missing")
         self.check({"zones": []}, "availability_missing")
+        for stray in (None, "x", {"type": None}, {"type": "XXX"}, {}):
+            with self.subTest(stray=stray):
+                self.check({"zones": [stray], "availability": availability("confirmed_none")},
+                           "unclassified_zone")
+        future = availability("confirmed_none", "2099-01-01T00:00:00.000Z")
+        self.check({"zones": [], "availability": future}, "confirmation_in_future")
+        unrevised = availability("confirmed_none")
+        unrevised["AEP"]["sourceRevision"] = None
+        self.check({"zones": [], "availability": unrevised}, "confirmation_undated")
+        self.check({"zones": [zone(zone_id=True)], "availability": availability()}, "invalid_zone")
+
+    def test_synthetic_small_clock_skew_is_tolerated(self):
+        meta = availability("confirmed_none", "2026-12-17T00:45:00Z")
+        self.assertIs(evaluate({"zones": [], "availability": meta}, "AEP", NOW).status, NONE)
 
     def test_synthetic_other_type_zone_does_not_leak(self):
         payload = {"zones": [zone("SUP", "crise")], "availability": availability()}
-        self.assertIs(evaluate(payload, "SUP").status, RESTRICTED)
+        self.assertIs(evaluate(payload, "SUP", NOW).status, RESTRICTED)
         self.check(payload, "available_without_zone", "AEP")
 
     def test_synthetic_malformed_payload_raises(self):
         for payload in (None, [], {"zones": None}):
             with self.subTest(payload=payload), self.assertRaises(ApiResponseError):
-                evaluate(payload, "AEP")
+                evaluate(payload, "AEP", NOW)
 
     def test_synthetic_missing_optional_fields(self):
         row = zone()
         row.update(arrete=None, usages=None, ressourceInfluencee=None)
-        result = evaluate({"zones": [row], "availability": availability()}, "AEP")
+        result = evaluate({"zones": [row], "availability": availability()}, "AEP", NOW)
         self.assertIs(result.status, RESTRICTED)
         self.assertIsNone(result.zone.order)
         self.assertEqual(result.zone.uses, ())
+        self.assertFalse(result.zone.uses_complete)
         self.assertIsNone(result.zone.influenced_resource)
         row["arrete"] = {"id": "x", "dateDebutValidite": "bad", "dateFinValidite": 5}
         row["usages"] = [{"nom": ""}, "x", {"nom": "Usage", "id": 3, "concerneParticulier": True}]
-        result = evaluate({"zones": [row], "availability": availability("available", "bad")}, "AEP")
+        result = evaluate({"zones": [row], "availability": availability("available", "bad")}, "AEP", NOW)
         self.assertEqual((result.zone.order.order_id, result.zone.order.valid_from), (None, None))
         self.assertEqual([u.name for u in result.zone.uses], ["Usage"])
+        self.assertFalse(result.zone.uses_complete)
+        self.assertFalse(result.zone.order.open_ended)
         self.assertEqual(result.zone.uses[0].profiles, frozenset({"particulier"}))
         self.assertIsNone(result.as_of)
-        row["arrete"]["dateDebutValidite"] = "2026-12-01T00:00:00"
+        for text in ("2026-12-01garbage", "2026-12-01T12:00:00Z", "2026-13-01"):
+            row["arrete"]["dateDebutValidite"] = text
+            result = evaluate({"zones": [row], "availability": availability()}, "AEP", NOW)
+            self.assertIsNone(result.zone.order.valid_from, text)
+        row["arrete"] = {"dateDebutValidite": "2026-12-01", "dateFinValidite": "bad"}
+        order = evaluate({"zones": [row], "availability": availability()}, "AEP", NOW).zone.order
+        self.assertEqual((order.valid_from, order.valid_until, order.open_ended),
+                         (date(2026, 12, 1), None, False))
         naive = {"zones": [row], "availability": availability("available", "2026-12-16T01:30:33")}
-        self.assertIsNone(evaluate(naive, "AEP").as_of)
+        self.assertIsNone(evaluate(naive, "AEP", NOW).as_of)
 
 
 if __name__ == "__main__":
