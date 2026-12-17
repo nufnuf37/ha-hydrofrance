@@ -169,7 +169,7 @@ class RealUseTests(unittest.TestCase):
 
     def test_every_live_text_is_classified_without_guess(self):
         texts = list(real_texts())
-        self.assertGreater(len(texts), 80)
+        self.assertEqual(len(texts), 108)
         counts = {state: 0 for state in UsePermission}
         for text in texts:
             permission, _ = classify_text(text)
@@ -177,9 +177,8 @@ class RealUseTests(unittest.TestCase):
             self.assertEqual(permission is ALLOWED, text.strip() in LIVE_NO_LIMITATION, text)
             if isinstance(text, str) and text.lstrip().lower().startswith(("autoris", "réduction", "restriction")):
                 self.assertIs(permission, CONDITIONAL, text)
-        # Every state occurs on live data, conditional by far the most often.
-        self.assertTrue(all(counts.values()), counts)
-        self.assertGreater(counts[CONDITIONAL], counts[PROHIBITED] + counts[UNKNOWN])
+        # 108 live texts (complete captures and excerpts), every state observed.
+        self.assertEqual(counts, {CONDITIONAL: 84, PROHIBITED: 13, ALLOWED: 7, UNKNOWN: 4})
 
     def test_states_are_never_booleans(self):
         result = assess_theme(lookup("zones_v2_rennes_particulier_full.json"), "AEP", "Arroser")
@@ -258,10 +257,11 @@ class DegradedTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((result.permission, result.reason), (UNKNOWN, "invalid_confirmation"))
 
     def test_synthetic_use_without_theme_makes_a_theme_unknown(self):
-        found = with_uses(use("Pas de limitation sauf arrêté spécifique", 1),
-                          replace(use("Interdit", 2), theme=None))
-        result = assess_theme(found, "AEP", "Arroser")
-        self.assertEqual((result.permission, result.reason), (UNKNOWN, "theme_missing"))
+        for missing in (None, "", "  "):
+            found = with_uses(use("Pas de limitation sauf arrêté spécifique", 1),
+                              replace(use("Interdit", 2), theme=missing))
+            result = assess_theme(found, "AEP", "Arroser")
+            self.assertEqual((result.permission, result.reason), (UNKNOWN, "theme_missing"))
         by_name = assess(found, "AEP", lambda u: u.name == "Usage 1")
         self.assertEqual(by_name.permission, ALLOWED)
 
@@ -338,6 +338,8 @@ class ClassificationTests(unittest.TestCase):
             self.assertEqual(classify_text(text), (ALLOWED, "no_limitation_text"), repr(text))
         not_allowed = (free + "\u2026", free + "...", free + "..", free + " :", free + " !",
                        free + "\nsauf dimanche", free + "\u0336", free.replace("a", "a\u0336"),
+                       free.replace("s", "\u017f"), free.replace("fi", "\ufb01"), free + ".\u0301",
+                       "\u0301" + free, free.replace("de", "d\u0301e"),
                        "Pas de limitation sauf arrêté spécifique ; voir annexe")
         for text in not_allowed:
             self.assertNotEqual(classify_text(text)[0], ALLOWED, repr(text))

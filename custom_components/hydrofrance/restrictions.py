@@ -53,19 +53,22 @@ _CONDITIONS_START = re.compile(
 # Zero-width space separates words; joiners and BOM are dropped.
 _INVISIBLE: dict[int, str | None] = {
     0x200B: " ", 0x200C: None, 0x200D: None, 0x2060: None, 0xFEFF: None}
-# French accents only (grave, acute, circumflex, diaeresis, cedilla): any
-# other combining mark (strike-through, overlay...) makes the text unknown.
+# French accents only (grave, acute, circumflex, diaeresis, cedilla) on a
+# vowel or c: any other combining mark (strike-through, overlay, accent on
+# punctuation...) makes the text unknown.
 _ACCENTS = frozenset("\u0300\u0301\u0302\u0308\u0327")
+_ACCENTED = frozenset("aeiouyc")
 
 
 def _normalise(text: str) -> str | None:
     """Comparison form only: the original text is always kept as is."""
     folded = unicodedata.normalize("NFC", text).translate(_INVISIBLE)
-    folded = " ".join(folded.replace("\u2019", "'").split()).casefold()
+    # lower(), not casefold(): no compatibility folding (long s, ligatures).
+    folded = " ".join(folded.replace("\u2019", "'").split()).lower()
     kept = []
     for char in unicodedata.normalize("NFD", folded):
         if unicodedata.combining(char):
-            if char not in _ACCENTS:
+            if char not in _ACCENTS or not kept or kept[-1] not in _ACCENTED:
                 return None
             continue
         kept.append(char)
@@ -193,7 +196,7 @@ def assess(
     if not zone.uses_complete:
         # An unreadable entry could be one of the selected uses.
         return report(UsePermission.UNKNOWN, "uses_incomplete")
-    if needs_theme and any(use.theme is None for use in zone.uses):
+    if needs_theme and any(not (use.theme and use.theme.strip()) for use in zone.uses):
         return report(UsePermission.UNKNOWN, "theme_missing")
     items = tuple(assess_use(use) for use in zone.uses if select(use))
     if not items:

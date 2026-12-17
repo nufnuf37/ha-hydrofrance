@@ -30,7 +30,7 @@ Every result keeps the order text verbatim, with the theme, use name, profiles, 
    - sélection par thématique et usage sans thématique dans la zone → `unknown` (`theme_missing`) : il pourrait en faire partie ;
    - aucun usage sélectionné dans une liste complète → `unknown` (`use_not_listed`) ;
    - sinon, classement du texte de chaque usage.
-4. Classement du texte : comparaison sur une forme normalisée (NFC, espace de largeur nulle lue comme une espace, caractères de jointure retirés, espaces fusionnés, minuscules, accents français retirés, un seul point final ignoré), **ancrée au début du texte**. Une autre marque combinante (texte barré…) donne `unknown` (`unexpected_mark`) ; des points de suspension ou deux-points finaux empêchent toute phrase exacte. Le texte d'origine n'est jamais modifié.
+4. Classement du texte : comparaison sur une forme normalisée (NFC sans équivalences de compatibilité, espace de largeur nulle lue comme une espace, caractères de jointure retirés, espaces fusionnés, minuscules, accents français retirés sur une voyelle ou un c, un seul point final ignoré), **ancrée au début du texte**. Une autre marque combinante (texte barré…) donne `unknown` (`unexpected_mark`) ; des points de suspension ou deux-points finaux empêchent toute phrase exacte. Le texte d'origine n'est jamais modifié.
    - texte entier « interdit(e)(s) », « interdiction », « interdiction totale » → `prohibited` (`explicit_prohibition`) ;
    - texte entier « pas de limitation sauf arrêté (municipal) spécifique » → `allowed` (`no_limitation_text`) ;
    - commence par interdit / interdiction + autre texte → `conditional` (`prohibition_with_conditions`) ;
