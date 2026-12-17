@@ -24,6 +24,7 @@ CRS = "urn:ogc:def:crs:EPSG::4326"
 OUTPUT_FORMAT = "application/json; subtype=geojson"
 # A box wider than this is not a "nearby" search.
 MAX_BOX_DEGREES = 2.0
+BOX_DECIMALS = 5
 
 Line = tuple[tuple[float, float], ...]
 
@@ -50,14 +51,18 @@ def _position(value: Any) -> tuple[float, float] | None:
     lon, lat = value[0], value[1]
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in (lon, lat)):
         return None
-    lon, lat = float(lon), float(lat)
+    try:
+        lon, lat = float(lon), float(lat)
+    except OverflowError:
+        return None
     if not (math.isfinite(lon) and math.isfinite(lat) and -180 <= lon <= 180 and -90 <= lat <= 90):
         return None
     return (lon, lat)
 
 
 def _line(value: Any) -> Line | None:
-    if not isinstance(value, list) or not value:
+    # A trace needs at least two positions: a lone vertex is not a section.
+    if not isinstance(value, list) or len(value) < 2:
         return None
     points = [_position(item) for item in value]
     if any(point is None for point in points):
@@ -92,34 +97,34 @@ def parse_traces(payload: Any) -> TraceResult:
     if isinstance(matched, int) and not isinstance(matched, bool) and matched != len(features):
         # A truncated page would hide sections: refuse it rather than rank a part.
         raise ApiResponseError("Incomplete Sandre WFS response")
-    found: dict[str, SectionTrace | None] = {}
-    dropped = 0
-    for feature in features:
-        trace = _trace(feature)
-        if trace is None:
-            dropped += 1
-        elif trace.code in found:
-            # The same code twice is ambiguous: none of its features is used.
-            found[trace.code] = None
-            dropped += 1
-        else:
-            found[trace.code] = trace
-    sections = tuple(trace for trace in found.values() if trace is not None)
-    dropped += sum(1 for trace in found.values() if trace is None)
-    return TraceResult(sections, dropped)
+    # Codes are counted before any other check: a code seen twice is
+    # ambiguous even if one of its features is unreadable.
+    codes = [_code(feature) for feature in features]
+    seen: dict[str, int] = {}
+    for code in codes:
+        if code is not None:
+            seen[code] = seen.get(code, 0) + 1
+    sections: list[SectionTrace] = []
+    for code, feature in zip(codes, features):
+        trace = _trace(feature, code) if code is not None and seen[code] == 1 else None
+        if trace is not None:
+            sections.append(trace)
+    return TraceResult(tuple(sections), len(features) - len(sections))
 
 
-def _trace(feature: Any) -> SectionTrace | None:
+def _code(feature: Any) -> str | None:
     props = feature.get("properties") if isinstance(feature, dict) else None
     if not isinstance(props, dict) or props.get("TypEntVigiCru") != TRONCON_TYPE:
         return None
-    name = props.get("LbEntVigiCru")
-    code = props.get("CdEntVigiCru")
-    if not (isinstance(name, str) and name.strip() and isinstance(code, str)):
-        return None
     try:
-        code = normalize_section_code(code)
+        return normalize_section_code(props.get("CdEntVigiCru"))
     except ValueError:
+        return None
+
+
+def _trace(feature: dict[str, Any], code: str) -> SectionTrace | None:
+    name = feature["properties"].get("LbEntVigiCru")
+    if not (isinstance(name, str) and name.strip()):
         return None
     lines = parse_geometry(feature.get("geometry"))
     return None if lines is None else SectionTrace(code, name.strip(), lines)
@@ -133,8 +138,13 @@ def _box(south: float, west: float, north: float, east: float) -> str:
         raise ValueError("Invalid box")
     if north - south > MAX_BOX_DEGREES or east - west > MAX_BOX_DEGREES:
         raise ValueError("Box too large")
-    # WFS 2.0 with an EPSG URN: axis order latitude, longitude.
-    return ",".join(f"{v:.5f}" for v in values) + f",{CRS}"
+    # WFS 2.0 with an EPSG URN: axis order latitude, longitude. Rounded
+    # outwards, so the box sent always contains the box asked for.
+    scale = 10 ** BOX_DECIMALS
+    lows = (math.floor(south * scale), math.floor(west * scale))
+    highs = (math.ceil(north * scale), math.ceil(east * scale))
+    parts = (lows[0], lows[1], highs[0], highs[1])
+    return ",".join(f"{part / scale:.{BOX_DECIMALS}f}" for part in parts) + f",{CRS}"
 
 
 class SandreVicClient:

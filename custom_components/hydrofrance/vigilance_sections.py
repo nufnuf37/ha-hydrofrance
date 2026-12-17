@@ -16,7 +16,7 @@ import math
 import re
 from typing import Any
 
-from .api.sandre_vic import Line, SectionTrace
+from .api.sandre_vic import MAX_BOX_DEGREES, Line, SectionTrace
 from .api.vigicrues import normalize_section_code
 
 SEARCH_RADIUS_KM = 10.0
@@ -54,13 +54,21 @@ class SectionChoice:
 
 def search_box(latitude: float, longitude: float, radius_km: float = SEARCH_RADIUS_KM
                ) -> tuple[float, float, float, float]:
-    """South, west, north, east of a box containing the search circle."""
+    """South, west, north, east of a box containing the search circle.
+
+    Raises ValueError for a box the Sandre search does not accept: wider
+    than ``MAX_BOX_DEGREES`` or crossing the antimeridian (no French
+    section is there; manual entry stays available).
+    """
     if not (-80 <= latitude <= 80 and -180 <= longitude <= 180 and 0 < radius_km <= 50):
         raise ValueError("Invalid search point or radius")
     dlat = radius_km / _KM_PER_DEGREE
     dlon = radius_km / (_KM_PER_DEGREE * math.cos(math.radians(latitude)))
-    return (latitude - dlat, max(-180.0, longitude - dlon),
-            latitude + dlat, min(180.0, longitude + dlon))
+    if 2 * dlon > MAX_BOX_DEGREES or 2 * dlat > MAX_BOX_DEGREES:
+        raise ValueError("Search box too large")
+    if longitude - dlon < -180 or longitude + dlon > 180:
+        raise ValueError("Search box crosses the antimeridian")
+    return (latitude - dlat, longitude - dlon, latitude + dlat, longitude + dlon)
 
 
 def _segment_distance(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:

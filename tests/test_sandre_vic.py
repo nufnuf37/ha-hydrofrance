@@ -120,21 +120,30 @@ class Parsing(unittest.TestCase):
         self.assertEqual([s.code for s in result.sections], ["LC295"])
         self.assertEqual(result.dropped, 2)
 
+    def test_duplicate_with_unreadable_trace_is_still_ambiguous(self):
+        broken = feature(geometry={"type": "LineString", "coordinates": []})
+        for features in ((feature(), broken), (broken, feature())):
+            result = parse_traces(collection(*features))
+            self.assertEqual((result.sections, result.dropped), ((), 2))
+
     def test_geometry_validation(self):
         line = [[0.6, 47.3], [0.7, 47.4]]
         self.assertEqual(parse_geometry({"type": "MultiLineString", "coordinates": [line, line]}),
                          (((0.6, 47.3), (0.7, 47.4)),) * 2)
-        self.assertEqual(parse_geometry({"type": "LineString", "coordinates": [[1, 2, 3]]}), (((1.0, 2.0),),))
+        self.assertEqual(parse_geometry({"type": "LineString", "coordinates": [[1, 2, 3], [1, 3]]}),
+                         (((1.0, 2.0), (1.0, 3.0)),))
         for bad in (
             None, {}, {"type": "LineString", "coordinates": []},
             {"type": "MultiLineString", "coordinates": []},
             {"type": "MultiLineString", "coordinates": [line, []]},
-            {"type": "LineString", "coordinates": [[0.6]]},
-            {"type": "LineString", "coordinates": [[True, 47.3]]},
-            {"type": "LineString", "coordinates": [["0.6", 47.3]]},
-            {"type": "LineString", "coordinates": [[float("nan"), 47.3]]},
-            {"type": "LineString", "coordinates": [[181, 47.3]]},
-            {"type": "LineString", "coordinates": [[0.6, 91]]},
+            {"type": "LineString", "coordinates": [[0.6, 47.3]]},  # a lone vertex
+            {"type": "LineString", "coordinates": [[0.6], [0.7, 47.4]]},
+            {"type": "LineString", "coordinates": [[10 ** 400, 47.3], [0.7, 47.4]]},
+            {"type": "LineString", "coordinates": [[True, 47.3], [0.7, 47.4]]},
+            {"type": "LineString", "coordinates": [["0.6", 47.3], [0.7, 47.4]]},
+            {"type": "LineString", "coordinates": [[float("nan"), 47.3], [0.7, 47.4]]},
+            {"type": "LineString", "coordinates": [[181, 47.3], [0.7, 47.4]]},
+            {"type": "LineString", "coordinates": [[0.6, 91], [0.7, 47.4]]},
             {"type": "LineString", "coordinates": "0.6 47.3"},
         ):
             self.assertIsNone(parse_geometry(bad), bad)
@@ -146,15 +155,15 @@ class Client(unittest.TestCase):
 
     def test_request_parameters(self):
         api, session = client(Response(data=fixture("troncons_tours_bbox.json")))
-        result = self.run_async(api.sections_in_box(47.30437, 0.56205, 47.48423, 0.82775))
+        result = self.run_async(api.sections_in_box(47.304368, 0.562051, 47.484232, 0.827749))
         self.assertEqual(len(result.sections), 4)
         url, params = session.calls[0]
         self.assertEqual(url, WFS_URL)
         self.assertEqual(params["TYPENAMES"], LAYER)
         self.assertEqual(params["OUTPUTFORMAT"], OUTPUT_FORMAT)
         self.assertEqual(params["SRSNAME"], CRS)
-        # Latitude first with an EPSG URN.
-        self.assertEqual(params["BBOX"], f"47.30437,0.56205,47.48423,0.82775,{CRS}")
+        # Latitude first with an EPSG URN, rounded outwards.
+        self.assertEqual(params["BBOX"], f"47.30436,0.56205,47.48424,0.82775,{CRS}")
 
     def test_rejects_bad_boxes_before_any_request(self):
         api, session = client()

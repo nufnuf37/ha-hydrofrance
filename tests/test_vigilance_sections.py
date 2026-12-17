@@ -64,8 +64,10 @@ class Box(unittest.TestCase):
         self.assertAlmostEqual(half_width, 10, places=6)
 
     def test_invalid_search(self):
-        for args in ((91, 0), (0, 181), (85, 0), (47, 1, 0), (47, 1, 51)):
-            with self.assertRaises(ValueError):
+        # Out of range, too wide for the Sandre search, or across the antimeridian.
+        for args in ((91, 0), (0, 181), (85, 0), (47, 1, 0), (47, 1, 51), (80, 1, 50), (75, 1, 30),
+                     (-17.5, 179.99), (-17.5, -179.99)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
                 search_box(*args)
 
 

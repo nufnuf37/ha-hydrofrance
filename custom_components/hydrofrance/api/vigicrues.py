@@ -284,12 +284,26 @@ class VigicruesClient:
         return parse_bulletin(await self._http.get(VIGILANCE_URL), retrieved_at)
 
     async def sections(self) -> dict[str, str]:
-        """All vigilance sections of the reference list, code to name."""
+        """All vigilance sections of the reference list, code to name.
+
+        A code listed twice with different names is ambiguous and left out.
+        An answer without any readable section raises: an empty reference
+        list would make every section look unknown (#58).
+        """
         result: dict[str, str] = {}
+        ambiguous: set[str] = set()
         for row in _entities(await self._http.get(TRONCONS_URL)):
             code, name = _text(row.get("CdEntVigiCru")), _text(row.get("LbEntVigiCru"))
-            if code and name and row.get("TypEntVigiCru") == TRONCON_TYPE:
-                result[code] = name
+            if not (code and name and row.get("TypEntVigiCru") == TRONCON_TYPE):
+                continue
+            code = code.upper()
+            if result.get(code, name) != name:
+                ambiguous.add(code)
+            result[code] = name
+        for code in ambiguous:
+            result.pop(code)
+        if not result:
+            raise ApiResponseError("Empty Vigicrues section list")
         return result
 
     async def section(self, code: str) -> Section:
