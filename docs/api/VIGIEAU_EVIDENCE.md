@@ -41,10 +41,13 @@ Base : `https://api.vigieau.gouv.fr/api`. Toutes les réponses sont en `applicat
 | `/arretes_restrictions` sans date | HTTP 200, `[]` | — |
 | `/arretes_restrictions?date=2026-12-17` | HTTP 200, 67 arrêtés `publie`, tous niveaux, dont 971, 972 et 974 | — |
 | `/departements` et `/departements?date=2026-12-17` | HTTP 404 « Date non disponible. » | — |
+| `/zones/v2?commune=35238&profil=particulier` (Rennes), 09 h 35 UTC | HTTP 200, réponse complète : 12, 11 et 9 usages (SUP, SOU, AEP), dont arrosage, piscines et lavage | `zones_v2_rennes_particulier_full.json` |
+| `/zones/v2?lat=43.6602&lon=0.5673&profil=particulier` (centre public d'Auch), 09 h 35 UTC | HTTP 200, réponse complète : AEP 12 et SUP 16 usages en `crise`, SOU `unavailable` | `zones_v2_auch_centre_point_full.json` |
+| `/zones/v2?commune=97411&profil=particulier` (Saint-Denis), 09 h 35 UTC | HTTP 200, réponse complète : 10, 11 et 11 usages ; textes « Autorisation… » et « Pas de limitation sauf arrêté municipal spécifique » | `zones_v2_saint_denis_reunion_full.json` |
 
-Les extraits ne gardent que quelques usages par zone ; `_usages_total` conserve le nombre réel. Aucune valeur n'a été modifiée. Les cas construits dans `tests/test_vigieau.py` sont marqués « synthetic ».
+Les trois réponses complètes (`*_full.json`, 17 décembre 2026 à 09 h 35 UTC, même protocole en lecture seule) servent aux permissions par usage de #56 ([RESTRICTIONS.md](../RESTRICTIONS.md)) ; elles n'ont pas été modifiées. Une première sonde de relevé des textes, à 09 h 17 UTC, a aussi lu Rennes sans profil. Les extraits ne gardent que quelques usages par zone ; `_usages_total` conserve le nombre réel. Aucune valeur n'a été modifiée. Les cas construits dans `tests/test_vigieau.py` sont marqués « synthetic ».
 
-The fixtures are unmodified excerpts (uses cut, with `_usages_total` keeping the real count). Cases built in the test module are marked synthetic.
+Three complete, unmodified responses (`*_full.json`, 17 December 2026 09:35 UTC) back the per-use permissions of #56. The fixtures are unmodified excerpts (uses cut, with `_usages_total` keeping the real count). Cases built in the test module are marked synthetic.
 
 ## Sémantique / Semantics
 
@@ -52,7 +55,7 @@ The fixtures are unmodified excerpts (uses cut, with `_usages_total` keeping the
 - **Profils** : `particulier`, `entreprise`, `collectivite`, `exploitation`. Le profil filtre les usages selon les drapeaux `concerneParticulier`, `concerneEntreprise`, `concerneCollectivite` et `concerneExploitation`. Un profil inconnu n'est pas rejeté : il vide les usages.
 - **Origine de l'eau** : `type` vaut `AEP` (eau potable), `SUP` (eaux superficielles) ou `SOU` (eaux souterraines). L'API ne dit pas quelle ressource alimente un point : un puits privé relève de SOU, le réseau public d'AEP. Ce choix revient à l'utilisateur (#54).
 - **Niveaux** : `vigilance`, `alerte`, `alerte_renforcee`, `crise`. Une zone de niveau élevé peut contenir un usage « Pas de limitation sauf arrêté spécifique » : le niveau de zone ne qualifie pas chaque usage.
-- **Usages** : `thematique` (Arroser, Nettoyer, Remplir ou vidanger, Irriguer, Prélever…), `nom` et `description`. **Les conditions, horaires et exceptions n'existent qu'en texte libre** (« Interdit, sauf de 20 h à 8 h… »). Aucun champ structuré ne porte d'horaire. #56 devra garder le texte et ne pas le réduire à un booléen.
+- **Usages** : `thematique` (Arroser, Nettoyer, Remplir ou vidanger, Irriguer, Prélever…), `nom` et `description`. **Les conditions, horaires et exceptions n'existent qu'en texte libre** (« Interdit, sauf de 20 h à 8 h… »). Aucun champ structuré ne porte d'horaire. #56 garde le texte et ne le réduit pas à un booléen : voir [RESTRICTIONS.md](../RESTRICTIONS.md).
 - **Arrêtés** : `arrete.dateDebutValidite` et `dateFinValidite` à minuit UTC (`…T00:00:00.000Z`), lus comme des dates calendaires. `dateFinValidite` peut être nul (arrêté sans fin). Les champs `cheminFichier` et `cheminFichierArreteCadre` donnent l'URL des PDF officiels.
 - **Disponibilité** (`availability`, propre à la v2) : `confirmed_none`, `available` ou `unavailable` **par type d'eau**, avec `asOf` (ISO 8601 UTC) et `sourceRevision`. `officialUrl` est toujours nul dans les réponses observées.
 - **Couverture** : métropole et outre-mer (arrêtés 971, 972 et 974 en vigueur, réponse réelle à Saint-Denis). En mer et pour une commune inconnue, la réponse est `unavailable`.

@@ -1,0 +1,417 @@
+{
+ "_source": "GET /api/zones/v2?commune=97411&profil=particulier (Saint-Denis, La Réunion) — complete response; \"Autorisation\" and \"Pas de limitation sauf arrêté municipal spécifique\" — 17 Dec 2026 09:35 UTC, api.vigieau.gouv.fr",
+ "status": 200,
+ "response": {
+  "zones": [
+   {
+    "id": 9505039,
+    "nom": "bassin du nord Saint Denis",
+    "code": "04_974_11",
+    "type": "SUP",
+    "arrete": {
+     "id": 38497,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38497/0a8613a2-15a0-4f28-89c6-665a8b7af184/Arr%C3%83%C2%AAt%C3%83%C2%A9%20n%C3%82%C2%B02026-2094%20du%2012%20novembre%202026_75%25.pdf",
+     "dateFinValidite": null,
+     "dateDebutValidite": "2026-11-19T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-cadre/30493/Arr%C3%83%C2%AAt%C3%83%C2%A9%20n%C3%82%C2%B02024-2657%20du%2011%2012%202024.pdf"
+    },
+    "usages": [
+     {
+      "id": 2734656,
+      "nom": "Arrosage des espaces verts publics et privés",
+      "thematique": "Arroser",
+      "description": "Interdiction\nSauf les espaces récemment aménagés, qui peuvent être arrosés de 18h à 8h",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2734658,
+      "nom": "Lavage des bâtiments, façades, toitures, trottoirs, voiries et autres surfaces imperméabilisées‍ (dont les cours)",
+      "thematique": "Nettoyer",
+      "description": "Interdiction\nSauf si réalisé par une collectivité ou une entreprise de nettoyage professionnel",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2734659,
+      "nom": "Lavage des véhicules, engins, bateaux (hors station de lavage)",
+      "thematique": "Nettoyer",
+      "description": "Interdiction\nA titre privé à domicile",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2734660,
+      "nom": "Remplissage et du maintien du niveau des plans d’eau de loisirs et piscines privées",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdiction\nSauf remise à niveau et 1er remplissage si le chantier avait débuté avant les premières restrictions",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2734661,
+      "nom": "Arrosage des jardins potagers ‍",
+      "thematique": "Arroser",
+      "description": "Interdiction entre 6 h et 20 h",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2734662,
+      "nom": "‍Arrosage des pelouses",
+      "thematique": "Arroser",
+      "description": "Interdiction",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2734663,
+      "nom": "Alimentation des fontaines publiques et privées d’ornement‍",
+      "thematique": "Alimenter des fontaines et autres usages de loisirs",
+      "description": "Interdiction\nL’alimentation des fontaines publiques et privées en circuit ouvert est interdite sauf impossibilité technique",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2734666,
+      "nom": "Prélèvement d’eau pour l’alimentation en eau potable des populations (usages prioritaires : santé, salubrité, sécurité civile)‍",
+      "thematique": "Prélever",
+      "description": "Pas de limitation sauf arrêté municipal spécifique",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2734668,
+      "nom": "Lavage des véhicules en station de lavage‍",
+      "thematique": "Nettoyer",
+      "description": "Autorisation\nUniquement sur les pistes équipées de haute-pression ou équipées de système de recyclage (minimum 70 % d’eau recyclée) ou portique programmé ECO sur ouverture partielle",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2734669,
+      "nom": "Travaux en cours d’eau‍",
+      "thematique": "Travaux et activités en cours d'eau",
+      "description": "Restriction\nReport des travaux sauf après déclaration au service de la police de l’eau de la DEAL, pour les cas suivants :\n– situation d’assec total\n– pour des raisons de sécurité publique\n– dans le cas d’une restauration, renaturation du cours d’eau",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2734673,
+      "nom": "Prélèvements à usage domestique dans le milieu naturel",
+      "thematique": "Prélever",
+      "description": "Interdiction des prélèvements à usage domestique dans le milieu naturel.",
+      "concerneEntreprise": false,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     }
+    ],
+    "idSandre": 744,
+    "departement": "974",
+    "niveauGravite": "alerte_renforcee",
+    "ressourceInfluencee": false,
+    "gid": 744,
+    "CdZAS": "04_974_11",
+    "LbZAS": "bassin du nord Saint Denis",
+    "TypeZAS": "SUP"
+   },
+   {
+    "id": 9505047,
+    "nom": "nappe du nord Saint Denis",
+    "code": "04_974_11",
+    "type": "SOU",
+    "arrete": {
+     "id": 38497,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38497/0a8613a2-15a0-4f28-89c6-665a8b7af184/Arr%C3%83%C2%AAt%C3%83%C2%A9%20n%C3%82%C2%B02026-2094%20du%2012%20novembre%202026_75%25.pdf",
+     "dateFinValidite": null,
+     "dateDebutValidite": "2026-11-19T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-cadre/30493/Arr%C3%83%C2%AAt%C3%83%C2%A9%20n%C3%82%C2%B02024-2657%20du%2011%2012%202024.pdf"
+    },
+    "usages": [
+     {
+      "id": 2733868,
+      "nom": "Arrosage des espaces verts publics et privés",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 18h.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2733870,
+      "nom": "Lavage des bâtiments, façades, toitures, trottoirs, voiries et autres surfaces imperméabilisées‍ (dont les cours)",
+      "thematique": "Nettoyer",
+      "description": "Interdiction\nSauf si réalisé par une collectivité ou une entreprise de nettoyage professionnel",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2733871,
+      "nom": "Lavage des véhicules, engins, bateaux (hors station de lavage)",
+      "thematique": "Nettoyer",
+      "description": "Interdiction\nA titre privé à domicile",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2733872,
+      "nom": "Remplissage et du maintien du niveau des plans d’eau de loisirs et piscines privées",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdiction\nSauf remise à niveau et 1er remplissage si le chantier avait débuté avant les premières restrictions",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2733873,
+      "nom": "Arrosage des jardins potagers ‍",
+      "thematique": "Arroser",
+      "description": "Interdiction entre 8 h et 18 h",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2733874,
+      "nom": "‍Arrosage des pelouses",
+      "thematique": "Arroser",
+      "description": "Interdiction",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2733875,
+      "nom": "Alimentation des fontaines publiques et privées d’ornement‍",
+      "thematique": "Alimenter des fontaines et autres usages de loisirs",
+      "description": "Interdiction\nL’alimentation des fontaines publiques et privées en circuit ouvert est interdite sauf impossibilité technique",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2733878,
+      "nom": "Prélèvement d’eau pour l’alimentation en eau potable des populations (usages prioritaires : santé, salubrité, sécurité civile)‍",
+      "thematique": "Prélever",
+      "description": "Pas de limitation sauf arrêté municipal spécifique",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2733880,
+      "nom": "Lavage des véhicules en station de lavage‍",
+      "thematique": "Nettoyer",
+      "description": "Autorisation\nUniquement sur les pistes équipées de haute-pression ou équipées de système de recyclage (minimum 70 % d’eau recyclée) ou portique programmé ECO sur ouverture partielle",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2733881,
+      "nom": "Travaux en cours d’eau‍",
+      "thematique": "Travaux et activités en cours d'eau",
+      "description": "Restriction\nLimitation au maximum des risques de perturbation des milieux aquatiques",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2733885,
+      "nom": "Prélèvements à usage domestique dans le milieu naturel",
+      "thematique": "Prélever",
+      "description": "Réduction des prélèvements à usage domestique dans le milieu naturel de 50 %.",
+      "concerneEntreprise": false,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     }
+    ],
+    "idSandre": 830,
+    "departement": "974",
+    "niveauGravite": "alerte",
+    "ressourceInfluencee": false,
+    "gid": 830,
+    "CdZAS": "04_974_11",
+    "LbZAS": "nappe du nord Saint Denis",
+    "TypeZAS": "SOU"
+   },
+   {
+    "id": 9505077,
+    "nom": "bassin du nord Saint Denis",
+    "code": "04_974_11",
+    "type": "AEP",
+    "arrete": {
+     "id": 38497,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38497/0a8613a2-15a0-4f28-89c6-665a8b7af184/Arr%C3%83%C2%AAt%C3%83%C2%A9%20n%C3%82%C2%B02026-2094%20du%2012%20novembre%202026_75%25.pdf",
+     "dateFinValidite": null,
+     "dateDebutValidite": "2026-11-19T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-cadre/30493/Arr%C3%83%C2%AAt%C3%83%C2%A9%20n%C3%82%C2%B02024-2657%20du%2011%2012%202024.pdf"
+    },
+    "usages": [
+     {
+      "id": 2734656,
+      "nom": "Arrosage des espaces verts publics et privés",
+      "thematique": "Arroser",
+      "description": "Interdiction\nSauf les espaces récemment aménagés, qui peuvent être arrosés de 18h à 8h",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2734658,
+      "nom": "Lavage des bâtiments, façades, toitures, trottoirs, voiries et autres surfaces imperméabilisées‍ (dont les cours)",
+      "thematique": "Nettoyer",
+      "description": "Interdiction\nSauf si réalisé par une collectivité ou une entreprise de nettoyage professionnel",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2734659,
+      "nom": "Lavage des véhicules, engins, bateaux (hors station de lavage)",
+      "thematique": "Nettoyer",
+      "description": "Interdiction\nA titre privé à domicile",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2734660,
+      "nom": "Remplissage et du maintien du niveau des plans d’eau de loisirs et piscines privées",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdiction\nSauf remise à niveau et 1er remplissage si le chantier avait débuté avant les premières restrictions",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2734661,
+      "nom": "Arrosage des jardins potagers ‍",
+      "thematique": "Arroser",
+      "description": "Interdiction entre 6 h et 20 h",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2734662,
+      "nom": "‍Arrosage des pelouses",
+      "thematique": "Arroser",
+      "description": "Interdiction",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2734663,
+      "nom": "Alimentation des fontaines publiques et privées d’ornement‍",
+      "thematique": "Alimenter des fontaines et autres usages de loisirs",
+      "description": "Interdiction\nL’alimentation des fontaines publiques et privées en circuit ouvert est interdite sauf impossibilité technique",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2734666,
+      "nom": "Prélèvement d’eau pour l’alimentation en eau potable des populations (usages prioritaires : santé, salubrité, sécurité civile)‍",
+      "thematique": "Prélever",
+      "description": "Pas de limitation sauf arrêté municipal spécifique",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2734668,
+      "nom": "Lavage des véhicules en station de lavage‍",
+      "thematique": "Nettoyer",
+      "description": "Autorisation\nUniquement sur les pistes équipées de haute-pression ou équipées de système de recyclage (minimum 70 % d’eau recyclée) ou portique programmé ECO sur ouverture partielle",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2734669,
+      "nom": "Travaux en cours d’eau‍",
+      "thematique": "Travaux et activités en cours d'eau",
+      "description": "Restriction\nReport des travaux sauf après déclaration au service de la police de l’eau de la DEAL, pour les cas suivants :\n– situation d’assec total\n– pour des raisons de sécurité publique\n– dans le cas d’une restauration, renaturation du cours d’eau",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     }
+    ],
+    "idSandre": 744,
+    "departement": "974",
+    "niveauGravite": "alerte_renforcee",
+    "ressourceInfluencee": false,
+    "gid": 744,
+    "CdZAS": "04_974_11",
+    "LbZAS": "bassin du nord Saint Denis",
+    "TypeZAS": "AEP"
+   }
+  ],
+  "availability": {
+   "AEP": {
+    "status": "available",
+    "asOf": "2026-12-17T01:35:13.953Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SUP": {
+    "status": "available",
+    "asOf": "2026-12-17T01:35:13.953Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SOU": {
+    "status": "available",
+    "asOf": "2026-12-17T01:35:13.953Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   }
+  }
+ }
+}

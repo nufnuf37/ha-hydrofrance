@@ -1,0 +1,354 @@
+{
+ "_source": "GET /api/zones/v2?lat=43.6602&lon=0.5673&profil=particulier — public API Géo centre of Auch (32013), complete response; crise zone with \"Pas de limitation sauf arrêté spécifique\" — 17 Dec 2026 09:35 UTC, api.vigieau.gouv.fr",
+ "status": 200,
+ "response": {
+  "zones": [
+   {
+    "id": 9503098,
+    "nom": "Neste",
+    "code": null,
+    "type": "AEP",
+    "arrete": {
+     "id": 38420,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38420/541e97b5-a3e6-4059-9daf-e3bf57651033/AP_32-2026-10-30-00005_Secheresse_RestrictionsEauPotable.pdf",
+     "dateFinValidite": "2027-02-28T00:00:00.000Z",
+     "dateDebutValidite": "2026-11-01T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-cadre/30456/ACI_Neste_RG_signeetannexes.pdf"
+    },
+    "usages": [
+     {
+      "id": 2705984,
+      "nom": "Abreuvement des animaux",
+      "thematique": "Abreuver",
+      "description": "Pas de limitation sauf arrêté spécifique",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2705985,
+      "nom": "Alimentation des fontaines publiques et privées d'ornement en circuit ouvert",
+      "thematique": "Alimenter des fontaines et autres usages de loisirs",
+      "description": "Interdiction totale",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2705987,
+      "nom": "Arrosage des jardins potagers",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 20h.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2705988,
+      "nom": "Arrosage des terrains de sport dont aires et centre équestre, hippodrome, circuit moto-cross et vtt",
+      "thematique": "Arroser",
+      "description": "Interdiction totale\n",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2705989,
+      "nom": "Arrosage pelouses, massifs fleuris, jardin d'agrément, arrosage espaces verts, golfs particuliers",
+      "thematique": "Arroser",
+      "description": "Interdiction totale (sauf arbres et arbustes de moins de 3 ans -  limité à 2 fois par semaine de 20h00 à 8h00, sous réserve de restrictions plus strictes)",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2705991,
+      "nom": "Installations de production d'électricité d'origine hydraulique",
+      "thematique": "Installations de production d'électricité",
+      "description": "Le fonctionnement par éclusées, des centrales hydroélectriques est interdit du 1er juin au 31 octobre sauf exceptions listées dans l'arrêté préfectoral.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2705992,
+      "nom": "Lavage de véhicules et engins nautiques par des professionnels",
+      "thematique": "Nettoyer",
+      "description": "Interdiction totale sauf impératif sanitaire.\r\nAffichage obligatoire de l'arrêté de restriction en vigueur.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2705993,
+      "nom": "Lavage de véhicules et engins nautiques privés chez les particuliers",
+      "thematique": "Nettoyer",
+      "description": "Interdiction totale sauf impératif sanitaire",
+      "concerneEntreprise": false,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2705994,
+      "nom": "Nettoyage des façades, toitures, trottoirs et autres surfaces imperméabilisées",
+      "thematique": "Nettoyer",
+      "description": "Interdiction totale sauf impératif sanitaire et sécuritaire ",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2705995,
+      "nom": "Remplissage de piscines familiales",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdiction totale",
+      "concerneEntreprise": false,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2705996,
+      "nom": "Remplissage des piscines accueillant du public",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdiction totale, sauf impératif sanitaire soumis à validation de l'Agence Régionale de Santé.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2705997,
+      "nom": "Vidange de piscines (y compris accueillant du public)",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdiction totale. Voir arrêté préfectoral.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     }
+    ],
+    "idSandre": null,
+    "departement": "32",
+    "niveauGravite": "crise",
+    "ressourceInfluencee": false,
+    "gid": null,
+    "CdZAS": null,
+    "LbZAS": "Neste",
+    "TypeZAS": "AEP"
+   },
+   {
+    "id": 9503085,
+    "nom": "Bassin du Gers non réalimenté",
+    "code": "2921",
+    "type": "SUP",
+    "arrete": {
+     "id": 38602,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38602/90b2bffd-3b2a-4dfe-ad92-34b4421947e7/AP_32-2026-12-04-00003_Secheresse_MN_Neste_Vf.pdf",
+     "dateFinValidite": "2027-02-28T00:00:00.000Z",
+     "dateDebutValidite": "2026-12-05T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-cadre/30456/ACI_Neste_RG_signeetannexes.pdf"
+    },
+    "usages": [
+     {
+      "id": 2766481,
+      "nom": "Abreuvement des animaux",
+      "thematique": "Abreuver",
+      "description": "Pas de limitation sauf arrêté spécifique",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2766482,
+      "nom": "Alimentation des fontaines publiques et privées d'ornement en circuit ouvert",
+      "thematique": "Alimenter des fontaines et autres usages de loisirs",
+      "description": "Interdiction totale",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2766484,
+      "nom": "Arrosage des jardins potagers",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 20h.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2766485,
+      "nom": "Arrosage des terrains de sport dont aires et centre équestre, hippodrome, circuit moto-cross et vtt",
+      "thematique": "Arroser",
+      "description": "Interdiction totale\n",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2766486,
+      "nom": "Arrosage pelouses, massifs fleuris, jardin d'agrément, arrosage espaces verts, golfs particuliers",
+      "thematique": "Arroser",
+      "description": "Interdiction totale (sauf arbres et arbustes de moins de 3 ans -  limité à 2 fois par semaine de 20h00 à 8h00, sous réserve de restrictions plus strictes)",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2766488,
+      "nom": "Installations de production d'électricité d'origine hydraulique",
+      "thematique": "Installations de production d'électricité",
+      "description": "Le fonctionnement par éclusées, des centrales hydroélectriques est interdit du 1er juin au 31 octobre sauf exceptions listées dans l'arrêté préfectoral.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2766490,
+      "nom": "Lavage de véhicules et engins nautiques par des professionnels",
+      "thematique": "Nettoyer",
+      "description": "Interdiction totale sauf impératif sanitaire.\r\nAffichage obligatoire de l'arrêté de restriction en vigueur.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2766491,
+      "nom": "Lavage de véhicules et engins nautiques privés chez les particuliers",
+      "thematique": "Nettoyer",
+      "description": "Interdiction totale sauf impératif sanitaire",
+      "concerneEntreprise": false,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2766492,
+      "nom": "Manoeuvres des vannes d'installations hydrauliques ",
+      "thematique": "Ouvrages hydrauliques",
+      "description": "Interdites du 1er juin au 31 octobre sauf exceptions listées dans l'arrêté préfectoral.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2766493,
+      "nom": "Navigation fluviale",
+      "thematique": "Travaux et activités en cours d'eau",
+      "description": "Voir arrêtés départementaux relatifs aux règlements de police de la navigation. Privilégier le regroupement des bateaux pour le passage des écluses.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2766494,
+      "nom": "Nettoyage des façades, toitures, trottoirs et autres surfaces imperméabilisées",
+      "thematique": "Nettoyer",
+      "description": "Interdiction totale sauf impératif sanitaire et sécuritaire ",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2766495,
+      "nom": "Remplissage de piscines familiales",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdiction totale",
+      "concerneEntreprise": false,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2766496,
+      "nom": "Remplissage des piscines accueillant du public",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdiction totale, sauf impératif sanitaire soumis à validation de l'Agence Régionale de Santé.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2766497,
+      "nom": "Remplissage des plans d’eau ",
+      "thematique": "Remplir ou vidanger",
+      "description": "Le remplissage des retenues est interdit dès le niveau d’alerte,hors de cette période.\nLacs tampons : mêmes restrictions que l’irrigation en cours d’eau.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2766498,
+      "nom": "Vidange de piscines (y compris accueillant du public)",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdiction totale. Voir arrêté préfectoral.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2766499,
+      "nom": "Vidange totale de plans d'eau vers le réseau hydrographique",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdiction totale sauf autorisation administrative",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     }
+    ],
+    "idSandre": 2921,
+    "departement": "32",
+    "niveauGravite": "crise",
+    "ressourceInfluencee": false,
+    "gid": 2921,
+    "CdZAS": "2921",
+    "LbZAS": "Bassin du Gers non réalimenté",
+    "TypeZAS": "SUP"
+   }
+  ],
+  "availability": {
+   "AEP": {
+    "status": "available",
+    "asOf": "2026-12-17T01:35:13.953Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SUP": {
+    "status": "available",
+    "asOf": "2026-12-17T01:35:13.953Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SOU": {
+    "status": "unavailable",
+    "asOf": null,
+    "sourceRevision": "169568",
+    "officialUrl": null
+   }
+  }
+ }
+}

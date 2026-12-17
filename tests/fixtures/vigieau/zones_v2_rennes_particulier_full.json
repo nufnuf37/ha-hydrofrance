@@ -1,0 +1,417 @@
+{
+ "_source": "GET /api/zones/v2?commune=35238&profil=particulier (Rennes) — complete response, every use kept; arrosage, piscine and lavage — 17 Dec 2026 09:35 UTC, api.vigieau.gouv.fr",
+ "status": 200,
+ "response": {
+  "zones": [
+   {
+    "id": 9503121,
+    "nom": "Secteur milieux aquatiques 3 - Bassin de la Vilaine Nord-Meu_ZA_ESO",
+    "code": "53_35_3",
+    "type": "SUP",
+    "arrete": {
+     "id": 38595,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38595/c0641781-c711-41d2-ac65-e399b3a21f82/20261130_AP_secheresse-35_crise-nord_AR-sud.pdf",
+     "dateFinValidite": "2027-01-16T00:00:00.000Z",
+     "dateDebutValidite": "2026-12-01T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net//arrete-cadre/30392/Ille-et-Vilaine%20ACS%202023-07-28-00002_compressed.pdf"
+    },
+    "usages": [
+     {
+      "id": 2763694,
+      "nom": "Arrosage des pelouses, espaces verts, massifs floraux ou arbustifs, etc (ressources \"autres\"  [eaux usées traitées, eaux de pluies, eau de process])",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 20h.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763695,
+      "nom": "Arrosage des pelouses, espaces verts, massifs floraux ou arbustifs, y compris en pot et en cimetière",
+      "thematique": "Arroser",
+      "description": "Interdit, sauf de 20 h à 8 h pour les jeunes plantations d’arbres et d’arbustes de moins de 1 an plantés en pleine terre par arrosage localisé (au pied-à-pied ou au goutte à goutte) ; et les arbres et arbustes ou plants bénéficiant d’un titre\r\nou label de protection juridique : label arbre\r\nremarquable de France, jardins remarquables (label du ministère de la culture), parcs et jardins classés ou inscrits au titre des monuments historiques.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763707,
+      "nom": "Manœuvre des vannes sur des ouvrages hydrauliques",
+      "thematique": "Ouvrages hydrauliques",
+      "description": "interdit sauf barrages ayant pour vocation le soutien d’étiage et/ou l’alimentation en eau potable.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763708,
+      "nom": "Nettoyage de la voirie (chaussées, trottoirs, caniveaux…), Y compris travaux routiers",
+      "thematique": "Nettoyer",
+      "description": "Interdit sauf si réalisé par une collectivité ou une\r\nentreprise de nettoyage professionnel.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763709,
+      "nom": "Nettoyage des bateaux (Y compris par dispositifs mobiles) EN aire de carénage professionnelle",
+      "thematique": "Nettoyer",
+      "description": "Autorisé en aire de carénage pour hivernage à partir du 1er septembre ou pour préparation de mise en peinture/antifouling de la coque non reportable pour les navires de pêche professionnelle.\r\n\r\nL’arrêté de restriction en cours et une information sur le dispositif de recyclage et les volumes d’eau consommés par cycle de nettoyage doit être affiché à la vue\r\ndes utilisateurs. L’arrêté doit aussi être affiché à la capitainerie de chaque port.Le gestionnaire de la station assure un suivi bi-mensuel des volumes totaux consommés en distinguant les ressources en eau utilisées.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763710,
+      "nom": "Nettoyage des façades, terrasses, murs, escaliers, et vitres des locaux et bâtiments prof., tombes",
+      "thematique": "Nettoyer",
+      "description": "Interdit sauf travaux préparatoires à un ravalement de façade\r\npour les professionnels équipés de lances à haute pression.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763711,
+      "nom": "Nettoyage des véhicules roulants (Y compris par dispositifs mobiles) EN station de lavage",
+      "thematique": "Nettoyer",
+      "description": "Interdit, sauf une piste de lavage de lance haute-pression sur deux\r\n(maintenue ouverte si une seule piste) et par nettoyage par portiques équipés d’un recyclage\r\ndes eaux pour le poste de nettoyage utilisé\r\n\r\nNe sont pas concernés par ces restrictions, les véhicules suivants (enjeux sanitaire) : engins agricoles, véhicules vétérinaires ou technique (bétonnières, matériels\r\nagricoles liés aux moissons et ensilage) ou liée à la sécurité.\r\n\r\nL’arrêté de restriction en cours et une information sur le dispositif de recyclage et les volumes d’eau consommés par cycle de nettoyage doivent être affichés à la vue des utilisateurs au niveau de chaque monnayeur. L'affichage doit être conforme au modèle de signalétique figurant en annexe n°5 de l'arrêté cadre sécheresse 35 et mis à jour dans les 24h après la publication de l'arrêté qui entre en vigueur.\r\n\r\nLe gestionnaire de la station assure un suivi bi-mensuel des volumes totaux consommés en distinguant les ressources\r\nen eau utilisées.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763712,
+      "nom": "Nettoyage véhicules et bateaux (Y compris par dispositifs mobiles) HORS station de lavage",
+      "thematique": "Nettoyer",
+      "description": "Interdiction, sauf pour le rinçage des moteurs de bateau.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763714,
+      "nom": "Piscines familiales privées, dont bains à remous, et communes en résidences privées",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdit sauf remplissage lié à la sécurité de l’ouvrage, notamment premier remplissage des piscines enterrées, si\r\nle chantier avait commencé avant les premières restrictions « sécheresse ».",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2763715,
+      "nom": "Potagers bac et jardin; et serres en pleine-terre non équipées de goutte-à-goutte ou micro-aspersion",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 20h.",
+      "concerneEntreprise": false,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2763716,
+      "nom": "Remplissage des plans d’eau",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdit",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763719,
+      "nom": "Vidange des plans d’eau",
+      "thematique": "Remplir ou vidanger",
+      "description": "interdit sauf barrages ayant pour vocation le soutien d’étiage et/ou l’alimentation en eau potable.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     }
+    ],
+    "idSandre": 1341,
+    "departement": "35",
+    "niveauGravite": "alerte_renforcee",
+    "ressourceInfluencee": false,
+    "gid": 1341,
+    "CdZAS": "53_35_3",
+    "LbZAS": "Secteur milieux aquatiques 3 - Bassin de la Vilaine Nord-Meu_ZA_ESO",
+    "TypeZAS": "SUP"
+   },
+   {
+    "id": 9503123,
+    "nom": "Secteur milieux aquatiques 3 - Bassin de la Vilaine Nord-Meu_ZA_ESO",
+    "code": "53_35_3",
+    "type": "SOU",
+    "arrete": {
+     "id": 38595,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38595/c0641781-c711-41d2-ac65-e399b3a21f82/20261130_AP_secheresse-35_crise-nord_AR-sud.pdf",
+     "dateFinValidite": "2027-01-16T00:00:00.000Z",
+     "dateDebutValidite": "2026-12-01T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net//arrete-cadre/30392/Ille-et-Vilaine%20ACS%202023-07-28-00002_compressed.pdf"
+    },
+    "usages": [
+     {
+      "id": 2763668,
+      "nom": "Arrosage des pelouses, espaces verts, massifs floraux ou arbustifs, etc (ressources \"autres\"  [eaux usées traitées, eaux de pluies, eau de process])",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 20h.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763669,
+      "nom": "Arrosage des pelouses, espaces verts, massifs floraux ou arbustifs, y compris en pot et en cimetière",
+      "thematique": "Arroser",
+      "description": "Interdit, sauf de 20 h à 8 h pour les jeunes plantations d’arbres et d’arbustes de moins de 1 an plantés en pleine terre par arrosage localisé (au pied-à-pied ou au goutte à goutte) ; et les arbres et arbustes ou plants bénéficiant d’un titre\r\nou label de protection juridique : label arbre\r\nremarquable de France, jardins remarquables (label du ministère de la culture), parcs et jardins classés ou inscrits au titre des monuments historiques.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763682,
+      "nom": "Nettoyage de la voirie (chaussées, trottoirs, caniveaux…), Y compris travaux routiers",
+      "thematique": "Nettoyer",
+      "description": "Interdit sauf si réalisé par une collectivité ou une\r\nentreprise de nettoyage professionnel.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763683,
+      "nom": "Nettoyage des bateaux (Y compris par dispositifs mobiles) EN aire de carénage professionnelle",
+      "thematique": "Nettoyer",
+      "description": "Autorisé en aire de carénage pour hivernage à partir du 1er septembre ou pour préparation de mise en peinture/antifouling de la coque non reportable pour les navires de pêche professionnelle.\r\n\r\nL’arrêté de restriction en cours et une information sur le dispositif de recyclage et les volumes d’eau consommés par cycle de nettoyage doit être affiché à la vue\r\ndes utilisateurs. L’arrêté doit aussi être affiché à la capitainerie de chaque port.Le gestionnaire de la station assure un suivi bi-mensuel des volumes totaux consommés en distinguant les ressources en eau utilisées.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763684,
+      "nom": "Nettoyage des façades, terrasses, murs, escaliers, et vitres des locaux et bâtiments prof., tombes",
+      "thematique": "Nettoyer",
+      "description": "Interdit sauf travaux préparatoires à un ravalement de façade\r\npour les professionnels équipés de lances à haute pression.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763685,
+      "nom": "Nettoyage des véhicules roulants (Y compris par dispositifs mobiles) EN station de lavage",
+      "thematique": "Nettoyer",
+      "description": "Interdit, sauf une piste de lavage de lance haute-pression sur deux\r\n(maintenue ouverte si une seule piste) et par nettoyage par portiques équipés d’un recyclage\r\ndes eaux pour le poste de nettoyage utilisé\r\n\r\nNe sont pas concernés par ces restrictions, les véhicules suivants (enjeux sanitaire) : engins agricoles, véhicules vétérinaires ou technique (bétonnières, matériels\r\nagricoles liés aux moissons et ensilage) ou liée à la sécurité.\r\n\r\nL’arrêté de restriction en cours et une information sur le dispositif de recyclage et les volumes d’eau consommés par cycle de nettoyage doivent être affichés à la vue des utilisateurs au niveau de chaque monnayeur. L'affichage doit être conforme au modèle de signalétique figurant en annexe n°5 de l'arrêté cadre sécheresse 35 et mis à jour dans les 24h après la publication de l'arrêté qui entre en vigueur.\r\n\r\nLe gestionnaire de la station assure un suivi bi-mensuel des volumes totaux consommés en distinguant les ressources\r\nen eau utilisées.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763686,
+      "nom": "Nettoyage véhicules et bateaux (Y compris par dispositifs mobiles) HORS station de lavage",
+      "thematique": "Nettoyer",
+      "description": "Interdiction, sauf pour le rinçage des moteurs de bateau.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763688,
+      "nom": "Piscines familiales privées, dont bains à remous, et communes en résidences privées",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdit sauf remplissage lié à la sécurité de l’ouvrage, notamment premier remplissage des piscines enterrées, si\r\nle chantier avait commencé avant les premières restrictions « sécheresse ».",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2763689,
+      "nom": "Potagers bac et jardin; et serres en pleine-terre non équipées de goutte-à-goutte ou micro-aspersion",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 20h.",
+      "concerneEntreprise": false,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2763690,
+      "nom": "Remplissage des plans d’eau",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdit",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763693,
+      "nom": "Vidange des plans d’eau",
+      "thematique": "Remplir ou vidanger",
+      "description": "interdit sauf barrages ayant pour vocation le soutien d’étiage et/ou l’alimentation en eau potable.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     }
+    ],
+    "idSandre": 1348,
+    "departement": "35",
+    "niveauGravite": "alerte_renforcee",
+    "ressourceInfluencee": false,
+    "gid": 1348,
+    "CdZAS": "53_35_3",
+    "LbZAS": "Secteur milieux aquatiques 3 - Bassin de la Vilaine Nord-Meu_ZA_ESO",
+    "TypeZAS": "SOU"
+   },
+   {
+    "id": 9503131,
+    "nom": "Secteur B",
+    "code": null,
+    "type": "AEP",
+    "arrete": {
+     "id": 38595,
+     "cheminFichier": "https://regleau.s3.gra.perf.cloud.ovh.net/arrete-restriction/38595/c0641781-c711-41d2-ac65-e399b3a21f82/20261130_AP_secheresse-35_crise-nord_AR-sud.pdf",
+     "dateFinValidite": "2027-01-16T00:00:00.000Z",
+     "dateDebutValidite": "2026-12-01T00:00:00.000Z",
+     "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net//arrete-cadre/30392/Ille-et-Vilaine%20ACS%202023-07-28-00002_compressed.pdf"
+    },
+    "usages": [
+     {
+      "id": 2763957,
+      "nom": "Piscines familiales privées, dont bains à remous, et communes en résidences privées",
+      "thematique": "Remplir ou vidanger",
+      "description": "Interdit sauf remplissage lié à la sécurité de l’ouvrage, notamment premier remplissage des piscines enterrées, si\r\nle chantier avait commencé avant les premières restrictions « sécheresse ».",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2763958,
+      "nom": "Arrosage des pelouses, espaces verts, massifs floraux ou arbustifs, etc (ressources \"autres\"  [eaux usées traitées, eaux de pluies, eau de process])",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 20h.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763966,
+      "nom": "Nettoyage des façades, terrasses, murs, escaliers, et vitres des locaux et bâtiments prof., tombes",
+      "thematique": "Nettoyer",
+      "description": "Interdit sauf travaux préparatoires à un ravalement de façade\r\npour les professionnels équipés de lances à haute pression.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763967,
+      "nom": "Arrosage des pelouses, espaces verts, massifs floraux ou arbustifs, y compris en pot et en cimetière",
+      "thematique": "Arroser",
+      "description": "Interdit, sauf de 20 h à 8 h pour les jeunes plantations d’arbres et d’arbustes de moins de 1 an plantés en pleine terre par arrosage localisé (au pied-à-pied ou au goutte à goutte) ; et les arbres et arbustes ou plants bénéficiant d’un titre\r\nou label de protection juridique : label arbre\r\nremarquable de France, jardins remarquables (label du ministère de la culture), parcs et jardins classés ou inscrits au titre des monuments historiques.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763972,
+      "nom": "Potagers bac et jardin; et serres en pleine-terre non équipées de goutte-à-goutte ou micro-aspersion",
+      "thematique": "Arroser",
+      "description": "Interdiction de 8h à 20h.",
+      "concerneEntreprise": false,
+      "concerneParticulier": true,
+      "concerneCollectivite": false,
+      "concerneExploitation": false
+     },
+     {
+      "id": 2763973,
+      "nom": "Nettoyage de la voirie (chaussées, trottoirs, caniveaux…), Y compris travaux routiers",
+      "thematique": "Nettoyer",
+      "description": "Interdit sauf si réalisé par une collectivité ou une\r\nentreprise de nettoyage professionnel.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763974,
+      "nom": "Nettoyage des bateaux (Y compris par dispositifs mobiles) EN aire de carénage professionnelle",
+      "thematique": "Nettoyer",
+      "description": "Autorisé en aire de carénage pour hivernage à partir du 1er septembre ou pour préparation de mise en peinture/antifouling de la coque non reportable pour les navires de pêche professionnelle.\r\n\r\nL’arrêté de restriction en cours et une information sur le dispositif de recyclage et les volumes d’eau consommés par cycle de nettoyage doit être affiché à la vue\r\ndes utilisateurs. L’arrêté doit aussi être affiché à la capitainerie de chaque port.Le gestionnaire de la station assure un suivi bi-mensuel des volumes totaux consommés en distinguant les ressources en eau utilisées.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763975,
+      "nom": "Nettoyage des véhicules roulants (Y compris par dispositifs mobiles) EN station de lavage",
+      "thematique": "Nettoyer",
+      "description": "Interdit, sauf une piste de lavage de lance haute-pression sur deux\r\n(maintenue ouverte si une seule piste) et par nettoyage par portiques équipés d’un recyclage\r\ndes eaux pour le poste de nettoyage utilisé\r\n\r\nNe sont pas concernés par ces restrictions, les véhicules suivants (enjeux sanitaire) : engins agricoles, véhicules vétérinaires ou technique (bétonnières, matériels\r\nagricoles liés aux moissons et ensilage) ou liée à la sécurité.\r\n\r\nL’arrêté de restriction en cours et une information sur le dispositif de recyclage et les volumes d’eau consommés par cycle de nettoyage doivent être affichés à la vue des utilisateurs au niveau de chaque monnayeur. L'affichage doit être conforme au modèle de signalétique figurant en annexe n°5 de l'arrêté cadre sécheresse 35 et mis à jour dans les 24h après la publication de l'arrêté qui entre en vigueur.\r\n\r\nLe gestionnaire de la station assure un suivi bi-mensuel des volumes totaux consommés en distinguant les ressources\r\nen eau utilisées.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     },
+     {
+      "id": 2763976,
+      "nom": "Nettoyage véhicules et bateaux (Y compris par dispositifs mobiles) HORS station de lavage",
+      "thematique": "Nettoyer",
+      "description": "Interdiction, sauf pour le rinçage des moteurs de bateau.",
+      "concerneEntreprise": true,
+      "concerneParticulier": true,
+      "concerneCollectivite": true,
+      "concerneExploitation": true
+     }
+    ],
+    "idSandre": null,
+    "departement": "35",
+    "niveauGravite": "alerte_renforcee",
+    "ressourceInfluencee": false,
+    "gid": null,
+    "CdZAS": null,
+    "LbZAS": "Secteur B",
+    "TypeZAS": "AEP"
+   }
+  ],
+  "availability": {
+   "AEP": {
+    "status": "available",
+    "asOf": "2026-12-17T01:35:13.953Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SUP": {
+    "status": "available",
+    "asOf": "2026-12-17T01:35:13.953Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   },
+   "SOU": {
+    "status": "available",
+    "asOf": "2026-12-17T01:35:13.953Z",
+    "sourceRevision": "169568",
+    "officialUrl": null
+   }
+  }
+ }
+}
