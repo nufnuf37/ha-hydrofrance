@@ -265,6 +265,23 @@ class DegradedTests(unittest.IsolatedAsyncioTestCase):
         by_name = assess(found, "AEP", lambda u: u.name == "Usage 1")
         self.assertEqual(by_name.permission, ALLOWED)
 
+    def test_synthetic_theme_is_matched_by_key(self):
+        # Synthetic: a curly apostrophe in the order, a straight one stored.
+        theme = "Installations de production d’électricité"
+        found = with_uses(use("Interdit", 1, theme=theme), use("Interdit", 2, theme="Arroser"))
+        result = assess_theme(found, "AEP", "Installations de production d'électricité")
+        self.assertEqual((result.permission, result.reason), (PROHIBITED, "explicit_prohibition"))
+        self.assertEqual([item.use_id for item in result.items], [1])
+        self.assertEqual(assess_theme(found, "AEP", "arroser").permission, PROHIBITED)
+
+    def test_synthetic_theme_without_key_is_unknown(self):
+        found = with_uses(use("Pas de limitation sauf arrêté spécifique", 1), use("Interdit", 2, theme="—"))
+        result = assess_theme(found, "AEP", "Arroser")
+        self.assertEqual((result.permission, result.reason), (UNKNOWN, "theme_missing"))
+        alone = with_uses(use("Pas de limitation sauf arrêté spécifique", 1))
+        result = assess_theme(alone, "AEP", "—")
+        self.assertEqual((result.permission, result.reason), (UNKNOWN, "use_not_listed"))
+
     def test_synthetic_allowed_use_in_incomplete_list_is_unknown(self):
         found = with_uses(use("Pas de limitation sauf arrêté spécifique", 1))
         aep = found.for_type("AEP")

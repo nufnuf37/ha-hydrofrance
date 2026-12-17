@@ -128,6 +128,33 @@ class PollingTests(unittest.IsolatedAsyncioTestCase):
         await self.polling.get("b", interval=180)
         self.assertEqual([call.args[0] for call in self.fetch.await_args_list], ["a", "b", "a", "b"])
 
+    async def test_discard_forgets_one_key_only(self):
+        await self.polling.get("a")
+        await self.polling.get("b")
+        await self.polling.discard("a")
+        await self.polling.discard("missing")
+        await self.polling.get("a")
+        await self.polling.get("b")
+        self.assertEqual([call.args[0] for call in self.fetch.await_args_list], ["a", "b", "a"])
+
+    async def test_discard_cancels_in_flight_fetch_and_keeps_rate_limit(self):
+        started = asyncio.Event()
+
+        async def fetch(station):
+            started.set()
+            await asyncio.Event().wait()
+
+        self.fetch.side_effect = fetch
+        consumer = asyncio.create_task(self.polling.get("a"))
+        await started.wait()
+        await self.polling.discard("a")
+        with self.assertRaises(asyncio.CancelledError):
+            await consumer
+        self.fetch.side_effect = RateLimited(50)
+        await self.polling.get("b")
+        await self.polling.discard("b")
+        self.assertEqual((await self.polling.get("a")).status, "rate_limited")
+
     async def test_option_change_keeps_provider_retry_after(self):
         self.fetch.side_effect = RateLimited(120)
         await self.polling.get("a", interval=180)

@@ -142,6 +142,18 @@ class SharedPolling(Generic[ObservationT]):
         entry.next_at = entry.completed_at + delay
         return entry.result
 
+    async def discard(self, station: str) -> None:
+        """Forget one key: its next ``get`` fetches again.
+
+        Used when a consumer's configuration changes, so a stale cached result
+        is never served for the new configuration. An in-flight fetch for the
+        key is cancelled; other keys and the provider-wide rate limit stay.
+        """
+        entry = self._entries.pop(station, None)
+        if entry is not None and entry.task is not None:
+            entry.task.cancel()
+            await asyncio.gather(entry.task, return_exceptions=True)
+
     async def close(self) -> None:
         self._closed = True
         tasks = [entry.task for entry in self._entries.values() if entry.task is not None]

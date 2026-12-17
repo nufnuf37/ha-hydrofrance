@@ -27,3 +27,10 @@ MAX_HYDROMETRY_STALE_HOURS = 72
 # A place (commune) whose VigiEau water-use profiles are subentries (#54).
 LOCATION_ENTRY_TYPE = "location"
 RESTRICTIONS_SUBENTRY_TYPE = "restrictions"
+# VigiEau collection (#55): fixed 6 h cadence, no option yet (ADR-0007).
+# The bounds of docs/CONFIG_FLOW.md are kept for a future option.
+DEFAULT_VIGIEAU_SCAN_INTERVAL_MINUTES = 360
+MIN_VIGIEAU_SCAN_INTERVAL_MINUTES = 60
+MAX_VIGIEAU_SCAN_INTERVAL_MINUTES = 1440
+# Without a successful collection for this long, every state is unknown.
+VIGIEAU_STALE_HOURS = 24
