@@ -136,7 +136,9 @@ La mise à niveau et le retour arrière SQLite ont réussi dans la [CI isolée](
 
 ## Phase 2 — découverte dans ConfigFlow
 
-L’epic #5 est clôturé sur le parcours DIS livré. La qualification JSON Hub’Eau reste suivie au #30. Le cas spécifique de Lesges est reporté dans #33.
+L’epic #5 reste ouvert (état GitHub relu le 17 décembre 2026) jusqu’à la recette DEV d’ensemble de la phase 2. #30 et #178 sont clos. Le cas de Lesges et le rapprochement BNPE–BDLISA sont suivis au #33.
+
+Au 17 décembre 2026, la PR 3b du #33 branche la comparaison BSS–BDLISA sur le parcours UDI. Pour un aquifère local ou un puits personnel, chaque identifiant BSS moderne déclaré est recherché dans Hub’Eau Piézométrie. Les codes BDLISA trouvés sont proposés à confirmer, sans présélection, et le cas ambigu est signalé. Seuls les codes cochés sont enregistrés (`user_confirmed`). En cas de panne de l’API, la déclaration est enregistrée sans aquifère. Lesges reste inconnu. Les tests HA natifs simulent les réponses publiques lues ce jour-là pour BSS001HMAP, BSS000HYEN et BSS003FVEA ([preuves](api/BNPE_BDLISA_EVIDENCE.md#confirmation-dans-home-assistant-17-décembre-2026)). La recette HA DEV n’est pas faite.
 
 Sur `main` à `8beaa20`, [Scaffold](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47510421331), les [tests natifs HA](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47510421336) et le [déploiement DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47510421288) sont verts. Les lectures réelles de [`communes_udi`](api/UDI_SISE_EAUX_EVIDENCE.md#nouvelle-lecture-hubeau-du-5-décembre-2026) ont donné quatre HTTP 503 et un délai dépassé. La [jointure BSS–BNPE à Ciry-Salsogne](SISE_UPSTREAM.md#lesges-et-la-vallée-de-la-vesle) donne quatre ouvrages candidats. Leur mobilisation au 13 mars 2026 reste à confirmer. Les critères correspondants de #30, #33 et #5 restent ouverts.
 

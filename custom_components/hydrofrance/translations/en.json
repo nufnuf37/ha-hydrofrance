@@ -125,6 +125,20 @@
         "title": "Unknown resource",
         "description": "No evidence links network {network} to a resource for the {sample_date} sample. For Lesges, the dated link from the SISE-Eaux treatment facility to active BNPE abstraction points remains unverified."
       },
+      "resource_aquifers": {
+        "title": "Confirm aquifers",
+        "description": "The ADES measurement record with the same identifier ({stations}) lists {candidate_count} BDLISA code(s). They are candidates only: they do not prove that the point is in use or which aquifer it draws from. Tick the codes to keep. Leave everything unticked to keep the aquifer unknown.",
+        "data": {
+          "aquifers": "Aquifers confirmed by you"
+        }
+      },
+      "resource_aquifers_ambiguous": {
+        "title": "Confirm aquifers (ambiguous)",
+        "description": "Ambiguous case: the ADES records with the same identifiers ({stations}) list {candidate_count} different BDLISA codes. None is selected automatically. They do not prove that the points are in use or which aquifer they draw from. Tick only the codes you can confirm. Leave everything unticked to keep the aquifer unknown.",
+        "data": {
+          "aquifers": "Aquifers confirmed by you"
+        }
+      },
         "hydrometry": {
           "title": "River station",
           "menu_options": {
@@ -202,6 +216,7 @@
       "udi_choose_networks": "Select at least one listed network.",
       "udi_invalid_network_codes": "Enter 1 to 50 nine-digit UDI codes.",
       "invalid_resource_codes": "Enter 1 to 10 comma-separated identifiers, up to 32 characters each.",
+      "aquifer_invalid_choice": "Select only the listed aquifers.",
       "upstream_invalid_date": "Enter a date between 2016 and today.",
       "upstream_unavailable": "A complete result could not be retrieved for this network and date.",
       "invalid_hydrometry_code": "Station codes have 10 letters or digits, for example K490003010.",
@@ -434,6 +449,15 @@
           },
           "aquifer_proportions": {
             "name": "Aquifer proportions"
+          },
+          "aquifer_status": {
+            "name": "Aquifer status"
+          },
+          "aquifer_codes": {
+            "name": "Confirmed BDLISA aquifers"
+          },
+          "aquifer_source_station": {
+            "name": "ADES source record"
           }
         }
       }

@@ -8,6 +8,13 @@ from .api.piezometry import StationReference
 
 _BSS = re.compile(r"(?:BSS[0-9A-Z]{7}|[0-9]{5}X[0-9]{4}/[0-9A-Z()_-]+)")
 _BDLISA = re.compile(r"[0-9]{3}[A-Z]{2}[0-9]{2}")
+_MODERN_BSS = re.compile(r"BSS[0-9A-Z]{7}")
+
+
+def is_modern_bss(code: str) -> bool:
+    """Return whether a declared identifier has the modern national BSS format."""
+
+    return bool(_MODERN_BSS.fullmatch(code.strip().upper()))
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -57,3 +64,14 @@ def find_aquifer_candidates(
             if _BDLISA.fullmatch(aquifer)
         )
     return AbstractionAquiferReview(tuple(sorted(matching_stations)), tuple(sorted(candidates)))
+
+
+def merge_reviews(reviews: Iterable[AbstractionAquiferReview]) -> AbstractionAquiferReview:
+    """Combine the reviews of several declared identifiers without choosing any candidate."""
+
+    stations: set[str] = set()
+    candidates: set[AquiferCandidate] = set()
+    for review in reviews:
+        stations.update(review.matching_station_ids)
+        candidates.update(review.candidates)
+    return AbstractionAquiferReview(tuple(sorted(stations)), tuple(sorted(candidates)))
