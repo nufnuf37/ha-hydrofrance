@@ -152,8 +152,14 @@ class PollingTests(unittest.IsolatedAsyncioTestCase):
             await consumer
         self.fetch.side_effect = RateLimited(50)
         await self.polling.get("b")
+        calls = self.fetch.await_count
         await self.polling.discard("b")
+        self.fetch.side_effect = observation
         self.assertEqual((await self.polling.get("a")).status, "rate_limited")
+        self.assertEqual(self.fetch.await_count, calls)
+        self.now = 50
+        self.assertEqual((await self.polling.get("a")).status, "ok")
+        self.assertEqual(self.fetch.await_count, calls + 1)
 
     async def test_option_change_keeps_provider_retry_after(self):
         self.fetch.side_effect = RateLimited(120)

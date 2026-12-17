@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 import json
 from pathlib import Path
 import unittest
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from custom_components.hydrofrance.api.vigieau import (
     WATER_TYPES, RestrictionLookup, RestrictionOrder, RestrictionStatus, WaterTypeRestriction, evaluate,
@@ -52,6 +53,15 @@ def with_texts(found, water_type, text):
     """Synthetic: every use of one zone gets the same text."""
     result = found.for_type(water_type)
     uses = tuple(replace(u, description=text) for u in result.zone.uses)
+    return replace(found, results=tuple(
+        replace(r, zone=replace(r.zone, uses=uses)) if r.water_type == water_type else r
+        for r in found.results))
+
+
+def with_uses_texts(found, water_type, texts):
+    """Synthetic: the first uses of one zone, as "Arroser", with the given texts."""
+    result = found.for_type(water_type)
+    uses = tuple(replace(u, description=t, theme="Arroser") for u, t in zip(result.zone.uses, texts))
     return replace(found, results=tuple(
         replace(r, zone=replace(r.zone, uses=uses)) if r.water_type == water_type else r
         for r in found.results))
@@ -152,9 +162,44 @@ class ThemeStateTests(unittest.TestCase):
         state = self.state(old)
         self.assertEqual((state.permission, state.reason), (UNKNOWN, "stale"))
         self.assertIsNotNone(state.assessment)
-        self.assertFalse(is_stale(done(prohibited, last=NOW - STALE_AFTER), NOW))
+        self.assertFalse(is_stale(done(prohibited, last=NOW - STALE_AFTER + timedelta(seconds=1)), NOW))
+        self.assertTrue(is_stale(done(prohibited, last=NOW - STALE_AFTER), NOW))
         self.assertTrue(is_stale(done(prohibited, last=NOW + timedelta(minutes=1)), NOW))
         self.assertTrue(is_stale(done(prohibited, last=None), NOW))
+
+    def test_age_is_measured_in_utc_across_a_clock_change(self):
+        try:
+            paris = ZoneInfo("Europe/Paris")
+        except ZoneInfoNotFoundError:
+            self.skipTest("tzdata not installed")
+        # 25 real hours across the end of summer time, 24 on the wall clock.
+        last = datetime(2026, 10, 24, 12, 0, tzinfo=paris)
+        now = datetime(2026, 10, 25, 12, 0, tzinfo=paris)
+        self.assertEqual(now.astimezone(timezone.utc) - last.astimezone(timezone.utc), timedelta(hours=25))
+        # Wall-clock subtraction (24 h) would call this fresh under 24 h 30.
+        self.assertEqual(now - last, timedelta(hours=24))
+        self.assertTrue(is_stale(done(TOURS, last=last), now, STALE_AFTER + timedelta(minutes=30)))
+        self.assertFalse(is_stale(done(TOURS, last=last), now, STALE_AFTER + timedelta(minutes=90)))
+
+    def test_synthetic_item_states_follow_the_entity_state(self):
+        found = with_uses_texts(RENNES, "AEP", [ALLOWED_TEXT, "Interdit"])
+        mixed = self.state(done(found))
+        self.assertEqual(mixed.permission, CONDITIONAL)
+        self.assertEqual(self.items(mixed), ["allowed", "prohibited"])
+        failed = self.state(done(found, succeeded=False))
+        self.assertEqual(failed.permission, CONDITIONAL)
+        self.assertEqual(self.items(failed), ["unknown", "prohibited"])
+        undated = self.state(done(with_order(found, "AEP", valid_from=None)))
+        self.assertEqual(self.items(undated), ["unknown", "prohibited"])
+        for state in (self.state(done(found), today=date(2027, 1, 17)),
+                      self.state(done(found), today=date(2026, 11, 1)),
+                      self.state(done(found, last=None))):
+            self.assertEqual(set(self.items(state)), {"unknown"})
+            texts = [i["text"] for i in theme_attributes(state, "Arroser", "AEP")["items"]]
+            self.assertIn("Interdit", texts)
+
+    def items(self, state):
+        return [item["permission"] for item in theme_attributes(state, "Arroser", "AEP")["items"]]
 
     def test_synthetic_blocked_collection_is_unknown(self):
         state = self.state(done(TOURS, blocked="home_changed"))
@@ -185,6 +230,11 @@ class ZoneLevelTests(unittest.TestCase):
         self.assertEqual(self.level(done(RENNES, blocked="home_changed")), (None, "home_changed"))
         self.assertEqual(self.level(Collection(None, False, None)), (None, "collection_failed"))
         self.assertEqual(self.level(Collection(None, True, None)), (None, "no_collection"))
+        tours = TOURS.for_type("AEP")
+        zone = RENNES.for_type("AEP").zone
+        for broken in (replace(tours, as_of=None), replace(tours, zone=zone)):
+            found = replace(TOURS, results=(broken,))
+            self.assertEqual(self.level(done(found)), (None, "invalid_confirmation"))
         partial = replace(RENNES, results=RENNES.results[:1])
         self.assertEqual(self.level(done(partial), "SOU"), (None, "water_type_not_requested"))
 
@@ -227,6 +277,13 @@ class AttributeTests(unittest.TestCase):
         self.assertTrue(all(item["text"] == "é" * 900 for item in kept))
         kept, omitted = bounded_items(items[:35], max_bytes=10**6)
         self.assertEqual((len(kept), omitted), (30, 5))
+        # The budget is exact: the serialised list never exceeds it.
+        small = tuple(UseAssessment(PROHIBITED, "r", i, "Arroser", f"U{i}", "Interdit", frozenset())
+                      for i in range(30))
+        for budget in range(2, 1800, 7):
+            kept, omitted = bounded_items(small, max_bytes=budget)
+            self.assertLessEqual(len(json.dumps(kept, ensure_ascii=False).encode()), budget)
+            self.assertEqual(len(kept) + omitted, 30)
 
 
 if __name__ == "__main__":

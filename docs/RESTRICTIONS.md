@@ -61,6 +61,10 @@ Collecte :
 
 La règle est asymétrique : une donnée expirée, future, non datée, en échec ou périmée n'est jamais une autorisation, mais une restriction connue reste visible jusqu'à ce que la donnée soit périmée, avec sa validité affichée. Le niveau de zone suit la même règle (`none` exige une absence confirmée par une collecte réussie et récente) et ne qualifie jamais un usage.
 
+L'âge de la dernière collecte se mesure en UTC ; elle est périmée à 24 h exactement. Le niveau `none` exige aussi une confirmation datée et sans zone, comme `allowed`.
+
+Les états par usage des attributs (`items[].permission`) suivent la même règle que l'état de l'entité : tous inconnus si l'arrêté est expiré, futur ou si la donnée est périmée ; `allowed` inconnu si les dates sont illisibles ou si la dernière collecte a échoué. Les textes restent affichés. Une thématique sans clé (`invalid_theme`) est inconnue, même en cas d'absence confirmée.
+
 Attributs : chaque usage garde son texte entier, ou l'omet entièrement (`text_omitted`) au-delà de 1 000 caractères ; au plus 30 usages et 8 Kio, le reste compté dans `items_omitted`. Le texte n'est jamais coupé ni réécrit.
 
 Les thématiques se comparent par `theme_key` (deux graphies d'une même thématique, apostrophe droite ou courbe, sont une seule thématique). Un libellé sans clé ne correspond à rien, et un usage de la zone dont la thématique n'a pas de clé rend la sélection inconnue (`theme_missing`).

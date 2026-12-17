@@ -13,7 +13,7 @@ stays visible until the data is stale, with its validity shown.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from enum import StrEnum
 import json
 from typing import Any
@@ -64,8 +64,13 @@ class Collection:
 
 
 def is_stale(collection: Collection, now: datetime, stale_after: timedelta = STALE_AFTER) -> bool:
+    """Stale from ``stale_after`` after the last success; ages are taken in UTC."""
     last = collection.last_success_at
-    return last is None or not timedelta(0) <= now - last <= stale_after
+    if last is None:
+        return True
+    # Same-zone aware datetimes subtract as wall-clock time: compare in UTC.
+    age = now.astimezone(timezone.utc) - last.astimezone(timezone.utc)
+    return not timedelta(0) <= age < stale_after
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +81,8 @@ class ThemeState:
     reason: str
     validity: OrderValidity
     assessment: PermissionAssessment | None
+    # Per-use states that the attributes must show as unknown.
+    item_cap: frozenset[UsePermission] = frozenset()
 
     def __bool__(self) -> bool:
         raise TypeError("A use permission has no truth value; read .permission")
@@ -107,7 +114,17 @@ def theme_state(
         permission, reason = unknown, "order_dates_unknown"
     elif not collection.succeeded and permission == UsePermission.ALLOWED:
         permission, reason = unknown, "collection_failed"
-    return ThemeState(permission, reason, validity, assessment)
+    # Per-use states shown in the attributes follow the same rule.
+    if reason in ("stale", "order_expired", "order_not_yet_valid"):
+        cap = _ALL_DEFINITE
+    elif validity is OrderValidity.DATES_UNKNOWN or not collection.succeeded:
+        cap = frozenset({UsePermission.ALLOWED})
+    else:
+        cap = frozenset()
+    return ThemeState(permission, reason, validity, assessment, cap)
+
+
+_ALL_DEFINITE = frozenset({UsePermission.ALLOWED, UsePermission.PROHIBITED, UsePermission.CONDITIONAL})
 
 
 ZONE_LEVEL_NONE = "none"
@@ -133,6 +150,9 @@ def zone_level(
     except KeyError:
         return None, "water_type_not_requested"
     if result.status is RestrictionStatus.NO_RESTRICTION_CONFIRMED:
+        # Same checks as the permission model (restrictions.assess).
+        if result.as_of is None or result.zone is not None:
+            return None, "invalid_confirmation"
         if not collection.succeeded:
             return None, "collection_failed"
         return ZONE_LEVEL_NONE, "no_restriction_confirmed"
@@ -153,23 +173,30 @@ def _size(value: Any) -> int:
 def bounded_items(
     items: tuple[UseAssessment, ...], *, max_items: int = MAX_ITEMS,
     max_bytes: int = MAX_ITEMS_BYTES, max_text: int = MAX_TEXT_LENGTH,
+    cap: frozenset[UsePermission] | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     """Uses as small attributes, with the number left out.
 
     A text longer than ``max_text`` is left out whole (``text_omitted``);
-    the original order text is never shortened or rewritten.
+    the original order text is never shortened or rewritten. Per-use states
+    in ``cap`` are shown as unknown, so an attribute never says more than the
+    entity state.
     """
     kept: list[dict[str, Any]] = []
-    used = 2
+    used = 2  # "[]"
     for item in items:
         if len(kept) >= max_items:
             break
-        row: dict[str, Any] = {"name": item.name, "permission": item.permission.value}
+        permission = item.permission
+        if cap is not None and permission in cap:
+            permission = UsePermission.UNKNOWN
+        row: dict[str, Any] = {"name": item.name, "permission": permission.value}
         if item.text is not None and len(item.text) > max_text:
             row["text_omitted"] = True
         else:
             row["text"] = item.text
-        size = _size(row) + 1
+        # json.dumps separates list items with ", ".
+        size = _size(row) + (2 if kept else 0)
         if used + size > max_bytes:
             break
         kept.append(row)
@@ -214,7 +241,7 @@ def theme_attributes(state: ThemeState, theme: str, water_type: str) -> dict[str
                 "document_url": order.document_url,
                 "framework_url": order.framework_url,
             })
-    items, omitted = bounded_items(assessment.items)
+    items, omitted = bounded_items(assessment.items, cap=state.item_cap)
     attributes["items"] = items
     if omitted:
         attributes["items_omitted"] = omitted

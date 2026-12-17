@@ -280,7 +280,20 @@ class DegradedTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((result.permission, result.reason), (UNKNOWN, "theme_missing"))
         alone = with_uses(use("Pas de limitation sauf arrêté spécifique", 1))
         result = assess_theme(alone, "AEP", "—")
-        self.assertEqual((result.permission, result.reason), (UNKNOWN, "use_not_listed"))
+        self.assertEqual((result.permission, result.reason), (UNKNOWN, "invalid_theme"))
+        # Even a confirmed absence does not answer for a theme without key.
+        result = assess_theme(lookup("zones_v2_tours_confirmed_none.json"), "AEP", "—")
+        self.assertEqual((result.permission, result.reason, result.items), (UNKNOWN, "invalid_theme", ()))
+
+    def test_synthetic_two_spellings_of_one_theme_are_combined(self):
+        curly, straight = "Installations de production d’électricité", "Installations de production d'électricité"
+        allowed_text = " Pas de limitation sauf arrêté spécifique\n"
+        found = with_uses(use(allowed_text, 1, theme=curly), use("Interdit", 2, theme=straight))
+        result = assess_theme(found, "AEP", straight)
+        self.assertEqual((result.permission, result.reason), (CONDITIONAL, "mixed"))
+        self.assertEqual([item.text for item in result.items], [allowed_text, "Interdit"])
+        unknown = with_uses(use(allowed_text, 1, theme=curly), use("Voir arrêté", 2, theme=straight))
+        self.assertEqual(assess_theme(unknown, "AEP", curly).permission, UNKNOWN)
 
     def test_synthetic_allowed_use_in_incomplete_list_is_unknown(self):
         found = with_uses(use("Pas de limitation sauf arrêté spécifique", 1))

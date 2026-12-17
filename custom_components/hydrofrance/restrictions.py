@@ -9,7 +9,7 @@ A conditional state keeps the order text and is never reduced to a boolean.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 import re
@@ -215,6 +215,10 @@ def assess_theme(lookup: RestrictionLookup, water_type: str, theme: str) -> Perm
     A label without key matches nothing, so the selection stays unknown.
     """
     key = theme_key_or_none(theme)
+    if key is None:
+        # Not even a confirmed absence may answer for a theme that cannot be matched.
+        found = assess(lookup, water_type, lambda use: False)
+        return replace(found, permission=UsePermission.UNKNOWN, reason="invalid_theme", items=())
     return assess(
         lookup, water_type,
         lambda use: key is not None and theme_key_or_none(use.theme) == key,
