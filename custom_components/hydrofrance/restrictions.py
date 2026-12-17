@@ -65,7 +65,7 @@ def _normalise(text: str) -> str | None:
     folded = unicodedata.normalize("NFC", text).translate(_INVISIBLE)
     # lower(), not casefold(): no compatibility folding (long s, ligatures).
     folded = " ".join(folded.replace("\u2019", "'").split()).lower()
-    kept = []
+    kept: list[str] = []
     for char in unicodedata.normalize("NFD", folded):
         if unicodedata.combining(char):
             if char not in _ACCENTS or not kept or kept[-1] not in _ACCENTED:
