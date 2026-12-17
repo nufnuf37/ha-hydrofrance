@@ -30,6 +30,8 @@ _PROFILE_FLAGS = {
 }
 _INSEE = re.compile(r"^(?:\d{5}|2[AB]\d{3})$")
 _ORDER_DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.0+)?Z)?$")
+_INSTANT = re.compile(
+    r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$")
 # Clock skew tolerated between the source and this host for ``asOf``.
 CLOCK_SKEW = timedelta(minutes=10)
 
@@ -136,14 +138,12 @@ def _day(value: Any) -> date | None:
 
 
 def _instant(value: Any) -> datetime | None:
-    text = _text(value)
-    if text is None:
+    if not (isinstance(value, str) and _INSTANT.fullmatch(value)):
         return None
     try:
-        parsed = datetime.fromisoformat(text)
-    except ValueError:
+        return datetime.fromisoformat(value).astimezone(timezone.utc)
+    except (ValueError, OverflowError):
         return None
-    return parsed if parsed.tzinfo else None
 
 
 def _order(value: Any) -> RestrictionOrder | None:
@@ -274,6 +274,8 @@ class VigiEauClient:
         if profile is not None:
             params["profil"] = profile
         retrieved_at = now or datetime.now(timezone.utc)
+        if retrieved_at.tzinfo is None:
+            raise ValueError("now must be timezone-aware")
         try:
             payload = await self._http.get(f"{BASE}/zones/v2", params)
         except ApiResponseError as exc:

@@ -198,6 +198,8 @@ class DegradedTests(unittest.IsolatedAsyncioTestCase):
         for kwargs in bad:
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 await api.restrictions(**kwargs)
+        with self.assertRaises(ValueError):
+            await api.restrictions(commune="37261", now=NOW.replace(tzinfo=None))
         self.assertEqual(session.calls, [])
         self.assertEqual(normalize_commune(" 2a004 "), "2A004")
 
@@ -234,6 +236,10 @@ class EvaluateTests(unittest.TestCase):
         unrevised["AEP"]["sourceRevision"] = None
         self.check({"zones": [], "availability": unrevised}, "confirmation_undated")
         self.check({"zones": [zone(zone_id=True)], "availability": availability()}, "invalid_zone")
+        for text in ("2026-12-16X01:30:33Z", "2026-12-16 01:30:33Z", "0001-01-01T00:00:00+01:00"):
+            with self.subTest(as_of=text):
+                self.check({"zones": [], "availability": availability("confirmed_none", text)},
+                           "confirmation_undated")
 
     def test_synthetic_small_clock_skew_is_tolerated(self):
         meta = availability("confirmed_none", "2026-12-17T00:45:00Z")
