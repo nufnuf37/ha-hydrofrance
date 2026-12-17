@@ -1,5 +1,5 @@
 # Parcours de configuration
-Statut : spécification UX ; implémentation #23 #24 #36 #44 #51 #54. [Documentation développeur HA](https://developers.home-assistant.io/docs/config_entries_config_flow_handler/).
+Statut : spécification UX ; implémentation #23 #24 #36 #44 #51 #54 #58. [Documentation développeur HA](https://developers.home-assistant.io/docs/config_entries_config_flow_handler/).
 
 ## Piézométrie — choix du point de recherche
 
@@ -89,3 +89,18 @@ Retirer une thématique ou un type d’eau retire l’entité du registre ; supp
 Each profile is collected every 6 hours (fixed), with a 5-minute retry after a failure and a shared Retry-After; freshness is re-evaluated every 5 minutes. Profiles fail independently; a reload keeps the cached answer of unchanged profiles. If the home position no longer matches its stored digest (never the position itself), nothing is sent: states become unknown and a persistent repair asks to reconfigure the profile. A commune that becomes ambiguous (409) raises a repair too. An answer where VigiEau cannot tell, after a usable one, counts as a failed collection. Entities: one permission per water type and theme, one zone level per water type, and collection diagnostics. Removing a theme or a profile removes its entities from the registry; Recorder history is never purged by the integration.
 
 The "water restrictions" menu creates a **place** entry (`location:<INSEE>`; INSEE code, name and department only, never coordinates), found by town search or from the Home Assistant home town (home position sent once to API Géo, not stored). Each VigiEau profile is a `restrictions` subentry with declared water types (AEP, SOU, SUP), at least one theme, and the location mode. A 409 from VigiEau asks for a point: the public town centre (default, less precise) or the home position (checked once to lie in the town, read at each collection; only a truncated SHA-256 digest is stored). Themes come from the dated live survey, the order in force and the current selection; no sub-use. A missing theme is unknown, never allowed. Collection and entities: see above (#55).
+
+## Vigilance crues / Flood vigilance
+
+Depuis #58, le lieu (`location:<INSEE>`) peut suivre des tronçons de vigilance crues Vigicrues. Après le choix de la commune, un menu propose la première subentry : « Restrictions d’eau (VigiEau) » ou « Tronçons de vigilance crues (Vigicrues) ». L’autre s’ajoute ensuite depuis le lieu (« Ajouter la vigilance crues »). Le menu principal garde ses options.
+
+1. **Recherche** : le référentiel Vigicrues (`TronEntVigiCru.json`) est lu, puis le centre public de la commune (API Géo, jamais enregistré) est envoyé au WFS du Sandre, qui renvoie les tracés officiels des tronçons dans une boîte de 10 km ([preuves](api/VIGICRUES_EVIDENCE.md#tracés-des-tronçons-wfs-du-sandre--section-traces-sandre-wfs--58)).
+2. **Candidats** : les tronçons du référentiel dont le tracé passe à 10 km ou moins du centre, triés par distance au tracé, jamais à une station. Rien n’est coché. La description rappelle que la proximité ne dit pas quel tronçon concerne le lieu.
+3. **Saisie manuelle** : des codes (par exemple `LC195`), séparés par des virgules ou des espaces, vérifiés dans le référentiel. Elle permet d’ajouter un tronçon sans tracé au Sandre (337 tracés contre 363 tronçons au référentiel le 17 décembre 2026).
+4. **Validation** : de 1 à 10 tronçons. Erreurs : `no_section`, `invalid_section_code`, `unknown_section`, `too_many_sections`.
+
+Cas dégradés : sans candidat (`no_section_nearby`, par exemple Aurillac) ou si la recherche échoue (`section_search_unavailable` : Sandre ou API Géo), seule la saisie manuelle reste. Si Vigicrues ne répond pas (`vigicrues_unavailable`, comme pendant la maintenance du 17 décembre 2026), **rien n’est enregistré** : un tronçon n’est jamais stocké sans confirmation du référentiel. Au retour du service, les candidats sont d’abord affichés.
+
+La subentry `vigilance` est unique par lieu (`unique_id` « vigilance », titre « Vigilance crues »). Données : `sections`, une liste de `{code, name, origin}` (`origin` : `proposed` ou `manual`). Ni distance, ni coordonnée, ni code INSEE. La reconfiguration garde la subentry et son identité ; les tronçons suivis restent cochés, même hors du rayon ; un tronçon sorti du référentiel est refusé s’il reste coché. Aucune entité ni collecte avant #59 ; le diagnostic donne seulement le nombre de tronçons.
+
+Since #58 a place can follow Vigicrues flood-vigilance sections in a single `vigilance` subentry, chosen first after the town or added later. Candidates are the reference-list sections whose official trace (Sandre WFS) passes within 10 km of the public town centre, nearest first, never preselected; codes can also be typed and are checked against the Vigicrues reference list. With no candidate or a failed search, manual entry remains; with Vigicrues down nothing is saved. Stored: code, name and origin of 1 to 10 sections, nothing else. No entity before #59.

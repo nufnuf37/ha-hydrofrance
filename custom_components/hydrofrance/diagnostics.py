@@ -1,7 +1,7 @@
 """Minimal allowlisted diagnostics; never include coordinates or response bodies."""
 from datetime import datetime, timezone
 
-from .const import HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE
+from .const import HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE, VIGILANCE_SUBENTRY_TYPE
 from .udi_flow import UDI_ENTRY_TYPE
 
 
@@ -146,4 +146,11 @@ def _location_diagnostics(entry):
             # Collection state only: no zone name, location or response body.
             profile["collection"] = coordinator.diagnostics()
         profiles.append(profile)
-    return {"profiles": profiles}
+    result: dict = {"profiles": profiles}
+    vigilance = [s for s in entry.subentries.values() if s.subentry_type == VIGILANCE_SUBENTRY_TYPE]
+    if vigilance:
+        from .vigilance_sections import stored_sections
+
+        # A count only: section codes locate the place along a river.
+        result["vigilance"] = {"section_count": len(stored_sections(vigilance[0].data))}
+    return result

@@ -88,6 +88,15 @@ async def _to_profile(hass, code):
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"query": "x"})
     assert result["step_id"] == "location_selection"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"commune_code": code})
+    return await _choose_restrictions(hass, result)
+
+
+async def _choose_restrictions(hass, result):
+    # The first subentry of a new place: restrictions or flood vigilance (#58).
+    assert result["type"] is FlowResultType.MENU and result["step_id"] == "location_module"
+    assert result["menu_options"] == ["restrictions_profile", "vigilance_sections"]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "restrictions_profile"})
     assert result["step_id"] == "restrictions_profile"
     return result
 
@@ -240,7 +249,7 @@ async def test_home_menu_finds_the_town(hass):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
         assert result["step_id"] == "location_selection"
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {"commune_code": "37261"})
-    assert result["step_id"] == "restrictions_profile"
+        await _choose_restrictions(hass, result)
 
 
 async def test_degraded_answers_never_create_a_profile(hass):
@@ -327,7 +336,7 @@ async def test_place_has_no_options_or_reconfigure(hass):
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
     assert not HydroFranceConfigFlow.async_supports_options_flow(entry)
-    assert set(HydroFranceConfigFlow.async_get_supported_subentry_types(entry)) == {"restrictions"}
+    assert set(HydroFranceConfigFlow.async_get_supported_subentry_types(entry)) == {"restrictions", "vigilance"}
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id})
     # HA offers reconfiguration for every entry of the handler; a place refuses it.

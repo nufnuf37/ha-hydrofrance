@@ -35,3 +35,12 @@ Dépôt privé jusqu'à accord explicite. Revue des dépendances, secrets, histo
 | Origine de l’eau, thématiques | aucun service | oui |
 
 Les journaux ne contiennent que des types d’exception et des issues (`usable`, `ambiguous`, `unsupported`). Le diagnostic ne contient ni code INSEE, ni nom de commune, ni coordonnée ; il ne reprend que des valeurs connues (profils, types, thématiques du catalogue) et compte les autres libellés sans les recopier (tests natifs `test_restrictions_flow.py`).
+
+## Vigilance crues (#58)
+
+| Donnée | Envoyée à | Enregistrée |
+|---|---|---|
+| Centre public de la commune (API Géo) | WFS du Sandre, sous forme de boîte de 10 km, à chaque affichage de l’étape | non |
+| Liste des tronçons | aucune requête : le référentiel Vigicrues est lu en entier, sans paramètre | oui : code, nom et origine des tronçons choisis |
+
+Aucune position du domicile n’est utilisée. Les journaux ne contiennent que des types d’exception et des compteurs ; le diagnostic donne le nombre de tronçons, pas leurs codes, qui situent le lieu le long d’une rivière (test natif `test_vigilance_flow.py`).
