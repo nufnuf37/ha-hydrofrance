@@ -449,6 +449,9 @@
   },
   "entity": {
     "sensor": {
+      "restriction_permission": {"name": "{theme} · {water_type}", "state": {"allowed": "Allowed", "prohibited": "Prohibited", "conditional": "Conditional"}},
+      "restriction_zone_level": {"name": "Restriction level {water_type}", "state": {"none": "No restriction", "vigilance": "Vigilance", "alerte": "Alert", "alerte_renforcee": "Heightened alert", "crise": "Crisis"}},
+      "restriction_last_collection": {"name": "Last VigiEau collection"},
       "river_height": {"name": "River height"},
       "river_flow": {"name": "River discharge"},
       "river_height_change_24h": {"name": "Height change over 24 h"},
@@ -681,5 +684,9 @@
         "unknown": "Unknown"
       }
     }
+  },
+  "issues": {
+    "restrictions_ambiguous": {"title": "Water restrictions: ambiguous location for {place}", "description": "VigiEau now covers {place} with several zones of one water type, so the restrictions of profile {profile} are unknown. Open the place in Settings > Devices & services, then reconfigure the profile {profile} and choose the point sent to VigiEau. This message disappears once VigiEau answers without ambiguity."},
+    "restrictions_home_changed": {"title": "Water restrictions: home location changed for {place}", "description": "The Home Assistant home location changed since profile {profile} was set up, so no request is sent and its restrictions are unknown. Reconfigure the profile {profile} of {place} to check that the home lies in this commune again."}
   }
 }

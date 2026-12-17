@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
+import hashlib
 import math
 import re
 import unicodedata
@@ -189,8 +190,19 @@ def _centre(value: Any) -> list[float]:
     return [float(latitude), float(longitude)]
 
 
+def home_fingerprint(latitude: float, longitude: float) -> str:
+    """Digest of the home position the flow checked; never the position itself.
+
+    Stored with a ``home`` profile so a home moved while Home Assistant was
+    stopped is still detected at the next load (#55).
+    """
+    raw = f"hydrofrance:home:{float(latitude):.5f}:{float(longitude):.5f}"
+    return hashlib.sha256(raw.encode()).hexdigest()[:32]
+
+
 def restrictions_data(
     profile: Any, water_types: Any, themes: Any, point_source: Any, centre: Any = None,
+    home: tuple[float, float] | None = None,
 ) -> dict[str, Any]:
     """Minimal subentry data. Coordinates only for a public commune centre."""
     if isinstance(themes, str) or not isinstance(themes, (list, tuple, set, frozenset)):
@@ -212,4 +224,8 @@ def restrictions_data(
         data["centre"] = _centre(centre)
     elif centre is not None:
         raise ValueError("A centre is only stored for the commune centre")
+    if source is PointSource.HOME and home is not None:
+        data["home_fingerprint"] = home_fingerprint(*home)
+    elif home is not None:
+        raise ValueError("A home position is only checked for the home point")
     return data

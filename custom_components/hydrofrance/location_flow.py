@@ -3,7 +3,7 @@
 A ``location`` entry identifies a commune (INSEE code, public name and
 department; never coordinates). Each ``restrictions`` subentry stores one
 profile: water types declared by the user, VigiEau themes, and the location
-sent to VigiEau. No entity is created here: collection belongs to #55.
+sent to VigiEau. Collection and entities live in ``restrictions_ha.py`` (#55).
 """
 from __future__ import annotations
 
@@ -72,6 +72,7 @@ class RestrictionSteps:
     _water_types: list[str]
     _point_source: str
     _centre: list[float] | None
+    _home: tuple[float, float] | None = None
     _lookup: RestrictionLookup | None
 
     def _place_code(self) -> str:
@@ -118,6 +119,7 @@ class RestrictionSteps:
                     else:
                         self._point_source, self._centre, self._lookup = (
                             PointSource.COMMUNE.value, None, lookup)
+                        self._home = None
                         return await self.async_step_restrictions_themes()
         fields: dict[Any, Any] = {}
         if self._fixed_profile is None:
@@ -173,6 +175,7 @@ class RestrictionSteps:
                 _LOGGER.debug("VigiEau point lookup: %s", outcome.value)
                 if outcome is LookupOutcome.USABLE:
                     self._point_source, self._centre, self._lookup = source, centre, lookup
+                    self._home = point if source == PointSource.HOME.value else None
                     return await self.async_step_restrictions_themes()
                 errors["base"] = (
                     "restrictions_still_ambiguous" if outcome is LookupOutcome.AMBIGUOUS
@@ -201,6 +204,7 @@ class RestrictionSteps:
                 try:
                     data = restrictions_data(
                         self._profile, self._water_types, themes, self._point_source, self._centre,
+                        home=self._home,
                     )
                 except ValueError:
                     errors["themes"] = "invalid_theme"
@@ -338,9 +342,16 @@ class RestrictionsSubentryFlow(RestrictionSteps, config_entries.ConfigSubentryFl
 
     async def _finish_restrictions(self, data: dict[str, Any]):
         if self.source == config_entries.SOURCE_RECONFIGURE:
-            return self.async_update_and_abort(
-                self._get_entry(), self._get_reconfigure_subentry(), data=data,
-            )
+            from .restrictions_ha import delete_profile_issues
+
+            entry, subentry = self._get_entry(), self._get_reconfigure_subentry()
+            # The flow has just checked the commune (and the home) again.
+            delete_profile_issues(self.hass, entry.entry_id, subentry.subentry_id)
+            if dict(subentry.data) == data:
+                # Unchanged data fires no update listener; the profile must
+                # still restart with the home position just checked.
+                self.hass.config_entries.async_schedule_reload(entry.entry_id)
+            return self.async_update_and_abort(entry, subentry, data=data)
         if self._profile_taken(data["profile"]):
             # Another flow added this profile meanwhile.
             return self.async_abort(reason="profile_already_configured")

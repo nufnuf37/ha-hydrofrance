@@ -1,8 +1,8 @@
 # Permissions par usage / Per-use permissions
 
-Statut : modèle pur, testé hors ligne sur des réponses réelles de VigiEau (#56). Il n'est branché sur aucune entité : il n'y a pas de recette HA DEV. Le profil, les types d'eau et les thématiques suivies se configurent depuis #54 ([parcours](CONFIG_FLOW.md#restrictions-deau--water-restrictions)) ; la collecte et les entités relèvent de #55.
+Statut : modèle pur, testé hors ligne sur des réponses réelles de VigiEau (#56), branché sur les entités de restrictions depuis #55 ([collecte et entités](CONFIG_FLOW.md#collecte-et-entités--collection-and-entities)). Le profil, les types d'eau et les thématiques suivies se configurent depuis #54 ([parcours](CONFIG_FLOW.md#restrictions-deau--water-restrictions)).
 
-Status: pure model, tested offline on live VigiEau responses (#56). No entity uses it yet, so there is no HA DEV acceptance. Profile, water types and themes are configured since #54; polling and entities belong to #55.
+Status: pure model, tested offline on live VigiEau responses (#56), used by the restrictions entities since #55. Profile, water types and themes are configured since #54.
 
 ## États / States
 
@@ -55,7 +55,7 @@ Le module pur `custom_components/hydrofrance/restrictions_state.py` ajoute ce qu
 | `no_order` | absence confirmée (`confirmed_none`) ou aucune zone lue | aucun |
 
 Collecte :
-- après une collecte en échec, un `allowed` gardé en mémoire devient `unknown` (`collection_failed`) ; `prohibited` et `conditional` restent affichés ;
+- après une collecte en échec, un `allowed` gardé en mémoire devient `unknown` (`collection_failed`) ; `prohibited` et `conditional` restent affichés. Une erreur inattendue est un échec, tout comme une réponse où la source dit ne pas savoir (`unavailable`, disponibilité absente, statut inconnu) succédant à une réponse exploitable : elle n’efface pas la restriction connue ;
 - sans collecte réussie depuis 24 h, tout devient `unknown` (`stale`) ;
 - une collecte bloquée (domicile déplacé : `home_changed`, configuration invalide) donne `unknown`.
 

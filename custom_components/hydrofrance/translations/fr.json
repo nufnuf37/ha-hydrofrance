@@ -449,6 +449,9 @@
   },
   "entity": {
     "sensor": {
+      "restriction_permission": {"name": "{theme} · {water_type}", "state": {"allowed": "Autorisé", "prohibited": "Interdit", "conditional": "Conditionnel"}},
+      "restriction_zone_level": {"name": "Niveau de restriction {water_type}", "state": {"none": "Aucune restriction", "vigilance": "Vigilance", "alerte": "Alerte", "alerte_renforcee": "Alerte renforcée", "crise": "Crise"}},
+      "restriction_last_collection": {"name": "Dernière collecte VigiEau"},
       "river_height": {"name": "Hauteur d’eau"},
       "river_flow": {"name": "Débit"},
       "river_height_change_24h": {"name": "Variation de hauteur sur 24 h"},
@@ -681,5 +684,9 @@
         "unknown": "Inconnu"
       }
     }
+  },
+  "issues": {
+    "restrictions_ambiguous": {"title": "Restrictions d'eau : lieu ambigu pour {place}", "description": "VigiEau couvre désormais {place} par plusieurs zones d'un même type d'eau : les restrictions du profil {profile} sont inconnues. Ouvrez le lieu dans Paramètres > Appareils et services, puis reconfigurez le profil {profile} et choisissez le point envoyé à VigiEau. Ce message disparaît dès que VigiEau répond sans ambiguïté."},
+    "restrictions_home_changed": {"title": "Restrictions d'eau : domicile modifié pour {place}", "description": "La position du domicile de Home Assistant a changé depuis la configuration du profil {profile} : aucune requête n'est envoyée et ses restrictions sont inconnues. Reconfigurez le profil {profile} de {place} pour vérifier de nouveau que le domicile est dans cette commune."}
   }
 }
