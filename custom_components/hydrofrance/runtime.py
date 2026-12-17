@@ -88,8 +88,9 @@ async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         return await setup_hydrometry_entry(hass, entry)
     if entry.data.get("entry_type") == LOCATION_ENTRY_TYPE:
-        # Profiles are stored only; collection and entities come with #55.
-        return True
+        from .restrictions_ha import setup_location_entry
+
+        return await setup_location_entry(hass, entry)
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
         await hass.config_entries.async_forward_entry_setups(entry, [Platform.SENSOR])
         entry.async_on_unload(entry.add_update_listener(_async_udi_options_updated))
@@ -127,7 +128,9 @@ async def unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         return await unload_hydrometry_entry(hass, entry)
     if entry.data.get("entry_type") == LOCATION_ENTRY_TYPE:
-        return True
+        from .restrictions_ha import unload_location_entry
+
+        return await unload_location_entry(hass, entry)
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
         return await hass.config_entries.async_unload_platforms(entry, [Platform.SENSOR])
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):

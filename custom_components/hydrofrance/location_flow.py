@@ -338,6 +338,11 @@ class RestrictionsSubentryFlow(RestrictionSteps, config_entries.ConfigSubentryFl
 
     async def _finish_restrictions(self, data: dict[str, Any]):
         if self.source == config_entries.SOURCE_RECONFIGURE:
+            from .restrictions_ha import delete_profile_issues
+
+            # The flow has just checked the commune (and the home) again.
+            delete_profile_issues(
+                self.hass, self._get_entry().entry_id, self._get_reconfigure_subentry().subentry_id)
             return self.async_update_and_abort(
                 self._get_entry(), self._get_reconfigure_subentry(), data=data,
             )

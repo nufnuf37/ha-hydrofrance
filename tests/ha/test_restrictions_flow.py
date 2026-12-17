@@ -18,7 +18,6 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentryData
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
-from homeassistant.helpers import entity_registry as er
 
 from custom_components.hydrofrance.api.geo import CommuneCentre
 from custom_components.hydrofrance.api.http import ApiResponseError, ApiUnavailable
@@ -33,6 +32,16 @@ FLOW = "custom_components.hydrofrance.location_flow"
 TOURS = CommuneCentre("37261", "Tours", "37", 47.3943, 0.6949)
 AUCH = CommuneCentre("32013", "Auch", "32", 43.6602, 0.5673)
 AUCH_POINT = {"lat": 43.6602, "lon": 0.5673}
+
+
+@pytest.fixture(autouse=True)
+def no_collection():
+    """The flows only: collection and entities are covered by test_restrictions_entities.py."""
+    with patch("custom_components.hydrofrance.restrictions_ha.setup_location_entry",
+               AsyncMock(return_value=True)), \
+         patch("custom_components.hydrofrance.restrictions_ha.unload_location_entry",
+               AsyncMock(return_value=True)):
+        yield
 
 
 def capture(name):
@@ -310,13 +319,12 @@ async def test_duplicate_place_aborts(hass):
     assert result["reason"] == "location_already_configured"
 
 
-async def test_place_setup_has_no_entity_options_or_reconfigure(hass):
+async def test_place_has_no_options_or_reconfigure(hass):
     entry = location_entry(subentries=[profile_subentry()])
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
-    assert er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id) == []
     assert not HydroFranceConfigFlow.async_supports_options_flow(entry)
     assert set(HydroFranceConfigFlow.async_get_supported_subentry_types(entry)) == {"restrictions"}
     result = await hass.config_entries.flow.async_init(

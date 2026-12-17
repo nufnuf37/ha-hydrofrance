@@ -127,17 +127,23 @@ def _location_diagnostics(entry):
     from .restrictions_profile import THEME_CATALOGUE, PointSource
 
     sources = {source.value for source in PointSource}
+    coordinators = getattr(entry, "runtime_data", None) or {}
     profiles = []
     for subentry in entry.subentries.values():
         if subentry.subentry_type != RESTRICTIONS_SUBENTRY_TYPE:
             continue
         data = subentry.data
         themes = [theme for theme in data.get("themes", ()) if isinstance(theme, str)]
-        profiles.append({
+        coordinator = coordinators.get(subentry.subentry_id) if isinstance(coordinators, dict) else None
+        profile: dict = {
             "profile": data.get("profile") if data.get("profile") in PROFILES else "invalid",
             "water_types": [kind for kind in data.get("water_types", ()) if kind in WATER_TYPES],
             "themes": [theme for theme in themes if theme in THEME_CATALOGUE],
             "other_theme_count": sum(theme not in THEME_CATALOGUE for theme in themes),
             "point_source": data.get("point_source") if data.get("point_source") in sources else "invalid",
-        })
+        }
+        if coordinator is not None:
+            # Collection state only: no zone name, location or response body.
+            profile["collection"] = coordinator.diagnostics()
+        profiles.append(profile)
     return {"profiles": profiles}
