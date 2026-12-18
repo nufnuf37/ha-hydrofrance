@@ -44,6 +44,15 @@ class CiVersionTests(unittest.TestCase):
         config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertEqual(config["tool"]["mypy"]["python_version"], PYTHON)
 
+    def test_ruff_rule_families_do_not_regress(self):
+        lint = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["ruff"]["lint"]
+        self.assertLessEqual(
+            {"E4", "E7", "E9", "F", "I", "UP", "B", "SIM", "ASYNC", "S"}, set(lint["select"])
+        )
+        self.assertNotIn("ignore", lint)
+        # Only test assertions are exempt from the security rules.
+        self.assertEqual(lint.get("per-file-ignores"), {"tests/**": ["S101"]})
+
     def test_requirements_dev_pins_each_tool_exactly(self):
         lines = [
             line.split("#", 1)[0].strip()

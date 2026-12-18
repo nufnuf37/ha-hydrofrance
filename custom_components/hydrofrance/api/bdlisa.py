@@ -25,7 +25,8 @@ def parse_bdlisa_log(payload: bytes) -> BdlisaLog:
         declarations = text.upper()
         if "<!DOCTYPE" in declarations or "<!ENTITY" in declarations:
             raise ApiResponseError("Unsupported BDLISA XML declaration")
-        root = ElementTree.fromstring(text)
+        # Bounded size, DOCTYPE and ENTITY refused above: no DTD, no entity expansion.
+        root = ElementTree.fromstring(text)  # noqa: S314
     except (UnicodeError, ElementTree.ParseError) as err:
         raise ApiResponseError("Invalid BDLISA XML response") from err
 

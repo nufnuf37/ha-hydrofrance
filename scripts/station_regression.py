@@ -28,7 +28,9 @@ def probe(name, base, params, kind="json"):
     record = {"probe": name, "url": url, "checked_at": dt.datetime.now(dt.UTC).isoformat()}
     data = None
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "HydroFrance-API-qualification/0.0.1", "Accept": "application/json" if kind == "json" else "application/xml,text/xml"})
+        if not url.startswith("https://"):
+            raise ValueError("only https probes are allowed")
+        req = urllib.request.Request(url, headers={"User-Agent": "HydroFrance-API-qualification/0.0.1", "Accept": "application/json" if kind == "json" else "application/xml,text/xml"})  # noqa: S310 - https checked above
         with OPENER.open(req, timeout=25) as response:
             record["http_status"] = response.status
             record["content_type"] = response.headers.get("Content-Type")
@@ -52,7 +54,7 @@ def probe(name, base, params, kind="json"):
         else:
             if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
                 raise ValueError("DTD/entity declarations refused")
-            root = ET.fromstring(raw)
+            root = ET.fromstring(raw)  # noqa: S314 - bounded, DTD/entities refused above
             record["xml_root"] = root.tag
             record["xml_tags"] = sorted({node.tag for node in root.iter()})[:100]
             if any("ExceptionReport" in node.tag or "ExceptionText" in node.tag for node in root.iter()):

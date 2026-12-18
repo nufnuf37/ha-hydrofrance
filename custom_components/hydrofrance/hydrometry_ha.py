@@ -152,7 +152,8 @@ class RiverEntity(CoordinatorEntity[HydrometryCoordinator]):
     def __init__(self, coordinator: HydrometryCoordinator, key: str):
         super().__init__(coordinator)
         entry = coordinator.config_entry
-        assert entry is not None
+        if entry is None:
+            raise RuntimeError("entity without config entry")
         self._attr_unique_id = f"hydrometry:{coordinator.station}:{key}"
         self._attr_translation_key = key
         self._attr_device_info = DeviceInfo(
@@ -263,7 +264,8 @@ class RiverObservationDateSensor(RiverEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         entry = self.coordinator.config_entry
-        assert entry is not None
+        if entry is None:
+            raise RuntimeError("entity without config entry")
         attributes = {
             "code_station": self.coordinator.station,
             "code_site": entry.data.get("code_site"),

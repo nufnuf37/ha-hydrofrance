@@ -207,12 +207,14 @@ class RestrictionsCoordinator(DataUpdateCoordinator[Collection]):
         return (self.hass.config.latitude, self.hass.config.longitude)
 
     def _issue(self, kind: str) -> str:
-        assert self.config_entry is not None
+        if self.config_entry is None:
+            raise RuntimeError("coordinator without config entry")
         return issue_id(kind, self.config_entry.entry_id, self.subentry_id)
 
     def _create_issue(self, kind: str) -> None:
         entry = self.config_entry
-        assert entry is not None
+        if entry is None:
+            raise RuntimeError("coordinator without config entry")
         ir.async_create_issue(
             self.hass, DOMAIN, self._issue(kind),
             is_fixable=False,
@@ -473,7 +475,8 @@ class RestrictionsEntity(CoordinatorEntity[RestrictionsCoordinator]):
     def __init__(self, coordinator: RestrictionsCoordinator, unique_suffix: str, translation_key: str):
         super().__init__(coordinator)
         entry = coordinator.config_entry
-        assert entry is not None
+        if entry is None:
+            raise RuntimeError("entity without config entry")
         self._attr_unique_id = f"{coordinator.subentry_id}:{unique_suffix}"
         self._attr_translation_key = translation_key
         self._attr_device_info = DeviceInfo(
