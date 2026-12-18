@@ -1,0 +1,54 @@
+blueprint:
+  name: HydroFrance — restriction d'un usage de l'eau
+  description: >-
+    Notifie un changement réel de l'autorisation d'un usage (VigiEau) : autorisé,
+    interdit ou soumis à conditions. Seules les transitions entre deux états connus
+    notifient. Un passage par « inconnu » (arrêté expiré, donnée périmée, panne) ne
+    notifie jamais, et la fin d'une restriction n'est annoncée que si la source dit
+    explicitement « autorisé » juste après un état restreint connu. Aucune commande
+    automatique (arrosage, pompe…) : à vous de décider. Opt-in (#60).
+  domain: automation
+  source_url: https://gitea.nufnuf.net/jeremy/ha-hydrofrance/src/branch/main/blueprints/automation/hydrofrance/restrictions_usage.yaml
+  input:
+    permission_entity:
+      name: Entité d'usage
+      description: Autorisation d'une thématique pour un type d'eau (HydroFrance).
+      selector:
+        entity:
+          filter:
+            - integration: hydrofrance
+              domain: sensor
+    notify_action:
+      name: Action de notification
+      description: >-
+        Actions à exécuter ; les variables permission, previous_permission, theme,
+        document_url et valid_until sont disponibles dans les modèles.
+      selector:
+        action: {}
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: state
+    entity_id: !input permission_entity
+
+variables:
+  known: [allowed, prohibited, conditional]
+  permission: "{{ trigger.to_state.state if trigger.to_state else 'unknown' }}"
+  previous_permission: "{{ trigger.from_state.state if trigger.from_state else 'unknown' }}"
+  theme: >-
+    {{ (trigger.to_state.attributes.theme | default(trigger.to_state.name, true))
+       if trigger.to_state else '' }}
+  document_url: >-
+    {{ (trigger.to_state.attributes.document_url if trigger.to_state else none)
+       | default('https://vigieau.gouv.fr', true) }}
+  valid_until: "{{ (trigger.to_state.attributes.valid_until if trigger.to_state else none) | default('', true) }}"
+
+conditions:
+  # Both sides known: an expired or stale order turns unknown, never "allowed".
+  - condition: template
+    value_template: >-
+      {{ previous_permission in known and permission in known and previous_permission != permission }}
+
+actions: !input notify_action
