@@ -167,6 +167,9 @@ class JsonClient:
         accepted: tuple[str, ...], codec: str,
     ) -> bytes:
         self._validate_url(url)
+        retryable: tuple[type[BaseException], ...] = (
+            TimeoutError, OSError, ApiUnavailable, *self._transport_errors,
+        )
         for attempt in range(self._attempts):
             try:
                 async with asyncio.timeout(self._timeout):
@@ -191,7 +194,7 @@ class JsonClient:
             except RateLimited:
                 # The coordinator must honor Retry-After; no immediate retry storm.
                 raise
-            except (TimeoutError, OSError, ApiUnavailable, *self._transport_errors) as exc:
+            except retryable as exc:
                 if attempt + 1 == self._attempts:
                     raise ApiUnavailable("Upstream request failed") from exc
                 await self._sleep(float(2 ** attempt))
