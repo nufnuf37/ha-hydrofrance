@@ -52,7 +52,7 @@ variables:
   levels: [green, yellow, orange, red]
   minimum: !input minimum_level
   level: "{{ trigger.to_state.state }}"
-  previous_level: "{{ trigger.from_state.state }}"
+  previous_level: "{{ trigger.from_state.state if trigger.from_state else 'unknown' }}"
   section: "{{ trigger.to_state.attributes.section_name | default(trigger.to_state.name) }}"
   url: "{{ trigger.to_state.attributes.official_url | default('https://www.vigicrues.gouv.fr/') }}"
 

@@ -36,7 +36,8 @@ def load(name):
 
 def passes(blueprint, from_state, to_state, inputs):
     env = jinja2.Environment()
-    trigger = {"from_state": {"state": from_state, "attributes": {}, "name": "x"},
+    old = None if from_state is None else {"state": from_state, "attributes": {}, "name": "x"}
+    trigger = {"from_state": old,
                "to_state": {"state": to_state, "attributes": {}, "name": "x"}}
     variables = {"trigger": trigger}
     for key, value in blueprint["variables"].items():
@@ -86,6 +87,10 @@ class TransitionTests(unittest.TestCase):
                 self.assertEqual(passes(blueprint, old, new, {}), expected)
         # An expired order turns unknown, then allowed: no "end of restriction".
         self.assertFalse(passes(blueprint, "unknown", "allowed", {}))
+
+    def test_entity_added_without_previous_state_never_notifies(self):
+        self.assertFalse(passes(load("restrictions_usage.yaml"), None, "allowed", {}))
+        self.assertFalse(passes(load("vigilance_crues.yaml"), None, "red", {"minimum_level": "green"}))
 
 
 if __name__ == "__main__":

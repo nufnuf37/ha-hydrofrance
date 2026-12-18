@@ -36,7 +36,7 @@ triggers:
 variables:
   known: [allowed, prohibited, conditional]
   permission: "{{ trigger.to_state.state }}"
-  previous_permission: "{{ trigger.from_state.state }}"
+  previous_permission: "{{ trigger.from_state.state if trigger.from_state else 'unknown' }}"
   theme: "{{ trigger.to_state.attributes.theme | default(trigger.to_state.name) }}"
   document_url: "{{ trigger.to_state.attributes.document_url | default('https://vigieau.gouv.fr') }}"
   valid_until: "{{ trigger.to_state.attributes.valid_until | default('') }}"
