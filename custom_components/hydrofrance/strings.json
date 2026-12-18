@@ -707,9 +707,9 @@
     },
     "vigieau_water_type": {
       "options": {
-        "AEP": "Public drinking water network (AEP)",
-        "SOU": "Well or borehole: groundwater (SOU)",
-        "SUP": "River, pond or other surface water (SUP)"
+        "aep": "Public drinking water network (AEP)",
+        "sou": "Well or borehole: groundwater (SOU)",
+        "sup": "River, pond or other surface water (SUP)"
       }
     },
     "vigieau_point_source": {

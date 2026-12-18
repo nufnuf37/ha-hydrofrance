@@ -46,7 +46,7 @@ class TranslationTests(unittest.TestCase):
         strings = self.load("strings.json")
         selector = strings["selector"]
         self.assertEqual(set(selector["vigieau_profile"]["options"]), set(PROFILES))
-        self.assertEqual(set(selector["vigieau_water_type"]["options"]), set(WATER_TYPES))
+        self.assertEqual(set(selector["vigieau_water_type"]["options"]), {kind.lower() for kind in WATER_TYPES})
         self.assertEqual(set(selector["vigieau_point_source"]["options"]), {"commune_centre", "home"})
         subentry = strings["config_subentries"]["restrictions"]
         self.assertEqual(subentry["step"], {
