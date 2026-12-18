@@ -85,6 +85,8 @@ async def test_dis_networks_are_collected_one_at_a_time(hass):
         seen_calls.append(len(active))
         calls.append(network)
         try:
+            for _ in range(3):  # yield, so that both editions overlap
+                await asyncio.sleep(0)
             if network == failing and year == 2025:
                 failure_raised.set()
                 raise RateLimited(30)
