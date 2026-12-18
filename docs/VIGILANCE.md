@@ -1,8 +1,8 @@
 # Vigilance crues / Flood vigilance (#59)
 
-Statut : partie pure livrée (`vigilance_state.py`, PR A de #59). La collecte, les entités et la recette HA DEV viennent avec la PR B. Le contrat de la source est décrit dans [api/VIGICRUES_EVIDENCE.md](api/VIGICRUES_EVIDENCE.md).
+Statut : partie pure (`vigilance_state.py`, PR A de #59), collecte et entités (`vigilance_ha.py`, PR B). Entités : [ENTITY_CATALOG.md](ENTITY_CATALOG.md). Recette HA DEV : à faire avant fusion de la PR B. Le contrat de la source est décrit dans [api/VIGICRUES_EVIDENCE.md](api/VIGICRUES_EVIDENCE.md).
 
-Status: pure part delivered (`vigilance_state.py`, PR A of #59). Collection, entities and the HA DEV acceptance come with PR B.
+Status: pure part (PR A) and collection and entities (`vigilance_ha.py`, PR B). HA DEV acceptance pending before PR B is merged.
 
 ## Règle / Rule
 

@@ -26,9 +26,14 @@ async def async_setup_entry(hass, entry, async_add_entities):
         return
     if entry.data.get("entry_type") == LOCATION_ENTRY_TYPE:
         from .restrictions_ha import restriction_sensors
+        from .vigilance_ha import VigilanceCoordinator, vigilance_sensors
 
         for subentry_id, coordinator in entry.runtime_data.items():
-            async_add_entities(restriction_sensors(coordinator), config_subentry_id=subentry_id)
+            entities = (
+                vigilance_sensors(coordinator) if isinstance(coordinator, VigilanceCoordinator)
+                else restriction_sensors(coordinator)
+            )
+            async_add_entities(entities, config_subentry_id=subentry_id)
         return
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
         from .drinking_water_ha import quality_sensors

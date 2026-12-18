@@ -81,7 +81,19 @@ Restrictions VigiEau livrées (#55), un appareil de service par profil d'un lieu
 | stale_data (binary_sensor problem, diagnostic) | `<subentry_id>:collection:stale_data` | — | 24 h sans collecte réussie |
 | dernière collecte (sensor timestamp, diagnostic) | `<subentry_id>:collection:last_success` | — | — |
 
-Source VigiEau `/api/zones/v2`, cadence 6 h, fraîcheur réévaluée toutes les 5 min. Règles d'état : [RESTRICTIONS.md](RESTRICTIONS.md). Tests : `tests/test_restrictions_state.py`, `tests/ha/test_restrictions_entities.py`. Les lignes `restriction_level`, `usage_permission_by_code`, `applicable_decree` et `restriction_valid_until` ci-dessus sont couvertes par ces entités et leurs attributs ; la vigilance crue relève de #59. Depuis #58, les tronçons suivis par un lieu sont enregistrés dans sa subentry `vigilance` ([CONFIG_FLOW.md](CONFIG_FLOW.md#vigilance-crues--flood-vigilance)) sans aucune entité ; #59 créera `<subentry_id>:section:<code>` (niveau officiel ou inconnu, jamais vert par défaut).
+Source VigiEau `/api/zones/v2`, cadence 6 h, fraîcheur réévaluée toutes les 5 min. Règles d'état : [RESTRICTIONS.md](RESTRICTIONS.md). Tests : `tests/test_restrictions_state.py`, `tests/ha/test_restrictions_entities.py`. Les lignes `restriction_level`, `usage_permission_by_code`, `applicable_decree` et `restriction_valid_until` ci-dessus sont couvertes par ces entités et leurs attributs ; la vigilance crue relève de #59. Depuis #58, les tronçons suivis par un lieu sont enregistrés dans sa subentry `vigilance` ([CONFIG_FLOW.md](CONFIG_FLOW.md#vigilance-crues--flood-vigilance)) sans aucune entité .
+
+Vigilance crues livrée (#59), un appareil de service « <lieu> · Vigicrues » par lieu, attribution « Vigicrues — Service central Vigicrues, Licence Ouverte 2.0 ». Les lignes `flood_vigilance`, `bulletin_published_at` et `official_alert_problem` ci-dessus sont couvertes ainsi :
+
+| Entité | Identifiant unique | États | Notes |
+|---|---|---|---|
+| niveau du tronçon (sensor enum) | `<subentry_id>:section:<code>` | green, yellow, orange, red ; inconnu sinon | motif, nom du tronçon, bulletin, `published_at`, `retrieved_at`, lien officiel ; jamais le code |
+| niveau maximal (sensor enum) | `<subentry_id>:highest_level` | green, yellow, orange, red ; inconnu sinon | vert seulement si tous les tronçons sont officiellement verts |
+| source_unavailable (binary_sensor problem, diagnostic) | `<subentry_id>:collection:source_unavailable` | — | dernière collecte en échec |
+| stale_data (binary_sensor problem, diagnostic) | `<subentry_id>:collection:stale_data` | — | collecte de plus de 3 h ou bulletin de plus de 24 h |
+| dernière collecte (sensor timestamp, diagnostic) | `<subentry_id>:collection:last_success` | — | — |
+
+Source Vigicrues `InfoVigiCru.geojson`, bulletin national lu au plus toutes les 15 min pour tous les lieux, fraîcheur réévaluée toutes les 5 min. Règles d'état : [VIGILANCE.md](VIGILANCE.md). Tests : `tests/test_vigilance_state.py`, `tests/ha/test_vigilance_entities.py`.
 ## Consumption — v0.9
 | Suffixe | Unité | Classe/statistique |
 |---|---|---|
