@@ -23,9 +23,10 @@ def parse_bdlisa_log(payload: bytes) -> BdlisaLog:
     try:
         text = payload.decode("utf-8-sig")
         declarations = text.upper()
-        if "<!DOCTYPE" in declarations or "<!ENTITY" in declarations:
+        # A NUL means another encoding (UTF-16 without BOM) that would hide declarations.
+        if "\x00" in text or "<!DOCTYPE" in declarations or "<!ENTITY" in declarations:
             raise ApiResponseError("Unsupported BDLISA XML declaration")
-        # Bounded size, DOCTYPE and ENTITY refused above: no DTD, no entity expansion.
+        # Bounded size, UTF-8 only, DOCTYPE and ENTITY refused above: no DTD, no entity expansion.
         root = ElementTree.fromstring(text)  # noqa: S314
     except (UnicodeError, ElementTree.ParseError) as err:
         raise ApiResponseError("Invalid BDLISA XML response") from err

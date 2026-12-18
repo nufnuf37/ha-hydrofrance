@@ -55,7 +55,7 @@ def probe(name, base, params, kind="json"):
         else:
             # Decode first: a UTF-16 body would hide declarations from a byte search.
             text = raw.decode("utf-8-sig")
-            if "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper():
+            if "\x00" in text or "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper():
                 raise ValueError("DTD/entity declarations refused")
             root = ET.fromstring(text)  # noqa: S314 - bounded, UTF-8, DTD/entities refused above
             record["xml_root"] = root.tag

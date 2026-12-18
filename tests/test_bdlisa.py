@@ -42,6 +42,11 @@ class BdlisaLogTests(TestCase):
             HEADER + FOOTER,
             HEADER + b"<ListeEntites><Entite/></ListeEntites>" + FOOTER,
             b"<!DOCTYPE ResultatLog>" + HEADER + b"<ListeEntites/>" + FOOTER,
+            # UTF-16 without BOM decodes as UTF-8 with NULs that hide the declarations.
+            (
+                '<?xml version="1.0" encoding="UTF-16LE"?><!DOCTYPE r [<!ENTITY a "A">]>'
+                "<ResultatLog><Donnee><Version>&a;</Version></Donnee><ListeEntites/></ResultatLog>"
+            ).encode("utf-16-le"),
             b" " * (MAX_LOG_BYTES + 1),
         ):
             with self.subTest(payload=payload[:64]), self.assertRaises(ApiResponseError):
