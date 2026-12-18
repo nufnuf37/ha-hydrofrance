@@ -25,8 +25,10 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def docker(*args, capture=False, env=None):
-    return subprocess.run(
-        ("docker", *args), check=True, text=True, capture_output=capture, env=env
+    # Fixed argv without a shell; docker comes from the runner PATH.
+    return subprocess.run(  # noqa: S603
+        ("docker", *args),  # noqa: S607
+        check=True, text=True, capture_output=capture, env=env,
     ).stdout
 
 

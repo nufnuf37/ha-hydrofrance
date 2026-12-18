@@ -254,7 +254,8 @@ class LocationFlow(RestrictionSteps, VigilanceSteps):
     _location_communes: dict[str, CommuneCentre]
 
     def _place_code(self) -> str:
-        assert self._place is not None
+        if self._place is None:
+            raise RuntimeError("place step reached without a place")
         return self._place.code
 
     async def async_step_location(self, user_input=None):
@@ -337,7 +338,8 @@ class LocationFlow(RestrictionSteps, VigilanceSteps):
 
     def _create_place(self, subentry: dict[str, Any]):
         place = self._place
-        assert place is not None
+        if place is None:
+            raise RuntimeError("place step reached without a place")
         return self.async_create_entry(
             title=f"{place.name} ({place.department})",
             data={

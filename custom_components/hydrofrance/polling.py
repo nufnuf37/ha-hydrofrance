@@ -102,7 +102,8 @@ class SharedPolling[ObservationT]:
         return await asyncio.shield(entry.task)
 
     def _remaining(self, entry: _Entry[ObservationT], now: float) -> PollResult[ObservationT]:
-        assert entry.result is not None
+        if entry.result is None:
+            raise RuntimeError("cached entry without a result")
         return replace(
             entry.result,
             retry_in=max(0.0, entry.next_at - now) if entry.result.status != "ok" else 0,

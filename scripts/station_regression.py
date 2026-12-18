@@ -28,7 +28,9 @@ def probe(name, base, params, kind="json"):
     record = {"probe": name, "url": url, "checked_at": dt.datetime.now(dt.UTC).isoformat()}
     data = None
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "HydroFrance-API-qualification/0.0.1", "Accept": "application/json" if kind == "json" else "application/xml,text/xml"})
+        if not url.startswith("https://"):
+            raise ValueError("only https probes are allowed")
+        req = urllib.request.Request(url, headers={"User-Agent": "HydroFrance-API-qualification/0.0.1", "Accept": "application/json" if kind == "json" else "application/xml,text/xml"})  # noqa: S310 - https checked above
         with OPENER.open(req, timeout=25) as response:
             record["http_status"] = response.status
             record["content_type"] = response.headers.get("Content-Type")
@@ -50,9 +52,11 @@ def probe(name, base, params, kind="json"):
                 if rows and isinstance(rows[0], dict):
                     record["sample"] = {k: rows[0][k] for k in ("code", "nom", "code_bss", "bss_id", "nom_commune", "date_mesure", "heure_mesure", "profondeur_nappe", "niveau_nappe_eau", "qualification", "date_fin_mesure", "code_reseau", "nom_reseau", "code_commune", "code_parametre", "libelle_parametre", "resultat_numerique", "resultat_alphanumerique", "date_prelevement", "symbole_unite", "conclusion_conformites_prelevement") if k in rows[0]}
         else:
-            if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+            # Decode first: a UTF-16 body would hide declarations from a byte search.
+            text = raw.decode("utf-8-sig")
+            if "\x00" in text or "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper():
                 raise ValueError("DTD/entity declarations refused")
-            root = ET.fromstring(raw)
+            root = ET.fromstring(text)  # noqa: S314 - bounded, UTF-8, DTD/entities refused above
             record["xml_root"] = root.tag
             record["xml_tags"] = sorted({node.tag for node in root.iter()})[:100]
             if any("ExceptionReport" in node.tag or "ExceptionText" in node.tag for node in root.iter()):
