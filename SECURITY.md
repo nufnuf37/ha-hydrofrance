@@ -11,7 +11,7 @@ Mesures en place :
 - Les liens amont montrés dans HA (arrêtés VigiEau) passent par `approved_link` : https, hôte autorisé, longueur bornée (`tests/test_upstream_links.py`) ; règle à suivre pour #59 et #60.
 - Le texte amont repris dans une erreur est nettoyé et tronqué (`bounded_text`, `ApiResponseError`, `tests/test_upstream_errors.py`).
 - Collecte DIS sérialisée par un verrou global, un réseau à la fois : le pic reste proche de celui d’un seul réseau (environ +40 Mo), contre +94 Mo pour 3 réseaux en parallèle ([mesure](docs/SISE_UPSTREAM.md)).
-- Actions GitHub épinglées par SHA et suivies par Dependabot ; jetons du checkout non conservés.
+- Actions épinglées par SHA (mises à jour manuelles, plus de Dependabot depuis le passage sur Gitea) ; jetons du checkout non conservés. Runner Gitea dédié, enregistré pour ce seul dépôt, jobs de test en conteneur sans socket Docker.
 
 Risques résiduels :
 - L’image `hassfest` n’est pas figée par empreinte.

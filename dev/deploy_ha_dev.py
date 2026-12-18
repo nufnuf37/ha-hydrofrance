@@ -10,7 +10,10 @@ import time
 from pathlib import Path
 from urllib.request import HTTPRedirectHandler, build_opener
 
-ROOT = Path.home() / "ha-dev"
+# Install directory bind-mounted into the container; the workflow sets it
+# because the runner user (and so its home) may differ from the one that
+# created the installation.
+ROOT = Path(os.environ.get("HA_DEV_ROOT") or Path.home() / "ha-dev")
 SOURCE = Path("custom_components/hydrofrance")
 TARGET = ROOT / SOURCE
 CONTAINER = "ha-dev-homeassistant-1"

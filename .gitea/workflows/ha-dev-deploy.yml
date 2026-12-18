@@ -4,7 +4,7 @@ on:
     branches: [main, 'dev/**']
     paths:
       - 'custom_components/hydrofrance/**'
-      - '.github/workflows/ha-dev-deploy.yml'
+      - '.gitea/workflows/ha-dev-deploy.yml'
       - 'dev/deploy_ha_dev.py'
   workflow_dispatch:
     inputs:
@@ -22,8 +22,9 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event.repository.private && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/dev/'))
-    runs-on: [self-hosted, linux, ha-dev]
+    # Runner ha-dev (LXC 362) : enregistré pour ce seul dépôt Gitea.
+    if: github.repository == 'jeremy/ha-hydrofrance' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/dev/'))
+    runs-on: ha-dev
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,4 +33,6 @@ jobs:
       - name: Déployer sur HA DEV
         env:
           REQUESTED_HA_VERSION: ${{ inputs.ha_version }}
+          # Installation créée par l'ancien runner GitHub (bind du conteneur).
+          HA_DEV_ROOT: /home/ghrunner/ha-dev
         run: python3 dev/deploy_ha_dev.py
