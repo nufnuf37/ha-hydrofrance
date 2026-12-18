@@ -65,6 +65,7 @@ class CiVersionTests(unittest.TestCase):
 
     def test_ha_coverage_is_measured_with_a_threshold(self):
         workflow = (WORKFLOW_DIR / "ha-tests.yml").read_text(encoding="utf-8")
+        self.assertRegex(workflow, r"(?<!\S)--cov(?!\S)")
         self.assertIn("--cov-config=.github/coverage-ha.toml", workflow)
         config = tomllib.loads((ROOT / ".github" / "coverage-ha.toml").read_text(encoding="utf-8"))
         self.assertEqual(config["tool"]["coverage"]["run"]["source"], ["custom_components/hydrofrance"])
