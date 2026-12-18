@@ -1,7 +1,7 @@
 """Prepare hourly ADES statistics before any Recorder write."""
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from statistics import mean
 
 from .api.piezometry import HistoricalObservation
@@ -40,7 +40,7 @@ def prepare_historical_statistics(
         observation = item.observation
         if observation.bss_id != station:
             raise ValueError("Historical statistics require a single station")
-        instant = observation.measured_at.astimezone(timezone.utc)
+        instant = observation.measured_at.astimezone(UTC)
         sample = (
             observation.code_bss, observation.depth_m, observation.elevation_ngf_m,
             item.qualification, item.status,

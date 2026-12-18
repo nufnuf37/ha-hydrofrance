@@ -1,7 +1,7 @@
 """Differences between observed groundwater levels, without interpolation."""
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from .models import GroundwaterObservation
@@ -42,7 +42,7 @@ def groundwater_trends(
     for observation in observations:
         if observation.bss_id != station:
             raise ValueError("Cannot compare observations from different stations")
-        measured_at = observation.measured_at.astimezone(timezone.utc)
+        measured_at = observation.measured_at.astimezone(UTC)
         value = getattr(observation, field)
         if measured_at in samples and samples[measured_at] != value:
             raise ValueError("Conflicting observations at the same instant")

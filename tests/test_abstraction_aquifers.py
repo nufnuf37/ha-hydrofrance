@@ -1,9 +1,9 @@
 """Check exact, absent and ambiguous Sandre–Hub’Eau comparisons."""
 
-from dataclasses import replace
 import json
-from pathlib import Path
 import unittest
+from dataclasses import replace
+from pathlib import Path
 
 from custom_components.hydrofrance.abstraction_aquifers import (
     AquiferCandidate,

@@ -1,9 +1,9 @@
 """CI uses one Python version and declares each tool version once (#202)."""
 
-from pathlib import Path
 import re
 import tomllib
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_DIR = ROOT / ".github" / "workflows"
@@ -11,7 +11,7 @@ WORKFLOWS = sorted([*WORKFLOW_DIR.glob("*.yml"), *WORKFLOW_DIR.glob("*.yaml")])
 PYTHON = "3.14"
 TOOLS = ("coverage", "mypy", "ruff")
 PIN = re.compile(r"^([a-z0-9_-]+)==([0-9]+(?:\.[0-9]+)*)$")
-TOOL_PIN = re.compile(r"\b(?:%s)\s*(?:\[[^\]]*\])?\s*==" % "|".join(TOOLS), re.IGNORECASE)
+TOOL_PIN = re.compile(rf"\b(?:{'|'.join(TOOLS)})\s*(?:\[[^\]]*\])?\s*==", re.IGNORECASE)
 
 
 def _code_lines(path: Path) -> list[str]:

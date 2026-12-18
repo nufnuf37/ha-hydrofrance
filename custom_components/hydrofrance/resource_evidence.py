@@ -1,8 +1,8 @@
 """Documented branches scoped to explicit public DIS observations."""
 
+import re
 from collections.abc import Iterable
 from datetime import date
-import re
 
 from .sise_upstream import UpstreamObservation
 

@@ -1,8 +1,8 @@
 """Distribution network lookup in the public DIS commune index."""
 
+import re
 from dataclasses import dataclass
 from datetime import date
-import re
 
 from .http import ApiResponseError, JsonClient
 

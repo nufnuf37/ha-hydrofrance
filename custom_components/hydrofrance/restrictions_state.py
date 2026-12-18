@@ -12,15 +12,20 @@ stays visible until the data is stale, with its validity shown.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
-from enum import StrEnum
 import json
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from enum import StrEnum
 from typing import Any
 
 from .api.vigieau import RestrictionLookup, RestrictionOrder, RestrictionStatus
 from .const import VIGIEAU_STALE_HOURS
-from .restrictions import PermissionAssessment, UseAssessment, UsePermission, assess_theme
+from .restrictions import (
+    PermissionAssessment,
+    UseAssessment,
+    UsePermission,
+    assess_theme,
+)
 
 STALE_AFTER = timedelta(hours=VIGIEAU_STALE_HOURS)
 # Attribute bounds: a text is kept whole or left out, never cut.
@@ -69,7 +74,7 @@ def is_stale(collection: Collection, now: datetime, stale_after: timedelta = STA
     if last is None:
         return True
     # Same-zone aware datetimes subtract as wall-clock time: compare in UTC.
-    age = now.astimezone(timezone.utc) - last.astimezone(timezone.utc)
+    age = now.astimezone(UTC) - last.astimezone(UTC)
     return not timedelta(0) <= age < stale_after
 
 

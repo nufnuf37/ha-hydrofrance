@@ -1,6 +1,6 @@
 """Initial immutable observation models, independent of Home Assistant."""
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from math import isfinite
 
 
@@ -27,7 +27,7 @@ class GroundwaterObservation:
         """Classify observation age independently of transport availability."""
         if now.utcoffset() is None or max_age <= timedelta(0):
             raise ValueError("Invalid freshness inputs")
-        age = now.astimezone(timezone.utc) - self.measured_at.astimezone(timezone.utc)
+        age = now.astimezone(UTC) - self.measured_at.astimezone(UTC)
         if age < timedelta(0):
             return "unknown"
         return "stale" if age > max_age else "fresh"
@@ -82,7 +82,7 @@ class HydrometricObservation:
     def freshness(self, now: datetime, max_age: timedelta) -> str:
         if now.utcoffset() is None or max_age <= timedelta(0):
             raise ValueError("Invalid freshness inputs")
-        age = now.astimezone(timezone.utc) - self.measured_at.astimezone(timezone.utc)
+        age = now.astimezone(UTC) - self.measured_at.astimezone(UTC)
         if age < timedelta(0):
             return "unknown"
         return "stale" if age > max_age else "fresh"

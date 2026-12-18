@@ -5,10 +5,10 @@ discharges in l/s, dates in UTC; real-time data cover about one month.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-from datetime import datetime, timedelta, timezone
 import math
 import re
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from ..models import HydrometricObservation, HydrometricReading
@@ -98,7 +98,7 @@ def parse_reading(row: dict[str, Any]) -> tuple[str, str, HydrometricReading] | 
         if any(label is not None and not isinstance(label, str) for label in labels):
             raise ValueError("Invalid quality labels")
         return station, quantity, HydrometricReading(
-            value * _SI_FACTOR[quantity], measured_at.astimezone(timezone.utc), *labels,
+            value * _SI_FACTOR[quantity], measured_at.astimezone(UTC), *labels,
         )
     except (KeyError, TypeError, ValueError, OverflowError) as exc:
         raise ApiResponseError("Invalid hydrometric observation") from exc
@@ -145,18 +145,18 @@ class HydrometryClient:
         probes use a short window and few rows; their references stay empty.
         """
         code = normalize_station_code(code)
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         if now.utcoffset() is None:
             raise ValueError("Timestamp must be timezone aware")
         if not (timedelta(hours=1) <= window <= LATEST_WINDOW and 1 <= max_rows <= LATEST_MAX_ROWS):
             raise ValueError("Invalid observation window")
-        since = now.astimezone(timezone.utc) - window
+        since = now.astimezone(UTC) - window
         payload = await self._http.get(BASE + "/observations_tr", {
             "code_entite": code, "grandeur_hydro": "H,Q",
             "date_debut_obs": since.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "sort": "desc", "size": max_rows, "format": "json",
         })
-        retrieved_at = datetime.now(timezone.utc)
+        retrieved_at = datetime.now(UTC)
         series: dict[str, dict[datetime, HydrometricReading]] = {"H": {}, "Q": {}}
         records = rows(payload)
         # A truncated window may miss the reading closest to 24 hours ago.

@@ -2,15 +2,17 @@
 
 Every case is synthetic.
 """
-from datetime import datetime, timezone
 import unittest
+from datetime import UTC, datetime
 
 from custom_components.hydrofrance.api.http import (
-    MAX_ERROR_TEXT, ApiResponseError, bounded_text,
+    MAX_ERROR_TEXT,
+    ApiResponseError,
+    bounded_text,
 )
 from custom_components.hydrofrance.api.vigicrues import parse_bulletin
 
-NOW = datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
 
 
 class BoundedTextTests(unittest.TestCase):

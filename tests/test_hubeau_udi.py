@@ -6,15 +6,16 @@ responses captured on 17 December 2026. Degraded cases alter copies of them
 """
 import copy
 import csv
-from datetime import date
 import json
-from pathlib import Path
 import unittest
+from datetime import date
+from pathlib import Path
 from unittest.mock import AsyncMock
 
 from custom_components.hydrofrance.api.http import ApiResponseError, ApiUnavailable
 from custom_components.hydrofrance.api.hubeau_udi import (
-    HUBEAU_UDI_URL, discover_hubeau_networks,
+    HUBEAU_UDI_URL,
+    discover_hubeau_networks,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"

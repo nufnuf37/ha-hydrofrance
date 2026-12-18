@@ -1,10 +1,10 @@
 """Initial tests against the actual Home Assistant runtime."""
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.loader import async_get_integration
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
 from custom_components.hydrofrance.api.http import JsonClient
 
 

@@ -1,7 +1,7 @@
 """Offline tests for shared polling and lifecycle."""
 import asyncio
-from datetime import datetime, timezone
 import unittest
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 
 from custom_components.hydrofrance.api.http import ApiUnavailable, RateLimited
@@ -10,7 +10,7 @@ from custom_components.hydrofrance.polling import SharedPolling, groundwater_ide
 
 
 def observation(station):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return GroundwaterObservation(station, station + "/P", now, now, 12.0, None)
 
 

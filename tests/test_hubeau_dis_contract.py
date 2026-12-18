@@ -6,11 +6,11 @@ body). No adapter uses this operation yet: the tests check the documented
 contract and its equivalence with the DIS archive already used by HydroFrance.
 """
 import csv
-from datetime import datetime
 import json
-from pathlib import Path
 import re
 import unittest
+from datetime import datetime
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from custom_components.hydrofrance.drinking_water import parse_dis_results

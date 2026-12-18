@@ -2,14 +2,18 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta, timezone
 import logging
+from datetime import UTC, datetime, timedelta
 
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfLength
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    CoordinatorEntity,
+    DataUpdateCoordinator,
+    UpdateFailed,
+)
 
 from .coordinator import PiezometryCoordinator
 from .entity import station_device_info
@@ -41,7 +45,7 @@ async def read_depth_trends(hass: HomeAssistant, station: str) -> dict[timedelta
             get_last_statistics, hass, MAX_HOURLY_POINTS, statistic_id, False, {"mean"}
         )
     samples = {
-        datetime.fromtimestamp(row["start"], tz=timezone.utc): row["mean"]
+        datetime.fromtimestamp(row["start"], tz=UTC): row["mean"]
         for row in result.get(statistic_id, [])
     }
     return trends_from_samples(samples, positive_on_decrease=True)

@@ -2,13 +2,13 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
 import time
-from urllib.request import build_opener, HTTPRedirectHandler
+from pathlib import Path
+from urllib.request import HTTPRedirectHandler, build_opener
 
 ROOT = Path.home() / "ha-dev"
 SOURCE = Path("custom_components/hydrofrance")

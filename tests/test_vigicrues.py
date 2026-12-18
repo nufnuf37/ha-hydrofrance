@@ -6,21 +6,31 @@ every section was green: yellow, orange and red cases are built in this file
 and marked "synthetic". Rule of #9: a missing or unreadable level is unknown,
 never green.
 """
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import unittest
+from datetime import UTC, datetime
+from pathlib import Path
 
 from custom_components.hydrofrance.api.http import (
-    ApiResponseError, ApiUnavailable, JsonClient, RateLimited,
+    ApiResponseError,
+    ApiUnavailable,
+    JsonClient,
+    RateLimited,
 )
 from custom_components.hydrofrance.api.vigicrues import (
-    FORECAST_URL, HOST, TRONCONS_URL, VIGILANCE_URL, VigicruesClient, VigilanceLevel,
-    normalize_section_code, parse_bulletin, parse_forecast,
+    FORECAST_URL,
+    HOST,
+    TRONCONS_URL,
+    VIGILANCE_URL,
+    VigicruesClient,
+    VigilanceLevel,
+    normalize_section_code,
+    parse_bulletin,
+    parse_forecast,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "vigicrues"
-NOW = datetime(2026, 12, 17, 0, 45, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 17, 0, 45, tzinfo=UTC)
 
 
 def fixture(name):
@@ -77,7 +87,7 @@ class VigilanceTests(unittest.IsolatedAsyncioTestCase):
         result = await api.vigilance(now=NOW)
         self.assertEqual(session.calls, [(VIGILANCE_URL, None)])
         self.assertEqual(result.reference, "16122026_16")
-        self.assertEqual(result.published_at, datetime(2026, 12, 16, 14, 55, 45, tzinfo=timezone.utc))
+        self.assertEqual(result.published_at, datetime(2026, 12, 16, 14, 55, 45, tzinfo=UTC))
         section = result.for_section("lc195")
         self.assertEqual((section.code, section.level, section.reason),
                          ("LC195", VigilanceLevel.GREEN, "official"))
@@ -223,9 +233,9 @@ class ForecastTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(session.calls, [(FORECAST_URL, {
             "CdEntVigiCru": "K490003010", "TypEntVigiCru": "7", "FormatDate": "iso"})])
         self.assertEqual((forecast.quantity, forecast.dropped, len(forecast.points)), ("H", 0, 4))
-        self.assertEqual(forecast.produced_at, datetime(2026, 12, 16, 9, 13, 37, tzinfo=timezone.utc))
+        self.assertEqual(forecast.produced_at, datetime(2026, 12, 16, 9, 13, 37, tzinfo=UTC))
         first = forecast.points[0]
-        self.assertEqual(first.at, datetime(2026, 12, 17, 1, 0, tzinfo=timezone.utc))
+        self.assertEqual(first.at, datetime(2026, 12, 17, 1, 0, tzinfo=UTC))
         self.assertEqual((first.low, first.central, first.high), (1.13, 1.18, 1.22))
         self.assertIn("9 chances sur 10", forecast.comment)
 

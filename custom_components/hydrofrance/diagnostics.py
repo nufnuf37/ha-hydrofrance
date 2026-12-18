@@ -1,7 +1,12 @@
 """Minimal allowlisted diagnostics; never include coordinates or response bodies."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from .const import HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE, VIGILANCE_SUBENTRY_TYPE
+from .const import (
+    HYDROMETRY_ENTRY_TYPE,
+    LOCATION_ENTRY_TYPE,
+    RESTRICTIONS_SUBENTRY_TYPE,
+    VIGILANCE_SUBENTRY_TYPE,
+)
 from .udi_flow import UDI_ENTRY_TYPE
 
 
@@ -41,12 +46,12 @@ async def async_get_config_entry_diagnostics(hass, entry):
     result = coordinator.data
     observation = result.observation if result else None
     collection = coordinator.collection_result
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     freshness = (
         observation.freshness(now, coordinator.freshness_limit) if observation else "unknown"
     )
     age_seconds = (
-        (now - observation.measured_at.astimezone(timezone.utc)).total_seconds()
+        (now - observation.measured_at.astimezone(UTC)).total_seconds()
         if observation and freshness != "unknown"
         else None
     )
@@ -91,7 +96,7 @@ def _hydrometry_diagnostics(entry):
         return result
     observation = coordinator.observation
     collection = coordinator.collection_result
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     quantities = {}
     for name in ("height", "flow"):
         reading = getattr(observation, name) if observation else None

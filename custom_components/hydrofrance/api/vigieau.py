@@ -8,11 +8,11 @@ so every doubtful case yields ``RestrictionStatus.UNKNOWN``.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
-from enum import StrEnum
 import math
 import re
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from enum import StrEnum
 from typing import Any
 
 from .http import ApiResponseError, JsonClient, approved_link
@@ -144,7 +144,7 @@ def _instant(value: Any) -> datetime | None:
     if not (isinstance(value, str) and _INSTANT.fullmatch(value)):
         return None
     try:
-        return datetime.fromisoformat(value).astimezone(timezone.utc)
+        return datetime.fromisoformat(value).astimezone(UTC)
     except (ValueError, OverflowError):
         return None
 
@@ -276,7 +276,7 @@ class VigiEauClient:
             raise ValueError("A commune or coordinates are required")
         if profile is not None:
             params["profil"] = profile
-        retrieved_at = now or datetime.now(timezone.utc)
+        retrieved_at = now or datetime.now(UTC)
         if retrieved_at.tzinfo is None:
             raise ValueError("now must be timezone-aware")
         try:

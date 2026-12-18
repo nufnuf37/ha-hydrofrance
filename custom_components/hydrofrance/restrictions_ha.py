@@ -15,15 +15,18 @@ to reconfigure the profile (the subentry flow checks the commune again).
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta
 import hashlib
 import json
 import logging
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import Any
 
-from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
+from homeassistant.components.binary_sensor import (
+    BinarySensorDeviceClass,
+    BinarySensorEntity,
+)
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
@@ -32,19 +35,39 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
-from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
+from homeassistant.helpers.update_coordinator import (
+    CoordinatorEntity,
+    DataUpdateCoordinator,
+)
 from homeassistant.util import dt as dt_util
 
 from . import location_flow
 from .api.http import ApiError
 from .api.vigieau import SEVERITIES, RestrictionLookup, RestrictionStatus
-from .const import DEFAULT_VIGIEAU_SCAN_INTERVAL_MINUTES, DOMAIN, RESTRICTIONS_SUBENTRY_TYPE
+from .const import (
+    DEFAULT_VIGIEAU_SCAN_INTERVAL_MINUTES,
+    DOMAIN,
+    RESTRICTIONS_SUBENTRY_TYPE,
+)
 from .polling import PollResult, SharedPolling
 from .restrictions import UsePermission
-from .restrictions_profile import LookupOutcome, PointSource, home_fingerprint, lookup_outcome, theme_key
+from .restrictions_profile import (
+    LookupOutcome,
+    PointSource,
+    home_fingerprint,
+    lookup_outcome,
+    theme_key,
+)
 from .restrictions_state import (
-    ZONE_LEVEL_NONE, Collection, OrderValidity, ThemeState, is_stale, order_validity, theme_attributes,
-    theme_state, zone_level,
+    ZONE_LEVEL_NONE,
+    Collection,
+    OrderValidity,
+    ThemeState,
+    is_stale,
+    order_validity,
+    theme_attributes,
+    theme_state,
+    zone_level,
 )
 
 _LOGGER = logging.getLogger(__name__)

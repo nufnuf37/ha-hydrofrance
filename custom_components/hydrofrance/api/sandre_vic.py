@@ -9,8 +9,8 @@ section concerns a place.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
+from dataclasses import dataclass
 from typing import Any
 
 from .http import ApiResponseError, JsonClient
@@ -105,7 +105,7 @@ def parse_traces(payload: Any) -> TraceResult:
         if code is not None:
             seen[code] = seen.get(code, 0) + 1
     sections: list[SectionTrace] = []
-    for code, feature in zip(codes, features):
+    for code, feature in zip(codes, features, strict=True):
         trace = _trace(feature, code) if code is not None and seen[code] == 1 else None
         if trace is not None:
             sections.append(trace)

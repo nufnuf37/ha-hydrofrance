@@ -2,16 +2,14 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
-import time
-from typing import Generic, TypeVar
+from datetime import UTC, datetime
 
 from .api.http import ApiError, ApiUnavailable, RateLimited
-from .models import GroundwaterObservation
 from .const import DEFAULT_GROUNDWATER_INTERVAL_SECONDS
-ObservationT = TypeVar("ObservationT")
+from .models import GroundwaterObservation
 
 
 def groundwater_identity(observation: GroundwaterObservation) -> str:
@@ -20,7 +18,7 @@ def groundwater_identity(observation: GroundwaterObservation) -> str:
 
 
 @dataclass(frozen=True, slots=True)
-class PollResult(Generic[ObservationT]):
+class PollResult[ObservationT]:
     observation: ObservationT | None
     status: str
     retry_in: float = 0
@@ -29,14 +27,14 @@ class PollResult(Generic[ObservationT]):
 
 
 @dataclass(slots=True)
-class _Entry(Generic[ObservationT]):
+class _Entry[ObservationT]:
     result: PollResult[ObservationT] | None = None
     next_at: float = 0
     completed_at: float = 0
     task: asyncio.Task[PollResult[ObservationT]] | None = None
 
 
-class SharedPolling(Generic[ObservationT]):
+class SharedPolling[ObservationT]:
     """Coalesce concurrent station requests and bound cached results.
 
     One instance per integration runtime. Consumers receive the same result
@@ -114,7 +112,7 @@ class SharedPolling(Generic[ObservationT]):
         self, station: str, entry: _Entry[ObservationT], interval: float
     ) -> PollResult[ObservationT]:
         previous = entry.result.observation if entry.result else None
-        last_attempt_at = datetime.now(timezone.utc)
+        last_attempt_at = datetime.now(UTC)
         last_success_at = entry.result.last_success_at if entry.result else None
         try:
             observation = await self._fetch(station)
@@ -124,7 +122,7 @@ class SharedPolling(Generic[ObservationT]):
             result: PollResult[ObservationT] = PollResult(
                 observation, "ok" if observation is not None else "empty"
             )
-            last_success_at = datetime.now(timezone.utc)
+            last_success_at = datetime.now(UTC)
             delay = interval
         except RateLimited as exc:
             delay = max(self._error_interval, exc.retry_after or 0)

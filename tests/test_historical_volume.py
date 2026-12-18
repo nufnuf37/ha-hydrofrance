@@ -1,12 +1,15 @@
 """Exercise multi-year ADES imports using the real reader and synthetic pages."""
 import asyncio
-from collections import Counter
-from datetime import date, datetime, time, timedelta, timezone
 import unittest
+from collections import Counter
+from datetime import UTC, date, datetime, time, timedelta
 
 from custom_components.hydrofrance.api.http import ApiUnavailable
 from custom_components.hydrofrance.api.piezometry import PiezometryClient
-from custom_components.hydrofrance.historical_import import HistoricalImporter, ImportRange
+from custom_components.hydrofrance.historical_import import (
+    HistoricalImporter,
+    ImportRange,
+)
 
 STATION = "BSS000TEST"
 FIRST = ImportRange(STATION, date(2023, 1, 1), date(2024, 1, 1))
@@ -37,7 +40,7 @@ class SyntheticPages:
             self.fail_once = False
             raise ApiUnavailable("Synthetic pagination failure")
 
-        start_at = datetime.combine(start, time.min, timezone.utc)
+        start_at = datetime.combine(start, time.min, UTC)
         # Match the observed API behavior of returning the exclusive final midnight.
         count = days * 48 + 1
         offset = (page - 1) * 100
@@ -116,7 +119,7 @@ class HistoricalVolumeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(rows), 2 * 24 * 731)
         self.assertEqual(
             max(hour for _, hour in rows),
-            datetime.combine(SECOND.end, time.min, timezone.utc) - timedelta(hours=1),
+            datetime.combine(SECOND.end, time.min, UTC) - timedelta(hours=1),
         )
 
         page_counts = source.pages.copy()
@@ -128,7 +131,7 @@ class HistoricalVolumeTests(unittest.IsolatedAsyncioTestCase):
         source.correction = 1
         correction = ImportRange(STATION, SECOND.start, SECOND.start + timedelta(days=1))
         await importer().run(correction)
-        corrected = datetime.combine(SECOND.start, time.min, timezone.utc)
+        corrected = datetime.combine(SECOND.start, time.min, UTC)
         self.assertEqual(rows["depth", corrected], 5)
         self.assertEqual(rows["elevation", corrected], 25)
         self.assertEqual(rows["depth", corrected + timedelta(days=1)], 4)

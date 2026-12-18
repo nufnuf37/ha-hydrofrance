@@ -1,5 +1,5 @@
 """Exercise the external statistics contract on an isolated HA Recorder."""
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from homeassistant.components.recorder.models import StatisticMeanType
@@ -16,7 +16,7 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
 
 EXTERNAL_ID = "hydrofrance:bss001hmap_groundwater_depth"
 NATIVE_ID = "sensor.test_groundwater_depth"
-START = datetime(2025, 11, 25, 2, tzinfo=timezone.utc)
+START = datetime(2025, 11, 25, 2, tzinfo=UTC)
 
 
 @pytest.fixture(autouse=True)

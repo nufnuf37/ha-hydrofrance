@@ -1,9 +1,8 @@
 """API Géo commune lookup."""
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 
 from .http import ApiResponseError, JsonClient
-
 
 COMMUNES_URL = "https://geo.api.gouv.fr/communes"
 MAX_COMMUNES = 20

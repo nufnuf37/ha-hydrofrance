@@ -1,6 +1,6 @@
 """Offline checks for the bounded ADES history adapter."""
-from datetime import date, datetime, timezone
 import unittest
+from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock
 
 from custom_components.hydrofrance.api.http import ApiResponseError, RateLimited
@@ -35,7 +35,7 @@ class HistoricalWindowTests(unittest.IsolatedAsyncioTestCase):
         result = await PiezometryClient(http).historical_window(STATION, START, END, page_size=2)
         self.assertEqual(len(result), 2)
         first = result[0]
-        self.assertEqual(first.observation.measured_at, datetime(2025, 11, 29, 21, tzinfo=timezone.utc))
+        self.assertEqual(first.observation.measured_at, datetime(2025, 11, 29, 21, tzinfo=UTC))
         self.assertEqual(first.source_date, date(2025, 11, 29))
         self.assertEqual(first.observation.depth_m, 3.16)
         self.assertEqual(first.observation.elevation_ngf_m, 29.17)
@@ -45,7 +45,7 @@ class HistoricalWindowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(http.get.await_args.args[1]["date_fin_mesure"], END.isoformat())
 
     async def test_final_midnight_belongs_only_to_the_following_window(self):
-        midnight = datetime.combine(END, datetime.min.time(), timezone.utc)
+        midnight = datetime.combine(END, datetime.min.time(), UTC)
         endpoint = {
             **OBSERVATION, "date_mesure": END.isoformat(),
             "timestamp_mesure": int(midnight.timestamp() * 1000),

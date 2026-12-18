@@ -13,12 +13,11 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentryData
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hydrofrance.api.geo import CommuneCentre
 from custom_components.hydrofrance.api.http import ApiResponseError, ApiUnavailable
@@ -129,7 +128,7 @@ def location_entry(subentries=(), code="37261", name="Tours"):
 def vigilance_subentry(*sections):
     return ConfigSubentryData(
         subentry_type="vigilance", title="Vigilance crues", unique_id="vigilance",
-        data={"sections": [dict(zip(("code", "name", "origin"), row)) for row in sections]},
+        data={"sections": [dict(zip(("code", "name", "origin"), row, strict=True)) for row in sections]},
     )
 
 

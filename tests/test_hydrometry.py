@@ -3,22 +3,30 @@
 Real excerpts come from tests/fixtures/hydrometry (16 December 2026, public
 stations); cases marked "synthetic" are built to cover degraded paths.
 """
-from datetime import datetime, timedelta, timezone
 import json
-from pathlib import Path
 import unittest
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from custom_components.hydrofrance.api.http import (
-    ApiResponseError, ApiUnavailable, JsonClient, RateLimited,
+    ApiResponseError,
+    ApiUnavailable,
+    JsonClient,
+    RateLimited,
 )
 from custom_components.hydrofrance.api.hydrometry import (
-    HydrometryClient, normalize_station_code, parse_reading,
+    HydrometryClient,
+    normalize_station_code,
+    parse_reading,
 )
-from custom_components.hydrofrance.models import HydrometricObservation, HydrometricReading
+from custom_components.hydrofrance.models import (
+    HydrometricObservation,
+    HydrometricReading,
+)
 from custom_components.hydrofrance.polling import SharedPolling
 
 FIXTURES = Path(__file__).parent / "fixtures" / "hydrometry"
-NOW = datetime(2026, 12, 16, 12, 45, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 16, 12, 45, tzinfo=UTC)
 TOURS = (47.394, 0.684)
 
 
@@ -79,7 +87,7 @@ class LatestTests(unittest.IsolatedAsyncioTestCase):
         obs = await api.latest("K490003010", now=NOW)
         self.assertAlmostEqual(obs.height.value, 1.144)
         self.assertAlmostEqual(obs.flow.value, 196.0)
-        self.assertEqual(obs.height.measured_at, datetime(2026, 12, 16, 12, tzinfo=timezone.utc))
+        self.assertEqual(obs.height.measured_at, datetime(2026, 12, 16, 12, tzinfo=UTC))
         self.assertEqual(obs.flow.method, "Calculée")
         self.assertEqual(obs.height.status, "Brute")
         self.assertEqual(obs.height.qualification, "Non qualifiée")

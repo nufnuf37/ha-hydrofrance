@@ -2,15 +2,20 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from dataclasses import dataclass
 from datetime import date, timedelta
 from math import isclose
-import logging
 from typing import Literal
 
 import probatio
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
@@ -22,7 +27,6 @@ from .api.piezometry import PiezometryClient
 from .const import DOMAIN
 from .historical_import import HistoricalImporter, ImportRange
 from .historical_statistics import HistoricalStatistics, external_statistic_id
-
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -68,7 +72,10 @@ async def write_statistics(
 ) -> None:
     """Write and confirm both external series before allowing a checkpoint."""
     from homeassistant.components.recorder import get_instance
-    from homeassistant.components.recorder.models import StatisticData, StatisticMeanType
+    from homeassistant.components.recorder.models import (
+        StatisticData,
+        StatisticMeanType,
+    )
     from homeassistant.components.recorder.statistics import (
         async_add_external_statistics,
         statistics_during_period,

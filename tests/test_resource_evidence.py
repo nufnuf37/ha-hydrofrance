@@ -1,7 +1,7 @@
 """Offline checks for dated resource evidence."""
 
-from datetime import date
 import unittest
+from datetime import date
 
 from custom_components.hydrofrance.resource_evidence import (
     MONTSOURIS,

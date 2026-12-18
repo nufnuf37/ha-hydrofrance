@@ -1,11 +1,11 @@
 """Offline checks for groundwater trends on irregular observations."""
-from datetime import datetime, timedelta, timezone
 import unittest
+from datetime import UTC, datetime, timedelta
 
 from custom_components.hydrofrance.models import GroundwaterObservation
 from custom_components.hydrofrance.trends import groundwater_trends
 
-LATEST = datetime(2026, 12, 3, 10, tzinfo=timezone.utc)
+LATEST = datetime(2026, 12, 3, 10, tzinfo=UTC)
 STATION = "BSS-TEST"
 DAY = timedelta(days=1)
 

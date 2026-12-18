@@ -10,10 +10,10 @@ a distance, a coordinate or a commune code.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
 import math
 import re
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from .api.sandre_vic import MAX_BOX_DEGREES, Line, SectionTrace
@@ -95,7 +95,7 @@ def distance_to_trace_km(latitude: float, longitude: float, lines: Sequence[Line
         points = [project(position) for position in line]
         if len(points) == 1:
             points.append(points[0])
-        for (ax, ay), (bx, by) in zip(points, points[1:]):
+        for (ax, ay), (bx, by) in zip(points, points[1:], strict=False):
             distance = _segment_distance(0.0, 0.0, ax, ay, bx, by)
             if best is None or distance < best:
                 best = distance

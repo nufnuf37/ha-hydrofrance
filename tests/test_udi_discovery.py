@@ -2,8 +2,8 @@
 
 import copy
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 from unittest.mock import AsyncMock
 
 from custom_components.hydrofrance.api.http import ApiResponseError

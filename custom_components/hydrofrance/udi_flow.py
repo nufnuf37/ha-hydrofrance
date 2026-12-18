@@ -1,21 +1,29 @@
 """Home Assistant configuration for published distribution networks."""
 
-from datetime import date
 import re
+from datetime import date
 
 import aiohttp
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import DateSelector, SelectSelector, SelectSelectorConfig
+from homeassistant.helpers.selector import (
+    DateSelector,
+    SelectSelector,
+    SelectSelectorConfig,
+)
 
 from .abstraction_aquifers import find_aquifer_candidates, is_modern_bss, merge_reviews
 from .api.http import ApiError, JsonClient
 from .api.piezometry import PiezometryClient
 from .api.udi import UDI_HOST, UDI_URL, NetworkLink, discover_networks
-
-from .resource_evidence import BRGM_URL, EAU_DE_PARIS_URL, documented_resources, manual_resource_codes
+from .resource_evidence import (
+    BRGM_URL,
+    EAU_DE_PARIS_URL,
+    documented_resources,
+    manual_resource_codes,
+)
 from .sise_upstream import PLV_URL, read_upstream_observations
 
 UDI_ENTRY_TYPE = "distribution_networks"
@@ -363,12 +371,20 @@ class DistributionNetworkOptionsFlow(config_entries.OptionsFlow):
         return await self.async_step_init()
 
     async def async_step_drinking_water(self, user_input=None):
+        from homeassistant.helpers.selector import (
+            SelectSelector,
+            SelectSelectorConfig,
+            SelectSelectorMode,
+        )
+
         from .drinking_water_catalog import PARAMETER_GROUPS
         from .drinking_water_ha import (
-            CONF_QUALITY_AGE, CONF_QUALITY_AGE_OVERRIDES, CONF_QUALITY_GROUPS,
-            CONF_QUALITY_INTERVAL, CONF_QUALITY_PARAMETERS,
+            CONF_QUALITY_AGE,
+            CONF_QUALITY_AGE_OVERRIDES,
+            CONF_QUALITY_GROUPS,
+            CONF_QUALITY_INTERVAL,
+            CONF_QUALITY_PARAMETERS,
         )
-        from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode
 
         options = self.config_entry.options
         errors = {}

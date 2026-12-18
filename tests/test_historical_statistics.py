@@ -1,19 +1,19 @@
 """Unit tests for detached ADES aggregation."""
-from dataclasses import replace
-from datetime import datetime, timedelta, timezone
 import unittest
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta, timezone
 
 from custom_components.hydrofrance.api.piezometry import HistoricalObservation
 from custom_components.hydrofrance.historical_statistics import (
-    HourlyStatistic,
     HistoricalStatistics,
+    HourlyStatistic,
     external_statistic_id,
     prepare_historical_statistics,
 )
 from custom_components.hydrofrance.models import GroundwaterObservation
 
 STATION = "TEST"
-START = datetime(2025, 11, 29, 21, tzinfo=timezone.utc)
+START = datetime(2025, 11, 29, 21, tzinfo=UTC)
 
 
 def observation(instant, depth, elevation, qualification="Correcte", status="Donnée contrôlée niveau 2"):
