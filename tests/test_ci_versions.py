@@ -6,7 +6,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW_DIR = ROOT / ".github" / "workflows"
+# CI on Gitea Actions; the GitHub mirror must not run anything.
+WORKFLOW_DIR = ROOT / ".gitea" / "workflows"
+GITHUB_WORKFLOW_DIR = ROOT / ".github" / "workflows"
 WORKFLOWS = sorted([*WORKFLOW_DIR.glob("*.yml"), *WORKFLOW_DIR.glob("*.yaml")])
 PYTHON = "3.14"
 TOOLS = ("coverage", "mypy", "ruff")
@@ -39,6 +41,11 @@ class CiVersionTests(unittest.TestCase):
                 for version in versions:
                     self.assertIn(version, {PYTHON, f"'{PYTHON}'", f'"{PYTHON}"'})
         self.assertGreater(steps, 0)
+
+    def test_github_mirror_has_no_workflow(self):
+        mirrored = [*GITHUB_WORKFLOW_DIR.glob("*.yml"), *GITHUB_WORKFLOW_DIR.glob("*.yaml")]
+        self.assertEqual(mirrored, [])
+        self.assertFalse((ROOT / ".github" / "dependabot.yml").exists())
 
     def test_mypy_targets_the_ci_python(self):
         config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
