@@ -1,0 +1,10 @@
+# Coverage of the Home Assistant runtime tests (#202), separate from the
+# scaffold configuration in pyproject.toml. Measured 77 % on 18 December 2026
+# (HA 2026.10.3 and 2026.10.4); the threshold guards against regressions.
+[tool.coverage.run]
+source = ["custom_components/hydrofrance"]
+
+[tool.coverage.report]
+fail_under = 75
+show_missing = true
+skip_empty = true

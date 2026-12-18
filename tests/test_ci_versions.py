@@ -63,6 +63,14 @@ class CiVersionTests(unittest.TestCase):
         self.assertIn("- run: python -m pip install \"$(grep -E '^mypy=' requirements-dev.txt)\"", steps)
         self.assertIn("- run: python -m mypy custom_components/hydrofrance", steps)
 
+    def test_ha_coverage_is_measured_with_a_threshold(self):
+        workflow = (WORKFLOW_DIR / "ha-tests.yml").read_text(encoding="utf-8")
+        self.assertRegex(workflow, r"(?<!\S)--cov(?!\S)")
+        self.assertIn("--cov-config=.github/coverage-ha.toml", workflow)
+        config = tomllib.loads((ROOT / ".github" / "coverage-ha.toml").read_text(encoding="utf-8"))
+        self.assertEqual(config["tool"]["coverage"]["run"]["source"], ["custom_components/hydrofrance"])
+        self.assertGreaterEqual(config["tool"]["coverage"]["report"]["fail_under"], 75)
+
     def test_requirements_dev_pins_each_tool_exactly(self):
         lines = [
             line.split("#", 1)[0].strip()
