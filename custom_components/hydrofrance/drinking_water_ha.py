@@ -60,10 +60,15 @@ class DrinkingWaterCoordinator(DataUpdateCoordinator):
         try:
             async with _collection_lock(self.hass):
                 urls = await archive_urls(self.catalog, {since.year, today.year})
-                tables = await asyncio.gather(*(
+                # Both editions finish before the lock is released, even when one fails.
+                outcomes = await asyncio.gather(*(
                     read_department(self.session, url, year, department, self.network, since)
                     for year, url in urls.items()
-                ))
+                ), return_exceptions=True)
+            for outcome in outcomes:
+                if isinstance(outcome, BaseException):
+                    raise outcome
+            tables = outcomes
             return await self.hass.async_add_executor_job(
                 parse_dis_results,
                 [row for samples, _ in tables for row in samples],
