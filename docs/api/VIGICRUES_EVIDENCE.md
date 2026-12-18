@@ -71,3 +71,14 @@ Le même jour, de 18 h 59 à 19 h 07 UTC au moins, **toutes** les routes `https:
 Décision (#58) : `api/sandre_vic.py` lit les tracés d'une boîte et ne les garde que le temps de calculer une distance. `vigilance_sections.py` propose les tronçons dont le tracé passe à 10 km ou moins du centre public de la commune, triés par distance au tracé et jamais à une station. Seuls les tronçons présents dans le référentiel Vigicrues sont proposés. Rien n'est choisi d'office, et un code peut être saisi à la main. Une page incomplète (`numberMatched` différent du nombre d'objets), un code en double, un tracé illisible ou une réponse XML ne sont jamais proposés.
 
 Read-only probes on public commune centres only. The Sandre WFS serves section traces filtered by a server-side bounding box (GeoJSON output only with `subtype=geojson`; latitude-first box, longitude-first coordinates). It lists 337 sections, against 363 in the Vigicrues reference list and 348 in the bulletin. On 17 December 2026, between 18:59 and 19:07 UTC, every Vigicrues service route redirected to the home page (maintenance); three tested routes still did at 23:31 and 23:39 UTC. Candidates are ranked by distance to the official trace, never to a station, filtered by the Vigicrues reference list, and never selected automatically.
+
+## Fin de la maintenance / End of maintenance — #59
+
+Sondes en lecture seule du 18 décembre 2026, de 19 h 52 à 19 h 53 UTC. Un dernier relevé du 17 décembre à 23 h 50 UTC répondait encore HTTP 302 sur les trois routes.
+
+- `TronEntVigiCru.json` : HTTP 200, `count` 363, `DateHeureCreationFichier` `2026-12-18T19:52:45+00:00`. Les noms des tronçons proches de Tours sont confirmés tels que le Sandre les donnait : LC185 « Loire blaisoise », LC285 « Cher dans le Val de Cher », LC295 « Cher tourangeau ». Les tests ne les marquent plus « synthetic ».
+- `InfoVigiCru.geojson` : HTTP 200, 1 088 849 octets, `Cache-Control: max-age=120` ; `RefInfoVigiCru` « 18122026_16 », `DtHrInfoVigiCru` `2026-12-18T14:55:36+00:00` (15 h 55 heure légale) ; 348 tronçons, tous `NivInfViCr` 1. Mêmes champs que le 17 décembre : le contrat lu par l'adaptateur n'a pas changé.
+- `1/InfoVigiCru.geojson` répond HTTP 302 vers le chemin sans version, puis HTTP 200 ; `vigicrues.geojson` répond HTTP 404 (route non documentée, non utilisée).
+- Tous les tronçons étaient encore verts : les cas jaune, orange et rouge des tests de #59 restent « synthetic ».
+
+Read-only probes on 18 December 2026, 19:52–19:53 UTC: the service routes answer HTTP 200 again. The bulletin contract is unchanged (reference 18122026_16, 348 sections, all green) and the reference-list names of LC185, LC285 and LC295 match the Sandre names, so they are no longer synthetic.

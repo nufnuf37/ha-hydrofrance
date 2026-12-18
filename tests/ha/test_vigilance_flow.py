@@ -4,8 +4,9 @@ Sandre answers are the real captures of tests/fixtures/sandre_vic (17
 December 2026, 10 km boxes around the public centres of Tours and Aurillac),
 served through the real adapter. The Vigicrues reference list starts from
 the real excerpt tests/fixtures/vigicrues/troncons_list_excerpt.json (AD1,
-GU1, LC195); the rows added here for LC185, LC285 and LC295, every failure
-and every damaged subentry are marked "synthetic".
+GU1, LC195); the rows added here for LC185, LC285 and LC295 carry the names
+read from the real reference list on 18 December 2026 (#59); every failure
+and every damaged subentry is marked "synthetic".
 """
 import json
 import logging
@@ -41,7 +42,8 @@ def response(path):
 def referential(*extra):
     payload = response("vigicrues/troncons_list_excerpt.json")
     rows = list(payload["ListEntVigiCru"])
-    # synthetic: Loire and Cher sections near Tours, names as in the Sandre WFS.
+    # Loire and Cher sections near Tours: rows cut from the reference list, names
+    # confirmed against the real TronEntVigiCru.json on 18 December 2026.
     for code, name in (("LC185", "Loire blaisoise"), ("LC285", "Cher dans le Val de Cher"),
                        ("LC295", "Cher tourangeau"), *extra):
         rows.append({"CdEntVigiCru": code, "TypEntVigiCru": "8", "LbEntVigiCru": name})
