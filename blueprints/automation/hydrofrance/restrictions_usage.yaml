@@ -35,11 +35,15 @@ triggers:
 
 variables:
   known: [allowed, prohibited, conditional]
-  permission: "{{ trigger.to_state.state }}"
+  permission: "{{ trigger.to_state.state if trigger.to_state else 'unknown' }}"
   previous_permission: "{{ trigger.from_state.state if trigger.from_state else 'unknown' }}"
-  theme: "{{ trigger.to_state.attributes.theme | default(trigger.to_state.name) }}"
-  document_url: "{{ trigger.to_state.attributes.document_url | default('https://vigieau.gouv.fr') }}"
-  valid_until: "{{ trigger.to_state.attributes.valid_until | default('') }}"
+  theme: >-
+    {{ (trigger.to_state.attributes.theme | default(trigger.to_state.name, true))
+       if trigger.to_state else '' }}
+  document_url: >-
+    {{ (trigger.to_state.attributes.document_url if trigger.to_state else none)
+       | default('https://vigieau.gouv.fr', true) }}
+  valid_until: "{{ (trigger.to_state.attributes.valid_until if trigger.to_state else none) | default('', true) }}"
 
 conditions:
   # Both sides known: an expired or stale order turns unknown, never "allowed".

@@ -51,10 +51,14 @@ triggers:
 variables:
   levels: [green, yellow, orange, red]
   minimum: !input minimum_level
-  level: "{{ trigger.to_state.state }}"
+  level: "{{ trigger.to_state.state if trigger.to_state else 'unknown' }}"
   previous_level: "{{ trigger.from_state.state if trigger.from_state else 'unknown' }}"
-  section: "{{ trigger.to_state.attributes.section_name | default(trigger.to_state.name) }}"
-  url: "{{ trigger.to_state.attributes.official_url | default('https://www.vigicrues.gouv.fr/') }}"
+  section: >-
+    {{ (trigger.to_state.attributes.section_name | default(trigger.to_state.name, true))
+       if trigger.to_state else '' }}
+  url: >-
+    {{ (trigger.to_state.attributes.official_url if trigger.to_state else none)
+       | default('https://www.vigicrues.gouv.fr/', true) }}
 
 conditions:
   # Both sides known: no notification from or to unknown or unavailable.

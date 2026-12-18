@@ -36,9 +36,10 @@ def load(name):
 
 def passes(blueprint, from_state, to_state, inputs):
     env = jinja2.Environment()
-    old = None if from_state is None else {"state": from_state, "attributes": {}, "name": "x"}
-    trigger = {"from_state": old,
-               "to_state": {"state": to_state, "attributes": {}, "name": "x"}}
+    def state(value):
+        return None if value is None else {"state": value, "attributes": {}, "name": "x"}
+
+    trigger = {"from_state": state(from_state), "to_state": state(to_state)}
     variables = {"trigger": trigger}
     for key, value in blueprint["variables"].items():
         if isinstance(value, _Input):
@@ -91,6 +92,10 @@ class TransitionTests(unittest.TestCase):
     def test_entity_added_without_previous_state_never_notifies(self):
         self.assertFalse(passes(load("restrictions_usage.yaml"), None, "allowed", {}))
         self.assertFalse(passes(load("vigilance_crues.yaml"), None, "red", {"minimum_level": "green"}))
+
+    def test_entity_removed_never_notifies(self):
+        self.assertFalse(passes(load("restrictions_usage.yaml"), "prohibited", None, {}))
+        self.assertFalse(passes(load("vigilance_crues.yaml"), "red", None, {"minimum_level": "green"}))
 
 
 if __name__ == "__main__":

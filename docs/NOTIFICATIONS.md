@@ -9,7 +9,7 @@ HydroFrance sends no notification by default. Two opt-in automation blueprints a
 | `vigilance_crues.yaml` | niveau d'un tronçon ou niveau maximal (#59) | changement entre deux niveaux connus (vert, jaune, orange, rouge), au-dessus d'un seuil (jaune par défaut) | un passage par « inconnu » ou « indisponible » : ni panne, ni bulletin périmé, ni « retour au vert » inventé |
 | `restrictions_usage.yaml` | autorisation d'un usage (#55) | changement entre deux états connus (autorisé, interdit, sous conditions) | une fin de restriction déduite d'un état inconnu (arrêté expiré, donnée périmée, panne) |
 
-- **Déclenchement sur changement réel** : un déclencheur d'état ne se déclenche que si l'état change ; la condition exige un état connu des deux côtés et différent. Un redémarrage de Home Assistant (état restauré, ou inconnu puis connu) ne notifie donc pas.
+- **Déclenchement sur changement réel** : le déclencheur d'état réagit aussi aux changements d'attributs, mais la condition exige un état connu des deux côtés et différent, ce qui les écarte. Au démarrage de Home Assistant, un passage de « inconnu » ou « indisponible » à un état connu ne notifie pas ; un vrai changement entre deux états connus, lui, notifie, même juste après le démarrage. Une entité ajoutée ou supprimée ne notifie pas.
 - **Dédoublonnage** : un seul message par transition ; le mode `queued` (10 au plus) garde l'ordre des transitions rapprochées.
 - **Lien officiel** : `url` (Vigicrues) et `document_url` (arrêté VigiEau) sont disponibles dans le modèle du message.
 - **Aucune commande automatique** : l'action est entièrement la vôtre (notification, le plus souvent). Aucun arrosage ni aucune pompe n'est piloté par défaut.
