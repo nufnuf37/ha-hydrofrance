@@ -45,7 +45,18 @@ class CiVersionTests(unittest.TestCase):
     def test_github_mirror_has_no_workflow(self):
         mirrored = [*GITHUB_WORKFLOW_DIR.glob("*.yml"), *GITHUB_WORKFLOW_DIR.glob("*.yaml")]
         self.assertEqual(mirrored, [])
-        self.assertFalse((ROOT / ".github" / "dependabot.yml").exists())
+        for name in ("dependabot.yml", "dependabot.yaml"):
+            self.assertFalse((ROOT / ".github" / name).exists())
+
+    def test_jobs_only_target_the_dedicated_runner(self):
+        # The instance-wide runner also serves `ubuntu-latest` (with the host Docker
+        # socket): this repository must only use the labels of its own runner.
+        for workflow in WORKFLOWS:
+            for line in _code_lines(workflow):
+                if line.strip().startswith("runs-on:"):
+                    label = line.split(":", 1)[1].split("#", 1)[0].strip()
+                    with self.subTest(workflow=workflow.name):
+                        self.assertIn(label, {"hydrofrance", "ha-dev"})
 
     def test_mypy_targets_the_ci_python(self):
         config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))

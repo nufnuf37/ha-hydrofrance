@@ -8,7 +8,9 @@ permissions:
   contents: read
 jobs:
   hassfest:
-    runs-on: ubuntu-latest
+    # Mode hôte : l'action lance `docker run -v <workspace>`, qui doit être un vrai
+    # chemin de l'hôte ; les conteneurs de job n'ont pas le socket Docker.
+    runs-on: ha-dev
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   runtime:
-    runs-on: ubuntu-latest
+    runs-on: hydrofrance  # label du seul runner ha-dev (pas le runner global)
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -31,6 +31,8 @@ jobs:
           python-version: '3.14'
           cache: pip
           cache-dependency-path: ${{ matrix.requirements }}
+      # Python de setup-python partagé entre jobs (volume act-toolcache) : venv propre au job.
+      - run: python -m venv "$RUNNER_TEMP/venv" && echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - run: python -m pip install -r '${{ matrix.requirements }}'
       # mypy only: the HA test plugin pins its own coverage version.
       - run: python -m pip install "$(grep -E '^mypy=' requirements-dev.txt)"
@@ -41,7 +43,7 @@ jobs:
           python -m pytest -v tests/ha --junitxml=ha-test-results.xml
           --cov --cov-config=.github/coverage-ha.toml
           --cov-report=term-missing --cov-report=xml:ha-coverage.xml
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1 (v4+ refuse Gitea)
         if: always()
         with:
           name: ha-test-results-${{ matrix.ha }}
