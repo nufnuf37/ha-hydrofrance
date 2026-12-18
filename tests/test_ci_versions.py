@@ -60,7 +60,7 @@ class CiVersionTests(unittest.TestCase):
     def test_mypy_checks_the_whole_component_with_home_assistant(self):
         # The scaffold job has no Home Assistant: the HA job types the whole package.
         steps = [line.strip() for line in _code_lines(WORKFLOW_DIR / "ha-tests.yml")]
-        self.assertIn("- run: python -m pip install -r requirements-dev.txt", steps)
+        self.assertIn("- run: python -m pip install \"$(grep -E '^mypy=' requirements-dev.txt)\"", steps)
         self.assertIn("- run: python -m mypy custom_components/hydrofrance", steps)
 
     def test_requirements_dev_pins_each_tool_exactly(self):
