@@ -383,7 +383,7 @@ async def test_add_second_profile_and_refuse_duplicate(hass):
 
 async def test_reconfigure_profile_keeps_identity(hass):
     entry = location_entry("32013", "Auch", subentries=[profile_subentry(
-        themes=["Arroser", "Ancienne thématique"], point_source="home")])
+        water_types=["SUP", "AEP"], themes=["Arroser", "Ancienne thématique"], point_source="home")])
     entry.add_to_hass(hass)
     (subentry_id,) = entry.subentries
     api = FakeVigiEau({"32013": "zones_v2_auch_commune_409.json"}, "zones_v2_auch_centre_point_full.json")
@@ -396,7 +396,7 @@ async def test_reconfigure_profile_keeps_identity(hass):
         assert "profile" not in result["data_schema"].schema
         # Stored VigiEau codes are shown through lower-case selector options (hassfest).
         (key,) = [k for k in result["data_schema"].schema if k == "water_types"]
-        assert key.default() == ["aep"]
+        assert key.default() == ["sup", "aep"]
         assert result["data_schema"].schema[key].config["options"] == ["aep", "sup", "sou"]
         result = await hass.config_entries.subentries.async_configure(
             result["flow_id"], {"water_types": ["aep", "sup"]})

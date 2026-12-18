@@ -12,7 +12,9 @@ def _config_schema():
     """Config entries only; None without Home Assistant (pure scaffold tests)."""
     try:
         from homeassistant.helpers import config_validation as cv
-    except ImportError:
+    except ModuleNotFoundError as err:
+        if err.name != "homeassistant":
+            raise
         return None
     from .const import DOMAIN
 
