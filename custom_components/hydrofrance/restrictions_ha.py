@@ -231,7 +231,10 @@ class RestrictionsCoordinator(DataUpdateCoordinator[Collection]):
                 raise ValueError("Missing commune")
             return {"commune": self._commune}
         if self.point_source == PointSource.COMMUNE_CENTRE.value:
-            latitude, longitude = self._centre
+            centre = self._centre
+            if not (isinstance(centre, (list, tuple)) and len(centre) == 2):
+                raise ValueError("Missing commune centre")
+            latitude, longitude = centre
             return {"latitude": latitude, "longitude": longitude}
         if self.point_source == PointSource.HOME.value:
             latitude, longitude = self._read_home()

@@ -5,11 +5,13 @@ import asyncio
 import logging
 import unicodedata
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 import aiohttp
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api.geo import CommuneCentre, search_communes
@@ -82,6 +84,9 @@ def _probe_label(station: HydrometricStation, height, flow, age_hours: float) ->
 
 class RiverStationFlow:
     """Explicit selection of a river station; proximity is not a flood risk."""
+
+    if TYPE_CHECKING:  # Provided by the Home Assistant flow class mixed in.
+        hass: HomeAssistant
 
     _hydro_stations: dict[str, HydrometricStation]
     _hydro_labels: dict[str, str]

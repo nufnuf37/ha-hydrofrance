@@ -54,10 +54,10 @@ def describe_parameter(results: Iterable[DrinkingWaterResult]) -> ParameterStati
     units = {unit for _, unit in values}
     if len(units) == 1:
         return ParameterStatistics(
-            len(values), sum(value for value, _ in values) / len(values), units.pop(),
+            len(values), sum((value for value, _ in values), Decimal(0)) / len(values), units.pop(),
         )
     if units == {"mg/L", "µg/L"}:
-        total = sum(value * 1000 if unit == "mg/L" else value for value, unit in values)
+        total = sum((value * 1000 if unit == "mg/L" else value for value, unit in values), Decimal(0))
         return ParameterStatistics(len(values), total / len(values), "µg/L")
     return ParameterStatistics(len(values), None, None)
 
@@ -68,7 +68,7 @@ def parse_dis_results(
     network_code: str,
 ) -> tuple[DrinkingWaterResult, ...]:
     """Join a network's samples to results and collapse exact duplicates."""
-    by_reference = {}
+    by_reference: dict[str, DrinkingWaterSample] = {}
     for row in samples:
         if row["cdreseau"] != network_code:
             continue
@@ -86,10 +86,10 @@ def parse_dis_results(
         if by_reference.setdefault(reference, sample) != sample:
             raise ValueError("Conflicting DIS sample records for the same network")
 
-    observations = {}
+    observations: dict[DrinkingWaterResult, None] = {}
     for row in results:
-        sample = by_reference.get(row["referenceprel"])
-        if sample is None:
+        matched = by_reference.get(row["referenceprel"])
+        if matched is None:
             continue
         parameter = row["cdparametresiseeaux"]
         if not parameter:
@@ -99,7 +99,7 @@ def parse_dis_results(
         operator = match["operator"] if match else None
         number = Decimal(match["number"].replace(",", ".")) if match else None
         result = DrinkingWaterResult(
-            sample,
+            matched,
             parameter,
             row["referenceanl"] or None,
             raw,

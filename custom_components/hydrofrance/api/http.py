@@ -134,7 +134,7 @@ class JsonClient:
     def __init__(self, session: Any, *, allowed_hosts: frozenset[str],
                  timeout: float = 25.0, max_bytes: int = 2_000_000,
                  attempts: int = 3, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
-                 transport_errors: tuple[type[Exception], ...] = ()):
+                 transport_errors: tuple[type[Exception], ...] = ()) -> None:
         if not (0 < timeout <= 120 and 0 < max_bytes <= 10_000_000 and 1 <= attempts <= 3):
             raise ValueError("Invalid transport bounds")
         self._session = session
@@ -143,7 +143,7 @@ class JsonClient:
         self._max_bytes = max_bytes
         self._attempts = attempts
         self._sleep = sleep
-        self._transport_errors = transport_errors
+        self._transport_errors: tuple[type[Exception], ...] = transport_errors
 
     def _validate_url(self, url: str) -> None:
         if not _approved_url(url, self._hosts):
