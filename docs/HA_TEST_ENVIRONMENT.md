@@ -9,7 +9,7 @@ Scaffold exécute Ruff, mypy, les tests unittest, la mesure de couverture et la 
 
 ```sh
 python -m pip install -r requirements-dev.txt
-python -m ruff check --select E4,E7,E9,F custom_components tests scripts dev
+python -m ruff check custom_components tests scripts dev
 python -m mypy
 python -m coverage run -m unittest discover -s tests -v
 python -m coverage report

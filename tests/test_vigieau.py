@@ -5,20 +5,27 @@ communes and the public API Géo centre of Auch). Cases built in this file are
 marked "synthetic" and cover degraded paths. Rule of #9: nothing unknown,
 missing or failed may become an authorisation.
 """
-from datetime import date, datetime, timezone
 import json
-from pathlib import Path
 import unittest
+from datetime import UTC, date, datetime
+from pathlib import Path
 
 from custom_components.hydrofrance.api.http import (
-    ApiResponseError, ApiUnavailable, JsonClient, RateLimited,
+    ApiResponseError,
+    ApiUnavailable,
+    JsonClient,
+    RateLimited,
 )
 from custom_components.hydrofrance.api.vigieau import (
-    HOST, RestrictionStatus, VigiEauClient, evaluate, normalize_commune,
+    HOST,
+    RestrictionStatus,
+    VigiEauClient,
+    evaluate,
+    normalize_commune,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "vigieau"
-NOW = datetime(2026, 12, 17, 0, 38, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 17, 0, 38, tzinfo=UTC)
 RESTRICTED, NONE, UNKNOWN = (
     RestrictionStatus.RESTRICTED, RestrictionStatus.NO_RESTRICTION_CONFIRMED,
     RestrictionStatus.UNKNOWN,
@@ -95,7 +102,7 @@ class NominalTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(result.zone)
             self.assertEqual(result.source_revision, "169568")
         self.assertEqual(lookup.for_type("AEP").as_of,
-                         datetime(2026, 12, 1, 1, 29, 29, 398000, tzinfo=timezone.utc))
+                         datetime(2026, 12, 1, 1, 29, 29, 398000, tzinfo=UTC))
 
     async def test_real_zone_keeps_level_order_and_conditional_text(self):
         api, session = client(real("zones_v2_rennes_particulier.json"))

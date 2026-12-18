@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta, timezone
 import logging
 import unicodedata
+from datetime import UTC, datetime, timedelta
 
 import aiohttp
 import voluptuous as vol
@@ -15,7 +15,10 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api.geo import CommuneCentre, search_communes
 from .api.http import ApiError, JsonClient, RateLimited
 from .api.hydrometry import (
-    LATEST_WINDOW, HydrometricStation, HydrometryClient, normalize_station_code,
+    LATEST_WINDOW,
+    HydrometricStation,
+    HydrometryClient,
+    normalize_station_code,
 )
 from .const import (
     CONF_SCAN_INTERVAL_MINUTES,
@@ -182,7 +185,7 @@ class RiverStationFlow:
                         _LOGGER.debug("River station probe failed: %s", type(exc).__name__)
                         failed = True
                         continue
-                    now = datetime.now(timezone.utc)
+                    now = datetime.now(UTC)
                     if observation is None or observation.freshness(now, _DEFAULT_FRESHNESS) != "fresh":
                         continue
                     age = (now - observation.measured_at).total_seconds() / 3600
@@ -245,7 +248,7 @@ class RiverStationFlow:
                 else:
                     if observation is None:
                         errors["base"] = "no_measurements"
-                    elif observation.freshness(datetime.now(timezone.utc), _DEFAULT_FRESHNESS) != "fresh":
+                    elif observation.freshness(datetime.now(UTC), _DEFAULT_FRESHNESS) != "fresh":
                         errors["base"] = "hydrometry_stale_station"
                     else:
                         await self.async_set_unique_id(f"{HYDROMETRY_ENTRY_TYPE}:{station.code_station}")

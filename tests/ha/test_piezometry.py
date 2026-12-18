@@ -1,7 +1,7 @@
 """Native HA configuration and setup/unload tests with mocked upstream."""
 import asyncio
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -16,7 +16,10 @@ from custom_components.hydrofrance.api.bdlisa import BdlisaLog
 from custom_components.hydrofrance.api.geo import CommuneCentre
 from custom_components.hydrofrance.api.http import ApiUnavailable, RateLimited
 from custom_components.hydrofrance.api.piezometry import Station, StationReference
-from custom_components.hydrofrance.const import CONF_SCAN_INTERVAL_MINUTES, CONF_STALE_HOURS
+from custom_components.hydrofrance.const import (
+    CONF_SCAN_INTERVAL_MINUTES,
+    CONF_STALE_HOURS,
+)
 from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
 from custom_components.hydrofrance.models import GroundwaterObservation
 from custom_components.hydrofrance.polling import SharedPolling
@@ -26,7 +29,7 @@ STATION = Station("BSS001FHPZ", "04578X0102/FAEP", 0.684, 47.394, ("123AE05",), 
 
 
 def observation():
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return GroundwaterObservation(STATION.bss_id, STATION.code_bss, now, now, 12.5, 65.2)
 
 
@@ -419,7 +422,7 @@ async def test_direct_bss_rejects_bad_input_and_unknown_station(hass):
 @pytest.mark.asyncio
 async def test_station_options_apply_without_reload_or_refetch(hass):
     client = AsyncMock()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     client.latest.return_value = replace(observation(), measured_at=now - timedelta(hours=12))
     client.station_by_id.return_value = None
     entry = MockConfigEntry(domain=DOMAIN, unique_id=STATION.bss_id, data={
@@ -521,13 +524,14 @@ async def test_history_options_start_cancel_and_unload(hass):
             assert entry.options == options
 
             for response, outcome in ((ApiUnavailable("Simulated outage"), "failed"), ([], "completed")):
-                async def fetch(*args):
+                release = asyncio.Event()
+
+                async def fetch(*args, release=release, response=response):
                     await release.wait()
                     if isinstance(response, Exception):
                         raise response
                     return response
 
-                release = asyncio.Event()
                 client.historical_window.side_effect = fetch
                 form = await select("history_start")
                 await manager.async_configure(form["flow_id"], dates)
@@ -570,7 +574,7 @@ async def test_ades_trend_sensors_are_opt_in(hass):
     })
     entry.add_to_hass(hass)
     day = timedelta(days=1)
-    hour = datetime(2025, 11, 25, 2, tzinfo=timezone.utc)
+    hour = datetime(2025, 11, 25, 2, tzinfo=UTC)
     result = {day: GroundwaterTrend(day, hour - day, hour, 1.25, 2)}
     with (
         patch("custom_components.hydrofrance.runtime.create_client", return_value=client),
@@ -824,7 +828,7 @@ async def test_long_outage_turns_cached_groundwater_data_stale(hass, freezer):
 
     def polling(fetch, **kwargs):
         # Follow the frozen wall clock instead of time.monotonic.
-        return SharedPolling(fetch, **kwargs, clock=lambda: datetime.now(timezone.utc).timestamp())
+        return SharedPolling(fetch, **kwargs, clock=lambda: datetime.now(UTC).timestamp())
 
     registry = er.async_get(hass)
 

@@ -4,9 +4,9 @@ import json
 import math
 import pathlib
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
-import urllib.error
 import xml.etree.ElementTree as ET
 
 OUT = pathlib.Path("api-validation-results")
@@ -26,7 +26,7 @@ OPENER = urllib.request.build_opener(NoRedirect())
 def probe(name, base, params, kind="json"):
     url = base + "?" + urllib.parse.urlencode(params)
     start = time.monotonic()
-    record = {"probe": name, "url": url, "checked_at": dt.datetime.now(dt.timezone.utc).isoformat()}
+    record = {"probe": name, "url": url, "checked_at": dt.datetime.now(dt.UTC).isoformat()}
     data = None
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "HydroFrance-API-qualification/0.0.1", "Accept": "application/json" if kind == "json" else "application/xml,text/xml"})
@@ -118,7 +118,7 @@ def main():
     hydro = probe("hydrometry_stations", HYDRO+"/referentiel/stations", {"bbox":bbox,"en_service":"true","size":100,"format":"json"})
     hydro_rows = hydro.get("data", []) if isinstance(hydro, dict) else []
     hydro_codes = [r["code_station"] for r in sorted((r for r in hydro_rows if isinstance(r, dict) and isinstance(r.get("code_station"), str) and distance(r) <= 20), key=distance)]
-    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=26)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    since = (dt.datetime.now(dt.UTC) - dt.timedelta(hours=26)).strftime("%Y-%m-%dT%H:%M:%SZ")
     for i, code in enumerate(hydro_codes[:3]):
         probe(f"hydrometry_observations_tr_{i+1}", HYDRO+"/observations_tr", {"code_entite":code,"grandeur_hydro":"H,Q","date_debut_obs":since,"sort":"desc","size":1000,"format":"json"})
     (OUT/"report.json").write_text(json.dumps(REPORT,indent=2,ensure_ascii=False),encoding="utf-8")

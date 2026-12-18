@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable, Mapping
-from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
 import json
-from typing import Any
 import unicodedata
+from collections.abc import Awaitable, Callable, Mapping
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+from typing import Any
 from urllib.parse import urlsplit
 
 MAX_LINK_LENGTH = 2048
@@ -93,7 +93,7 @@ def retry_delay(value: str | None) -> float | None:
             date = parsedate_to_datetime(value)
             if date.tzinfo is None:
                 return None
-            return max(0.0, (date - datetime.now(timezone.utc)).total_seconds())
+            return max(0.0, (date - datetime.now(UTC)).total_seconds())
         except (ValueError, TypeError, OverflowError):
             return None
 

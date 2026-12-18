@@ -3,13 +3,12 @@
 from datetime import date
 from unittest.mock import AsyncMock, patch
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 import pytest
 import voluptuous as vol
-
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hydrofrance.api.http import ApiResponseError, ApiUnavailable
 from custom_components.hydrofrance.api.piezometry import station_reference

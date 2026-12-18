@@ -12,13 +12,13 @@ place are added to it, so a new theme can still be chosen.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date
-from enum import StrEnum
 import hashlib
 import math
 import re
 import unicodedata
+from dataclasses import dataclass
+from datetime import date
+from enum import StrEnum
 from typing import Any
 
 from .api.vigieau import PROFILES, WATER_TYPES, RestrictionLookup, RestrictionStatus

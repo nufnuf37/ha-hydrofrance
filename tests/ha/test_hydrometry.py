@@ -3,20 +3,22 @@
 Public station codes; observations are simulated around the real values of
 16 December 2026 (Loire at Tours: 1.144 m, 196 m³/s).
 """
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
-
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant import config_entries
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hydrofrance.api.http import ApiUnavailable
 from custom_components.hydrofrance.const import DOMAIN
 from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
 from custom_components.hydrofrance.hydrometry_ha import ATTRIBUTION, RUNTIME_KEY
-from custom_components.hydrofrance.models import HydrometricObservation, HydrometricReading
+from custom_components.hydrofrance.models import (
+    HydrometricObservation,
+    HydrometricReading,
+)
 from custom_components.hydrofrance.polling import SharedPolling
 
 CLIENT = "custom_components.hydrofrance.hydrometry_ha.create_hydrometry_client"
@@ -24,13 +26,13 @@ POLLING = "custom_components.hydrofrance.hydrometry_ha.SharedPolling"
 
 
 def reading(value, age=timedelta(minutes=10), status="Brute"):
-    return HydrometricReading(value, datetime.now(timezone.utc) - age, "Non qualifiée", status, "Mesurée")
+    return HydrometricReading(value, datetime.now(UTC) - age, "Non qualifiée", status, "Mesurée")
 
 
 def observation(code, height=1.144, flow=196.0, with_reference=True, age=timedelta(minutes=10)):
     day = timedelta(hours=24)
     return HydrometricObservation(
-        code, datetime.now(timezone.utc),
+        code, datetime.now(UTC),
         reading(height, age) if height is not None else None,
         reading(flow, age) if flow is not None else None,
         reading(1.0, age + day) if with_reference and height is not None else None,
@@ -131,7 +133,7 @@ async def test_stale_quantity_is_unavailable(hass):
 
 
 async def test_height_and_discharge_freshness_are_independent(hass):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     day = timedelta(hours=24)
     old, recent = timedelta(hours=8), timedelta(minutes=10)
     client = AsyncMock()
@@ -175,7 +177,7 @@ async def test_long_outage_turns_cached_data_stale(hass, freezer):
 
     def polling(fetch, **kwargs):
         # Follow the frozen wall clock instead of time.monotonic.
-        return SharedPolling(fetch, **kwargs, clock=lambda: datetime.now(timezone.utc).timestamp())
+        return SharedPolling(fetch, **kwargs, clock=lambda: datetime.now(UTC).timestamp())
 
     with patch(CLIENT, return_value=client), patch(POLLING, side_effect=polling):
         assert await hass.config_entries.async_setup(loire.entry_id)
@@ -292,7 +294,7 @@ async def test_invalid_entry_does_not_leak_runtime(hass):
 async def test_river_and_groundwater_entries_coexist(hass):
     from custom_components.hydrofrance.models import GroundwaterObservation
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     groundwater_client = AsyncMock()
     groundwater_client.latest.return_value = GroundwaterObservation(
         "BSS003FVEA", "04573X0099/P", now - timedelta(hours=1), now, 24.153, 61.407,

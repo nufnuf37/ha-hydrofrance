@@ -6,13 +6,22 @@ lists and short traces built here are marked "synthetic".
 """
 import json
 import math
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from custom_components.hydrofrance.api.sandre_vic import SectionTrace, parse_traces
 from custom_components.hydrofrance.vigilance_sections import (
-    MAX_SECTIONS, ORIGIN_MANUAL, ORIGIN_PROPOSED, Candidate, SectionChoice, candidate_label,
-    distance_to_trace_km, parse_manual_codes, rank_candidates, search_box, stored_sections,
+    MAX_SECTIONS,
+    ORIGIN_MANUAL,
+    ORIGIN_PROPOSED,
+    Candidate,
+    SectionChoice,
+    candidate_label,
+    distance_to_trace_km,
+    parse_manual_codes,
+    rank_candidates,
+    search_box,
+    stored_sections,
     vigilance_data,
 )
 

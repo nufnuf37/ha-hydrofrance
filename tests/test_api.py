@@ -1,18 +1,26 @@
 """Offline adapter and transport checks; synthetic responses."""
 import asyncio
-from datetime import datetime, timezone
 import json
 import unittest
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 
 from custom_components.hydrofrance.api.geo import (
-    CommuneCentre, commune_by_code, commune_centres_at, communes_at, search_communes,
+    CommuneCentre,
+    commune_by_code,
+    commune_centres_at,
+    communes_at,
+    search_communes,
 )
 from custom_components.hydrofrance.api.http import (
-    ApiResponseError, ApiUnavailable, JsonClient, RateLimited,
+    ApiResponseError,
+    ApiUnavailable,
+    JsonClient,
+    RateLimited,
 )
 from custom_components.hydrofrance.api.piezometry import (
-    PiezometryClient, parse_observation,
+    PiezometryClient,
+    parse_observation,
 )
 
 
@@ -132,16 +140,16 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
     def test_bad_observations(self):
         for row in (observation(depth=True), observation(date="2026-12-01"), observation(depth=float("nan"))):
             with self.assertRaises(ApiResponseError):
-                parse_observation(row, datetime.now(timezone.utc))
+                parse_observation(row, datetime.now(UTC))
 
     def test_depth_and_elevation_preserve_zero_null_and_utc(self):
-        retrieved = datetime(2026, 12, 2, tzinfo=timezone.utc)
+        retrieved = datetime(2026, 12, 2, tzinfo=UTC)
         record = observation(date="2026-12-02T00:00:00+01:00", depth=0)
         record["niveau_eau_ngf"] = None
         parsed = parse_observation(record, retrieved)
         self.assertEqual(parsed.depth_m, 0.0)
         self.assertIsNone(parsed.elevation_ngf_m)
-        self.assertEqual(parsed.measured_at, datetime(2026, 12, 1, 23, tzinfo=timezone.utc))
+        self.assertEqual(parsed.measured_at, datetime(2026, 12, 1, 23, tzinfo=UTC))
         self.assertEqual(parsed.retrieved_at, retrieved)
 
         record["profondeur_nappe"] = "<0.01"

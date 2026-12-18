@@ -1,9 +1,9 @@
 """Measure a multi-year synthetic ADES import with an isolated HA Recorder."""
 import asyncio
-from datetime import date, datetime, time, timedelta, timezone
 import logging
-from time import perf_counter
 import tracemalloc
+from datetime import UTC, date, datetime, time, timedelta
+from time import perf_counter
 
 import pytest
 from homeassistant.components.recorder.models import StatisticMeanType
@@ -44,7 +44,7 @@ class SyntheticChronicle:
         assert 1 <= (end - start).days <= 7
         self.batch_count += 1
         await asyncio.sleep(0)
-        first = datetime.combine(start, time.min, timezone.utc)
+        first = datetime.combine(start, time.min, UTC)
         result = []
         for index in range((end - start).days * 48):
             instant = first + timedelta(minutes=index * 30)
@@ -61,8 +61,8 @@ class SyntheticChronicle:
 @pytest.mark.asyncio
 async def test_two_years_with_real_recorder(recorder_mock, hass, capsys, caplog):
     """Measure writes and confirmed checkpoints, then verify every recorded hour."""
-    start = datetime.combine(BEGIN, time.min, timezone.utc)
-    end = datetime.combine(END, time.min, timezone.utc)
+    start = datetime.combine(BEGIN, time.min, UTC)
+    end = datetime.combine(END, time.min, UTC)
     async_import_statistics(hass, {
         "statistic_id": NATIVE_ID,
         "source": "recorder",

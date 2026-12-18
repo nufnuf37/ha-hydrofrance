@@ -1,10 +1,14 @@
 """Groundwater measurements and observation timestamp."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.const import UnitOfLength
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
-from homeassistant.helpers.device_registry import DeviceInfo, DeviceEntryType
 
 from .const import DOMAIN, HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE
 from .entity import StationEntity
@@ -44,7 +48,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         ObservationDateSensor(entry.runtime_data, "last_observation"),
     ])
     if entry.runtime_data.ades_trends_enabled:
-        from .trend_ha import ADESDepthTrendCoordinator, ADESDepthTrendSensor, WINDOWS
+        from .trend_ha import WINDOWS, ADESDepthTrendCoordinator, ADESDepthTrendSensor
 
         live = entry.runtime_data
         trends = ADESDepthTrendCoordinator(hass, entry, live.station)
@@ -65,7 +69,7 @@ class GroundwaterSensor(StationEntity, SensorEntity):
     def available(self):
         observation = self.coordinator.data.observation if self.coordinator.data else None
         return bool(super().available and observation and observation.freshness(
-            datetime.now(timezone.utc), self.coordinator.freshness_limit
+            datetime.now(UTC), self.coordinator.freshness_limit
         ) == "fresh")
 
     @property

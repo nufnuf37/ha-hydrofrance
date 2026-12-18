@@ -1,11 +1,14 @@
 """Test import ordering, replay and cancellation with isolated adapters."""
 import asyncio
-from datetime import date, datetime, timezone
 import unittest
+from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock
 
 from custom_components.hydrofrance.api.piezometry import HistoricalObservation
-from custom_components.hydrofrance.historical_import import HistoricalImporter, ImportRange
+from custom_components.hydrofrance.historical_import import (
+    HistoricalImporter,
+    ImportRange,
+)
 from custom_components.hydrofrance.models import GroundwaterObservation
 
 REQUEST = ImportRange("TEST", date(2025, 1, 1), date(2025, 1, 10))
@@ -24,7 +27,7 @@ class MemoryCheckpoints:
 
 
 def reading(day):
-    instant = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
+    instant = datetime(day.year, day.month, day.day, tzinfo=UTC)
     values = GroundwaterObservation("TEST", "TEST/P", instant, instant, 3.2, 29.1)
     return HistoricalObservation(values, day, "Correcte", "Donnée contrôlée niveau 2")
 

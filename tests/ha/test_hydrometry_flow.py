@@ -3,19 +3,21 @@
 Station names and codes are public Hub'Eau references; clients are simulated.
 """
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
-
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hydrofrance.api.http import ApiUnavailable
 from custom_components.hydrofrance.api.hydrometry import HydrometricStation
 from custom_components.hydrofrance.const import DOMAIN
 from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
-from custom_components.hydrofrance.models import HydrometricObservation, HydrometricReading
+from custom_components.hydrofrance.models import (
+    HydrometricObservation,
+    HydrometricReading,
+)
 
 CLIENT = "custom_components.hydrofrance.hydrometry_flow.create_hydrometry_client"
 
@@ -34,9 +36,9 @@ NO_RIVER = station("K488000301", "[La Brenne] à Vernou-sur-Brenne", None, 12.0)
 
 
 def observation(code, age=timedelta(minutes=10), flow=True):
-    measured = datetime.now(timezone.utc) - age
+    measured = datetime.now(UTC) - age
     return HydrometricObservation(
-        code, datetime.now(timezone.utc), HydrometricReading(1.144, measured),
+        code, datetime.now(UTC), HydrometricReading(1.144, measured),
         HydrometricReading(196.0, measured) if flow else None,
     )
 

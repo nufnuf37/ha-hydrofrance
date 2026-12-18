@@ -8,8 +8,8 @@ from unittest.mock import patch
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.hydrofrance.const import DOMAIN
 from custom_components.hydrofrance.api.http import RateLimited
+from custom_components.hydrofrance.const import DOMAIN
 
 
 async def test_quality_entities_keep_censoring_and_official_conclusion(hass):

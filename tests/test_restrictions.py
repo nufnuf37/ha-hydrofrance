@@ -6,23 +6,33 @@ all on public communes or the public API Géo centre of Auch. Cases built in
 this file are marked "synthetic". Rule of #9: nothing unknown, missing,
 incomplete or unrecognised may become an authorisation.
 """
-from dataclasses import replace
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import unicodedata
 import unittest
+from dataclasses import replace
+from datetime import UTC, datetime
+from pathlib import Path
 
 from custom_components.hydrofrance.api.http import ApiResponseError
 from custom_components.hydrofrance.api.vigieau import (
-    WATER_TYPES, RestrictionLookup, RestrictionStatus, VigiEauClient, WaterUse, evaluate,
+    WATER_TYPES,
+    RestrictionLookup,
+    RestrictionStatus,
+    VigiEauClient,
+    WaterUse,
+    evaluate,
 )
 from custom_components.hydrofrance.restrictions import (
-    PermissionAssessment, UseAssessment, UsePermission, assess, assess_theme, classify_text,
+    PermissionAssessment,
+    UseAssessment,
+    UsePermission,
+    assess,
+    assess_theme,
+    classify_text,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "vigieau"
-NOW = datetime(2026, 12, 17, 9, 30, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 17, 9, 30, tzinfo=UTC)
 ALLOWED, PROHIBITED, CONDITIONAL, UNKNOWN = (
     UsePermission.ALLOWED, UsePermission.PROHIBITED, UsePermission.CONDITIONAL,
     UsePermission.UNKNOWN,

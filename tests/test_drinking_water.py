@@ -1,10 +1,13 @@
 import csv
+import unittest
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
-import unittest
 
-from custom_components.hydrofrance.drinking_water import describe_parameter, parse_dis_results
+from custom_components.hydrofrance.drinking_water import (
+    describe_parameter,
+    parse_dis_results,
+)
 
 
 class TestDisResults(unittest.TestCase):

@@ -4,9 +4,9 @@ import json
 import math
 import pathlib
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
-import urllib.error
 import xml.etree.ElementTree as ET
 
 OUT = pathlib.Path("api-validation-results")
@@ -25,7 +25,7 @@ OPENER = urllib.request.build_opener(NoRedirect())
 def probe(name, base, params, kind="json"):
     url = base + "?" + urllib.parse.urlencode(params)
     start = time.monotonic()
-    record = {"probe": name, "url": url, "checked_at": dt.datetime.now(dt.timezone.utc).isoformat()}
+    record = {"probe": name, "url": url, "checked_at": dt.datetime.now(dt.UTC).isoformat()}
     data = None
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "HydroFrance-API-qualification/0.0.1", "Accept": "application/json" if kind == "json" else "application/xml,text/xml"})

@@ -18,16 +18,29 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
-    SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
 )
 
 from .api.geo import CommuneCentre, commune_by_code, commune_centres_at, search_communes
 from .api.http import ApiError, JsonClient
 from .api.vigieau import HOST, PROFILES, WATER_TYPES, RestrictionLookup, VigiEauClient
-from .const import LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE, VIGILANCE_SUBENTRY_TYPE
+from .const import (
+    LOCATION_ENTRY_TYPE,
+    RESTRICTIONS_SUBENTRY_TYPE,
+    VIGILANCE_SUBENTRY_TYPE,
+)
 from .restrictions_profile import (
-    LookupOutcome, PointSource, in_force_themes, lookup_outcome, offered_themes, restrictions_data,
-    selected_offered, type_statuses,
+    LookupOutcome,
+    PointSource,
+    in_force_themes,
+    lookup_outcome,
+    offered_themes,
+    restrictions_data,
+    selected_offered,
+    type_statuses,
 )
 from .vigilance_flow import VIGILANCE_TITLE, VIGILANCE_UNIQUE_ID, VigilanceSteps
 

@@ -1,7 +1,7 @@
 """Run an explicit ADES import with replayable UTC windows."""
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from typing import Protocol
 
 from .api.piezometry import PiezometryClient
@@ -23,7 +23,7 @@ class ImportRange:
             not self.station or self.station != self.station.strip()
             or type(self.start) is not date or type(self.end) is not date
             or not timedelta(0) < self.end - self.start <= MAX_DURATION
-            or self.end > datetime.now(timezone.utc).date()
+            or self.end > datetime.now(UTC).date()
         ):
             raise ValueError("Invalid history range")
 

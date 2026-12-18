@@ -1,10 +1,10 @@
 """Explicit upstream relationships observed in published DIS samples."""
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from graphlib import CycleError, TopologicalSorter
-import re
 
 from .api.http import ApiResponseError, JsonClient
 from .api.udi import UDI_HOST

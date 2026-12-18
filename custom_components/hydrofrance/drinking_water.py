@@ -1,11 +1,11 @@
 """Read official DIS sample and analysis records without inferring compliance."""
 
+import re
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-import re
 
 _NUMBER = re.compile(r"(?P<operator><=|>=|<|>)?\s*(?P<number>[+-]?\d+(?:[,.]\d+)?)")
 

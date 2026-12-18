@@ -6,12 +6,19 @@ other payload is built here and marked "synthetic".
 """
 import asyncio
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from custom_components.hydrofrance.api.http import ApiResponseError, JsonClient
 from custom_components.hydrofrance.api.sandre_vic import (
-    CRS, HOST, LAYER, OUTPUT_FORMAT, WFS_URL, SandreVicClient, parse_geometry, parse_traces,
+    CRS,
+    HOST,
+    LAYER,
+    OUTPUT_FORMAT,
+    WFS_URL,
+    SandreVicClient,
+    parse_geometry,
+    parse_traces,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sandre_vic"

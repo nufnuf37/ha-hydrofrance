@@ -1,9 +1,9 @@
 """Hub'Eau adapters for the qualified subset of the piezometry API."""
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-from datetime import date, datetime, time, timezone
 import math
+from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime, time
 from typing import Any
 
 from ..models import GroundwaterObservation
@@ -101,7 +101,7 @@ def parse_observation(row: dict[str, Any], retrieved_at: datetime) -> Groundwate
         if measured_at.utcoffset() is None:
             raise ValueError("Missing timezone")
         return GroundwaterObservation(
-            bss_id, code, measured_at.astimezone(timezone.utc), retrieved_at,
+            bss_id, code, measured_at.astimezone(UTC), retrieved_at,
             number(row.get("profondeur_nappe")), number(row.get("niveau_eau_ngf")),
         )
     except (KeyError, TypeError, ValueError, OverflowError) as exc:
@@ -119,7 +119,7 @@ def parse_historical_observation(
         if type(timestamp) is not int:
             raise ValueError("Expected integer epoch milliseconds")
         source_date = date.fromisoformat(row["date_mesure"])
-        measured_at = datetime.fromtimestamp(timestamp / 1000, tz=timezone.utc)
+        measured_at = datetime.fromtimestamp(timestamp / 1000, tz=UTC)
         if abs((source_date - measured_at.date()).days) > 1:
             raise ValueError("Timestamp inconsistent with source date")
         qualification, status = row.get("qualification"), row.get("statut")
@@ -159,7 +159,7 @@ class PiezometryClient:
             payload = await self._http.get(BASE + "/chroniques_tr", {
                 "code_bss": code_bss, "size": 3, "sort": "desc", "format": "json",
             })
-        retrieved_at = datetime.now(timezone.utc)
+        retrieved_at = datetime.now(UTC)
         observations = [parse_observation(row, retrieved_at) for row in rows(payload)]
         if any(obs.bss_id != bss_id for obs in observations):
             raise ApiResponseError("Upstream returned another station")
@@ -175,8 +175,8 @@ class PiezometryClient:
             raise ValueError("History window must cover between 1 and 31 calendar days")
         if not (1 <= page_size <= 100 and 1 <= max_pages <= 10):
             raise ValueError("Invalid history pagination bounds")
-        start_at = datetime.combine(start, time.min, timezone.utc)
-        end_at = datetime.combine(end, time.min, timezone.utc)
+        start_at = datetime.combine(start, time.min, UTC)
+        end_at = datetime.combine(end, time.min, UTC)
         found: dict[datetime, HistoricalObservation] = {}
         expected_count = None
         received = 0
@@ -196,7 +196,7 @@ class PiezometryClient:
                 raise ApiResponseError("History count changed during pagination")
             expected_count = count
             received += len(records)
-            retrieved_at = datetime.now(timezone.utc)
+            retrieved_at = datetime.now(UTC)
             for raw in records:
                 item = parse_historical_observation(raw, retrieved_at)
                 observation = item.observation

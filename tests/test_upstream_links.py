@@ -4,7 +4,11 @@ Every case is synthetic. A refused link becomes None and never raises.
 """
 import unittest
 
-from custom_components.hydrofrance.api.http import MAX_LINK_LENGTH, JsonClient, approved_link
+from custom_components.hydrofrance.api.http import (
+    MAX_LINK_LENGTH,
+    JsonClient,
+    approved_link,
+)
 from custom_components.hydrofrance.api.vigieau import DOCUMENT_HOSTS
 
 HOST = "regleau.s3.gra.perf.cloud.ovh.net"

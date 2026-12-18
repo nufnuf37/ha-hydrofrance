@@ -2,9 +2,9 @@
 
 import csv
 import unittest
-from unittest.mock import AsyncMock
 from datetime import date
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 from custom_components.hydrofrance.api.http import ApiResponseError
 from custom_components.hydrofrance.sise_upstream import (

@@ -1,7 +1,7 @@
 import io
+import unittest
 from datetime import date
 from pathlib import Path
-import unittest
 from zipfile import ZipFile
 
 from custom_components.hydrofrance.api.dis_archive import read_department

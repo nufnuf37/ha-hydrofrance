@@ -1,12 +1,13 @@
 """Offline tests for initial observation semantics."""
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+
 from custom_components.hydrofrance.models import GroundwaterObservation
 
 
 class GroundwaterObservationTests(unittest.TestCase):
     def setUp(self):
-        self.now = datetime(2026, 12, 3, tzinfo=timezone.utc)
+        self.now = datetime(2026, 12, 3, tzinfo=UTC)
 
     def observation(self, age=24, depth=60.595, elevation=None):
         return GroundwaterObservation(

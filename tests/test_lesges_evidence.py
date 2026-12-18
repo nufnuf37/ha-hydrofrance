@@ -4,11 +4,11 @@ Fixtures are unmodified Hub'Eau Prélèvements responses of 17 December 2026,
 requested without coordinates or names. They show why the resource of the
 13 March 2026 Lesges sample stays unknown.
 """
+import json
+import unittest
 from collections import defaultdict
 from datetime import date
-import json
 from pathlib import Path
-import unittest
 
 from custom_components.hydrofrance.resource_evidence import documented_resources
 from custom_components.hydrofrance.sise_upstream import UpstreamObservation

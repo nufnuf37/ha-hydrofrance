@@ -5,22 +5,39 @@ the public API Géo centre of Auch only). ``themes_catalogue_20261217.json``
 aggregates every zone under order in France at 10:14 UTC that day, without any
 geographic data. Cases built here are marked "synthetic".
 """
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import unittest
+from datetime import UTC, datetime
+from pathlib import Path
 
 from custom_components.hydrofrance.api.vigieau import (
-    PROFILES, WATER_TYPES, RestrictionLookup, RestrictionStatus, WaterTypeRestriction, evaluate,
+    PROFILES,
+    WATER_TYPES,
+    RestrictionLookup,
+    RestrictionStatus,
+    WaterTypeRestriction,
+    evaluate,
 )
 from custom_components.hydrofrance.restrictions_profile import (
-    CATALOGUE_OBSERVED_ON, THEME_CATALOGUE, LookupOutcome, OfferedTheme, PointSource,
-    home_fingerprint, in_force_themes, lookup_outcome, offered_themes, restrictions_data, selected_offered, theme_key,
-    type_statuses, validate_profile, validate_water_types,
+    CATALOGUE_OBSERVED_ON,
+    THEME_CATALOGUE,
+    LookupOutcome,
+    OfferedTheme,
+    PointSource,
+    home_fingerprint,
+    in_force_themes,
+    lookup_outcome,
+    offered_themes,
+    restrictions_data,
+    selected_offered,
+    theme_key,
+    type_statuses,
+    validate_profile,
+    validate_water_types,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "vigieau"
-NOW = datetime(2026, 12, 17, 9, 40, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 17, 9, 40, tzinfo=UTC)
 
 
 def lookup(name, profile="particulier"):

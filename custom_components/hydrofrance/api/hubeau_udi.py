@@ -5,9 +5,9 @@ configuration flow does not use this adapter: the DIS Tabular API client in
 ``udi.py`` remains its source.
 """
 
+import re
 from dataclasses import dataclass
 from datetime import date
-import re
 
 from .http import ApiResponseError, JsonClient
 from .udi import NetworkLink

@@ -13,11 +13,10 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentryData
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hydrofrance.api.geo import CommuneCentre
 from custom_components.hydrofrance.api.http import ApiResponseError, ApiUnavailable
@@ -25,7 +24,10 @@ from custom_components.hydrofrance.api.vigieau import VigiEauClient
 from custom_components.hydrofrance.config_flow import HydroFranceConfigFlow
 from custom_components.hydrofrance.const import DOMAIN
 from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
-from custom_components.hydrofrance.restrictions_profile import THEME_CATALOGUE, home_fingerprint
+from custom_components.hydrofrance.restrictions_profile import (
+    THEME_CATALOGUE,
+    home_fingerprint,
+)
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "vigieau"
 FLOW = "custom_components.hydrofrance.location_flow"

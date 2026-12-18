@@ -2,9 +2,9 @@
 
 import asyncio
 import csv
-from datetime import date
 import io
 import re
+from datetime import date
 from urllib.parse import urlsplit
 from zipfile import BadZipFile, ZipFile, ZipInfo
 
@@ -105,16 +105,20 @@ async def _get_range(session, url, request_range, limit, version=None):
 
 def _read_tables(total, ranges, names, network, since):
     with ZipFile(_ArchiveRanges(total, ranges)) as archive:
-        with archive.open(names[0]) as raw:
-            with io.TextIOWrapper(raw, encoding="utf-8-sig", newline="") as stream:
-                samples = [
-                    row for row in csv.DictReader(stream)
-                    if row["cdreseau"] == network and date.fromisoformat(row["dateprel"]) >= since
-                ]
+        with (
+            archive.open(names[0]) as raw,
+            io.TextIOWrapper(raw, encoding="utf-8-sig", newline="") as stream,
+        ):
+            samples = [
+                row for row in csv.DictReader(stream)
+                if row["cdreseau"] == network and date.fromisoformat(row["dateprel"]) >= since
+            ]
         references = {row["referenceprel"] for row in samples}
-        with archive.open(names[1]) as raw:
-            with io.TextIOWrapper(raw, encoding="utf-8-sig", newline="") as stream:
-                results = [row for row in csv.DictReader(stream) if row["referenceprel"] in references]
+        with (
+            archive.open(names[1]) as raw,
+            io.TextIOWrapper(raw, encoding="utf-8-sig", newline="") as stream,
+        ):
+            results = [row for row in csv.DictReader(stream) if row["referenceprel"] in references]
         return samples, results
 
 

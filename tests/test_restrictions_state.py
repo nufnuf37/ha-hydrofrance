@@ -5,24 +5,41 @@ communes only). Cases built here (dates moved, collection failed, home moved,
 long texts) are marked "synthetic". Rule of #9: nothing expired, undated,
 stale or failed may stay an authorisation.
 """
-from dataclasses import replace
-from datetime import date, datetime, timedelta, timezone
 import json
-from pathlib import Path
 import unittest
+from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from custom_components.hydrofrance.api.vigieau import (
-    WATER_TYPES, RestrictionLookup, RestrictionOrder, RestrictionStatus, WaterTypeRestriction, evaluate,
+    WATER_TYPES,
+    RestrictionLookup,
+    RestrictionOrder,
+    RestrictionStatus,
+    WaterTypeRestriction,
+    evaluate,
 )
-from custom_components.hydrofrance.restrictions import UseAssessment, UsePermission, assess_theme
+from custom_components.hydrofrance.restrictions import (
+    UseAssessment,
+    UsePermission,
+    assess_theme,
+)
 from custom_components.hydrofrance.restrictions_state import (
-    MAX_ITEMS_BYTES, STALE_AFTER, Collection, OrderValidity, bounded_items, is_stale,
-    order_validity, theme_attributes, theme_state, zone_level,
+    MAX_ITEMS_BYTES,
+    STALE_AFTER,
+    Collection,
+    OrderValidity,
+    bounded_items,
+    is_stale,
+    order_validity,
+    theme_attributes,
+    theme_state,
+    zone_level,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "vigieau"
-NOW = datetime(2026, 12, 17, 9, 40, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 17, 9, 40, tzinfo=UTC)
 TODAY = date(2026, 12, 17)
 ALLOWED, PROHIBITED, CONDITIONAL, UNKNOWN = (
     UsePermission.ALLOWED, UsePermission.PROHIBITED, UsePermission.CONDITIONAL,
@@ -33,7 +50,7 @@ ALLOWED, PROHIBITED, CONDITIONAL, UNKNOWN = (
 def lookup(name, profile="particulier"):
     data = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
     assert data["status"] == 200
-    read = datetime(2026, 12, 17, 9, 35, tzinfo=timezone.utc)
+    read = datetime(2026, 12, 17, 9, 35, tzinfo=UTC)
     return RestrictionLookup(profile, read, tuple(evaluate(data["response"], k, read) for k in WATER_TYPES))
 
 
@@ -61,7 +78,7 @@ def with_texts(found, water_type, text):
 def with_uses_texts(found, water_type, texts):
     """Synthetic: the first uses of one zone, as "Arroser", with the given texts."""
     result = found.for_type(water_type)
-    uses = tuple(replace(u, description=t, theme="Arroser") for u, t in zip(result.zone.uses, texts))
+    uses = tuple(replace(u, description=t, theme="Arroser") for u, t in zip(result.zone.uses, texts, strict=False))
     return replace(found, results=tuple(
         replace(r, zone=replace(r.zone, uses=uses)) if r.water_type == water_type else r
         for r in found.results))
@@ -175,7 +192,7 @@ class ThemeStateTests(unittest.TestCase):
         # 25 real hours across the end of summer time, 24 on the wall clock.
         last = datetime(2026, 10, 24, 12, 0, tzinfo=paris)
         now = datetime(2026, 10, 25, 12, 0, tzinfo=paris)
-        self.assertEqual(now.astimezone(timezone.utc) - last.astimezone(timezone.utc), timedelta(hours=25))
+        self.assertEqual(now.astimezone(UTC) - last.astimezone(UTC), timedelta(hours=25))
         # Wall-clock subtraction (24 h) would call this fresh under 24 h 30.
         self.assertEqual(now - last, timedelta(hours=24))
         self.assertTrue(is_stale(done(TOURS, last=last), now, STALE_AFTER + timedelta(minutes=30)))

@@ -8,12 +8,12 @@ observations stay with Hub'Eau Hydrometry (phase 4).
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from enum import IntEnum
 import math
 import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from enum import IntEnum
 from typing import Any
 
 from .http import ApiResponseError, JsonClient, bounded_text
@@ -141,7 +141,7 @@ def _instant(value: Any) -> datetime | None:
     if not (isinstance(value, str) and _INSTANT.fullmatch(value)):
         return None
     try:
-        return datetime.fromisoformat(value).astimezone(timezone.utc)
+        return datetime.fromisoformat(value).astimezone(UTC)
     except (ValueError, OverflowError):
         return None
 
@@ -259,7 +259,7 @@ def parse_forecast(payload: Any, station: str, quantity: str) -> Forecast | None
         values = [_number(row.get(k)) for k in keys] if isinstance(row, dict) else [None] * 3
         # A bound that is present but unreadable invalidates the point.
         readable = isinstance(row, dict) and all(
-            row.get(k) is None or v is not None for k, v in zip(keys, values))
+            row.get(k) is None or v is not None for k, v in zip(keys, values, strict=True))
         low, central, high = values
         ordered = (low is None or central is None or low <= central) and (
             high is None or central is None or central <= high)
@@ -279,7 +279,7 @@ class VigicruesClient:
         self._http = http
 
     async def vigilance(self, now: datetime | None = None) -> VigilanceBulletin:
-        retrieved_at = now or datetime.now(timezone.utc)
+        retrieved_at = now or datetime.now(UTC)
         if retrieved_at.tzinfo is None:
             raise ValueError("now must be timezone-aware")
         return parse_bulletin(await self._http.get(VIGILANCE_URL), retrieved_at)

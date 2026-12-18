@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import voluptuous as vol
 from homeassistant import config_entries
@@ -25,19 +25,25 @@ from .const import (
     DEFAULT_GROUNDWATER_STALE_HOURS,
     DEFAULT_SCAN_INTERVAL_MINUTES,
     DOMAIN,
+    HYDROMETRY_ENTRY_TYPE,
+    LOCATION_ENTRY_TYPE,
     MAX_SCAN_INTERVAL_MINUTES,
     MAX_STALE_HOURS,
     MIN_SCAN_INTERVAL_MINUTES,
     MIN_STALE_HOURS,
+    RESTRICTIONS_SUBENTRY_TYPE,
+    VIGILANCE_SUBENTRY_TYPE,
 )
 from .historical_import import ImportRange
 from .history_ha import HistoryJobs
-from .runtime import create_bdlisa_client, create_client, create_geo_client
-
-from .const import HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE, RESTRICTIONS_SUBENTRY_TYPE, VIGILANCE_SUBENTRY_TYPE
 from .hydrometry_flow import HydrometryOptionsFlow, RiverStationFlow
 from .location_flow import LocationFlow, RestrictionsSubentryFlow
-from .udi_flow import DistributionNetworkFlow, DistributionNetworkOptionsFlow, UDI_ENTRY_TYPE
+from .runtime import create_bdlisa_client, create_client, create_geo_client
+from .udi_flow import (
+    UDI_ENTRY_TYPE,
+    DistributionNetworkFlow,
+    DistributionNetworkOptionsFlow,
+)
 from .vigilance_flow import VigilanceSubentryFlow
 
 MAX_PROBES = 24
@@ -210,11 +216,11 @@ class HydroFranceConfigFlow(
                         ):
                             empty += 1
                             continue
-                        if observation.freshness(datetime.now(timezone.utc), timedelta(hours=DEFAULT_GROUNDWATER_STALE_HOURS)) != "fresh":
+                        if observation.freshness(datetime.now(UTC), timedelta(hours=DEFAULT_GROUNDWATER_STALE_HOURS)) != "fresh":
                             stale += 1
                             continue
                         self._stations[station.bss_id] = station
-                        hours = (datetime.now(timezone.utc)-observation.measured_at).total_seconds()/3600
+                        hours = (datetime.now(UTC)-observation.measured_at).total_seconds()/3600
                         self._labels[station.bss_id] = (
                             f"{station.commune or '—'} · {station.distance_km:.1f} km · "
                             f"{station.bss_id} · {hours:.0f} h · "
@@ -279,7 +285,7 @@ class HydroFranceConfigFlow(
                         observation.depth_m is None and observation.elevation_ngf_m is None
                     ):
                         errors["base"] = "no_measurements"
-                    elif observation.freshness(datetime.now(timezone.utc), timedelta(hours=DEFAULT_GROUNDWATER_STALE_HOURS)) != "fresh":
+                    elif observation.freshness(datetime.now(UTC), timedelta(hours=DEFAULT_GROUNDWATER_STALE_HOURS)) != "fresh":
                         errors["base"] = "stale_station"
                     else:
                         await self.async_set_unique_id(station.bss_id)

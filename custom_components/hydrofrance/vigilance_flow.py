@@ -21,17 +21,32 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
-    SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
 )
 
 from .api.geo import CommuneCentre, commune_by_code
 from .api.http import ApiError, JsonClient
-from .api.sandre_vic import HOST as SANDRE_HOST, SandreVicClient
-from .api.vigicrues import HOST as VIGICRUES_HOST, VigicruesClient
+from .api.sandre_vic import HOST as SANDRE_HOST
+from .api.sandre_vic import SandreVicClient
+from .api.vigicrues import HOST as VIGICRUES_HOST
+from .api.vigicrues import VigicruesClient
 from .const import VIGILANCE_SUBENTRY_TYPE
 from .vigilance_sections import (
-    MAX_SECTIONS, ORIGIN_MANUAL, ORIGIN_PROPOSED, SEARCH_RADIUS_KM, Candidate, SectionChoice,
-    candidate_label, parse_manual_codes, rank_candidates, search_box, stored_sections, vigilance_data,
+    MAX_SECTIONS,
+    ORIGIN_MANUAL,
+    ORIGIN_PROPOSED,
+    SEARCH_RADIUS_KM,
+    Candidate,
+    SectionChoice,
+    candidate_label,
+    parse_manual_codes,
+    rank_candidates,
+    search_box,
+    stored_sections,
+    vigilance_data,
 )
 
 _LOGGER = logging.getLogger(__name__)

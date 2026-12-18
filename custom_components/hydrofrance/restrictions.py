@@ -8,12 +8,12 @@ A conditional state keeps the order text and is never reduced to a boolean.
 """
 from __future__ import annotations
 
+import re
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
-import re
-import unicodedata
 
 from .api.vigieau import (
     AlertZone,

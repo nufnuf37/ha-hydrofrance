@@ -1,20 +1,29 @@
 """River station collection and entities (Hub'Eau Hydrometry, #49 #50)."""
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
-import logging
+from datetime import UTC, datetime, timedelta
 
-from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.components.binary_sensor import (
+    BinarySensorDeviceClass,
+    BinarySensorEntity,
+)
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform, UnitOfLength, UnitOfVolumeFlowRate
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import (
-    CoordinatorEntity, DataUpdateCoordinator, UpdateFailed,
+    CoordinatorEntity,
+    DataUpdateCoordinator,
+    UpdateFailed,
 )
 
 from .api.hydrometry import HydrometryClient
@@ -74,7 +83,7 @@ class HydrometryCoordinator(DataUpdateCoordinator[PollResult[HydrometricObservat
         """Freshness of one quantity: height and discharge keep their own time."""
         if reading is None:
             return False
-        age = datetime.now(timezone.utc) - reading.measured_at
+        age = datetime.now(UTC) - reading.measured_at
         return timedelta(0) <= age <= self.freshness_limit
 
     async def _async_update_data(self) -> PollResult[HydrometricObservation]:
@@ -282,7 +291,7 @@ class RiverStaleProblem(RiverSourceProblem):
         observation = self.coordinator.observation
         if observation is None:
             return None
-        freshness = observation.freshness(datetime.now(timezone.utc), self.coordinator.freshness_limit)
+        freshness = observation.freshness(datetime.now(UTC), self.coordinator.freshness_limit)
         return None if freshness == "unknown" else freshness == "stale"
 
 
