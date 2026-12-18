@@ -74,6 +74,13 @@ def vigilance_subentries(entry: ConfigEntry) -> list[ConfigSubentry]:
     return [s for s in entry.subentries.values() if s.subentry_type == VIGILANCE_SUBENTRY_TYPE]
 
 
+def safe_section_name(section: SectionChoice) -> str:
+    """Name shown in the entity name; never one that repeats the code."""
+    if section.code.upper() in section.name.upper():
+        return "?"
+    return section.name
+
+
 def section_unique_id(subentry_id: str, code: str) -> str:
     return f"{subentry_id}:section:{code}"
 
@@ -162,7 +169,10 @@ class VigilanceCoordinator(DataUpdateCoordinator[Collection]):
         self.collection_status = result.status
         _LOGGER.debug("Vigicrues collection: %s", result.status)
         if result.status != "ok" or result.observation is None:
-            return Collection(bulletin if bulletin is not None else result.observation, False, last_success)
+            # After a reload during an outage the shared cache still knows
+            # when the bulletin was last read successfully.
+            return Collection(bulletin if bulletin is not None else result.observation, False,
+                              last_success or result.last_success_at)
         return Collection(result.observation, True, result.last_success_at or last_success)
 
     def _collection(self) -> Collection:
@@ -214,6 +224,8 @@ async def setup_vigilance(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, 
     subentries = vigilance_subentries(entry)
     remove_orphan_entities(hass, entry)
     if not subentries:
+        # Last vigilance subentry removed: close the runtime if no place uses it.
+        remove_vigilance(hass, entry)
         return {}
     runtime = _runtime(hass)
     runtime.entries.add(entry.entry_id)
@@ -277,7 +289,7 @@ class VigilanceSectionSensor(VigilanceEntity, SensorEntity):
     def __init__(self, coordinator: VigilanceCoordinator, section: SectionChoice):
         super().__init__(coordinator, f"section:{section.code}", "vigilance_section")
         self._section = section
-        self._attr_translation_placeholders = {"section": section.name}
+        self._attr_translation_placeholders = {"section": safe_section_name(section)}
 
     @property
     def native_value(self) -> str | None:

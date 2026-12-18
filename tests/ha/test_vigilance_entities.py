@@ -6,8 +6,10 @@ The clock is frozen one hour after its publication. Yellow, orange and red
 levels, failures and moved clocks are marked "synthetic". Section codes are
 public (the Loire at Tours) and must never leave the entity unique ids.
 """
+import asyncio
 import copy
 import json
+import logging
 from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -208,8 +210,8 @@ async def test_one_request_per_interval_for_every_place(hass, frozen):
     await refresh(hass, second)
     assert len(api.requests) == 1
     frozen.tick(timedelta(minutes=11))
-    await refresh(hass, first)
-    await refresh(hass, second)
+    # Concurrent refreshes of both places share one request.
+    await asyncio.gather(*(c.async_refresh() for e in (first, second) for c in e.runtime_data.values()))
     assert len(api.requests) == 2
 
 
@@ -242,6 +244,54 @@ async def test_removed_section_entity_is_removed_and_runtime_closes(hass, frozen
     assert registry.async_get_entity_id("sensor", DOMAIN, f"{s}:section:AD1") is None
     assert registry.async_get_entity_id("sensor", DOMAIN, f"{s}:section:LC195")
     assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert RUNTIME_KEY not in hass.data
+
+
+async def test_synthetic_name_repeating_the_code_never_leaks(hass, frozen, caplog):
+    caplog.set_level(logging.DEBUG, logger="custom_components.hydrofrance")
+    entry = place(vigilance([{"code": "LC195", "name": "Tronçon LC195", "origin": "manual"}]))
+    api = FakeVigicrues(real_bulletin())
+    await setup(hass, entry, api)
+    s = sid(entry)
+    lc195 = state(hass, "sensor", f"{s}:section:LC195")
+    assert lc195.state == "green"
+    assert "LC195" not in json.dumps(dict(lc195.attributes))
+    assert "LC195" not in lc195.entity_id.upper()
+    api.answer = ApiUnavailable("down")
+    frozen.tick(timedelta(minutes=16))
+    await refresh(hass, entry)
+    assert "LC195" not in caplog.text
+
+
+async def test_vigilance_setup_failure_keeps_the_place(hass, frozen):
+    # synthetic: the Vigicrues client cannot be built.
+    entry = place(vigilance())
+    entry.add_to_hass(hass)
+    with patch(f"{VFLOW}.create_vigicrues_client", side_effect=RuntimeError("boom")):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert entry.runtime_data == {}
+
+
+async def test_synthetic_reload_during_outage_keeps_known_warning(hass, frozen):
+    api = FakeVigicrues(with_level(real_bulletin(), "LC195", 2))
+    entry = place(vigilance())
+    await setup(hass, entry, api)
+    s = sid(entry)
+    api.answer = ApiUnavailable("down")
+    frozen.tick(timedelta(minutes=16))
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    lc195 = state(hass, "sensor", f"{s}:section:LC195")
+    assert (lc195.state, lc195.attributes["reason"]) == ("yellow", "official")
+
+
+async def test_removing_the_last_vigilance_subentry_closes_the_runtime(hass, frozen):
+    entry = place(vigilance())
+    await setup(hass, entry, FakeVigicrues(real_bulletin()))
+    assert RUNTIME_KEY in hass.data
+    hass.config_entries.async_remove_subentry(entry, sid(entry))
     await hass.async_block_till_done()
     assert RUNTIME_KEY not in hass.data
 

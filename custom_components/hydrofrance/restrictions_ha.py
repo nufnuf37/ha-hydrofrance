@@ -447,7 +447,11 @@ async def setup_location_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Concurrent first collections; each one handles its own failures.
         await asyncio.gather(*(c.async_refresh() for c in restrictions))
         # Flood vigilance of the same place (#59), one shared national bulletin.
-        coordinators.update(await setup_vigilance(hass, entry))
+        # Its failure never takes the place's restrictions down.
+        try:
+            coordinators.update(await setup_vigilance(hass, entry))
+        except Exception as exc:
+            _LOGGER.warning("Vigicrues setup failed: %s", type(exc).__name__)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         entry.async_on_unload(entry.add_update_listener(_async_reload_on_change))
     except BaseException:
