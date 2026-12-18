@@ -858,6 +858,8 @@ async def test_long_outage_turns_cached_groundwater_data_stale(hass, freezer):
             freezer.tick(timedelta(minutes=30))
             async_fire_time_changed(hass)
             await hass.async_block_till_done()
+        # Collection kept failing during the outage, not only once.
+        assert len(calls) >= 3
         assert hass.states.get(stale).state == "on"
         assert hass.states.get(source).state == "on"
         assert hass.states.get(depth).state == "unavailable"
