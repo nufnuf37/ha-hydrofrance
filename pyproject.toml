@@ -1,5 +1,5 @@
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.14"
 follow_imports = "silent"
 files = [
   "custom_components/hydrofrance/models.py",

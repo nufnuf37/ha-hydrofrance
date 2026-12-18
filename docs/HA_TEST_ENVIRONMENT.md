@@ -3,12 +3,12 @@
 ## CI automatisée
 La matrice `ha-tests.yml` utilise Python 3.14 et deux dépendances épinglées. Les [tests du 4 décembre 2026](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47364298772) ont validé HA 2026.10.3 et 2026.10.4, avec 27 tests sur chaque profil. Le seuil de compatibilité déclaré pour ce cycle est HA 2026.10.3. Les versions antérieures n’ont pas été qualifiées. `pip check` et les vérifications du manifeste, du ConfigFlow, des entités et de Recorder tournent séparément pour les deux profils. Les rapports JUnit durent 14 jours. La CI utilise des instances de test isolées. Pour le profil principal en local, utiliser le fichier `requirements-test-ha.txt`.
 
-## Contrôles Scaffold (Python 3.12)
+## Contrôles Scaffold (Python 3.14)
 
 Scaffold exécute Ruff, mypy, les tests unittest, la mesure de couverture et la compilation sur les PR vers `main` et les push vers `main` ou `dev/**`. Depuis un environnement Python de développement dédié, lancer les mêmes contrôles.
 
 ```sh
-python -m pip install ruff==0.17.6 mypy==2.4.1 coverage==7.18.0
+python -m pip install -r requirements-dev.txt
 python -m ruff check --select E4,E7,E9,F custom_components tests scripts dev
 python -m mypy
 python -m coverage run -m unittest discover -s tests -v

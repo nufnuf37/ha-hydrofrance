@@ -9,7 +9,7 @@ La [procédure de développement](PIEZOMETRY_DASHBOARD.md) décrit le parcours d
 | Environnement | Preuve et portée |
 |---|---|
 | Home Assistant Core 2026.10.4, Python 3.14 | [Tests natifs de main](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47128508624) avec API simulées et [recette de déploiement DEV](https://github.com/nufnuf37/ha-hydrofrance/actions/runs/47128508769) sur le conteneur existant. |
-| Python 3.12 | Les contrôles hors ligne ne chargent pas Home Assistant. |
+| Python 3.14 (sans HA) | Les contrôles hors ligne ne chargent pas Home Assistant. |
 | Autres versions Home Assistant / modes d’installation | Compatibilité à établir, y compris la version minimale et une mise à niveau DEV planifiée. |
 
 ## HACS et catalogue

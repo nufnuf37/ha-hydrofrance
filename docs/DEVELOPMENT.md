@@ -2,7 +2,7 @@
 Le squelette 0.0.1 ne contient pas encore de ConfigFlow, d'entités ni de collecte. Ne pas installer en production. La version minimale HA et les dépendances de test HA restent à qualifier. Le fichier hacs.json est préparatoire, pas une certification HACS.
 
 ## Vérifications initiales sans Home Assistant
-Depuis la racine, Python 3.12+ pour les outils de contrôle statique uniquement :
+Depuis la racine, Python 3.14, sans Home Assistant (contrôles hors ligne) :
 ```sh
 python -m unittest discover -s tests -v
 python -m compileall -q custom_components

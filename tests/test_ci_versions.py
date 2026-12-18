@@ -1,0 +1,79 @@
+"""CI uses one Python version and declares each tool version once (#202)."""
+
+from pathlib import Path
+import re
+import tomllib
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW_DIR = ROOT / ".github" / "workflows"
+WORKFLOWS = sorted([*WORKFLOW_DIR.glob("*.yml"), *WORKFLOW_DIR.glob("*.yaml")])
+PYTHON = "3.14"
+TOOLS = ("coverage", "mypy", "ruff")
+PIN = re.compile(r"^([a-z0-9_-]+)==([0-9]+(?:\.[0-9]+)*)$")
+TOOL_PIN = re.compile(r"\b(?:%s)\s*(?:\[[^\]]*\])?\s*==" % "|".join(TOOLS), re.IGNORECASE)
+
+
+def _code_lines(path: Path) -> list[str]:
+    """Lines without full-line comments: a commented step must not count."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [line for line in lines if not line.lstrip().startswith("#")]
+
+
+class CiVersionTests(unittest.TestCase):
+    def test_every_setup_python_step_uses_the_ci_python(self):
+        self.assertTrue(WORKFLOWS)
+        steps = 0
+        for workflow in WORKFLOWS:
+            lines = _code_lines(workflow)
+            setups = sum("uses: actions/setup-python@" in line for line in lines)
+            versions = [
+                line.split(":", 1)[1].strip()
+                for line in lines
+                if line.strip().startswith("python-version:")
+            ]
+            steps += setups
+            with self.subTest(workflow=workflow.name):
+                # One literal version per setup-python step: no list, matrix or suffix.
+                self.assertEqual(len(versions), setups)
+                for version in versions:
+                    self.assertIn(version, {PYTHON, f"'{PYTHON}'", f'"{PYTHON}"'})
+        self.assertGreater(steps, 0)
+
+    def test_mypy_targets_the_ci_python(self):
+        config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertEqual(config["tool"]["mypy"]["python_version"], PYTHON)
+
+    def test_requirements_dev_pins_each_tool_exactly(self):
+        lines = [
+            line.split("#", 1)[0].strip()
+            for line in (ROOT / "requirements-dev.txt").read_text(encoding="utf-8").splitlines()
+        ]
+        pins = [line for line in lines if line]
+        names = []
+        for pin in pins:
+            with self.subTest(pin=pin):
+                match = PIN.match(pin)
+                self.assertIsNotNone(match)
+                names.append(match.group(1))
+        self.assertEqual(sorted(names), list(TOOLS))
+
+    def test_tool_versions_live_only_in_requirements_dev(self):
+        for path in [*WORKFLOWS, *(ROOT / "docs").rglob("*.md")]:
+            with self.subTest(path=path.name):
+                self.assertIsNone(TOOL_PIN.search(path.read_text(encoding="utf-8")))
+        scaffold = _code_lines(WORKFLOW_DIR / "scaffold.yml")
+        self.assertTrue(any(
+            line.strip() == "- run: python -m pip install -r requirements-dev.txt" for line in scaffold
+        ))
+
+    def test_referenced_requirement_files_exist(self):
+        for workflow in WORKFLOWS:
+            for line in _code_lines(workflow):
+                for name in re.findall(r"(?<![\w$.{/-])([\w./-]+\.txt)\b", line):
+                    with self.subTest(workflow=workflow.name, file=name):
+                        self.assertTrue((ROOT / name).is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()
