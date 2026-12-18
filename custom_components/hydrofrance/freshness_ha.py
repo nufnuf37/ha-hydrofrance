@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -12,7 +13,7 @@ FRESHNESS_CHECK = timedelta(minutes=5)
 
 
 def track_freshness(hass: HomeAssistant, entry: ConfigEntry,
-                    coordinator: DataUpdateCoordinator) -> None:
+                    coordinator: DataUpdateCoordinator[Any]) -> None:
     """Re-render entity states periodically, cancelled when the entry unloads.
 
     Home Assistant stops notifying entities after repeated update failures:

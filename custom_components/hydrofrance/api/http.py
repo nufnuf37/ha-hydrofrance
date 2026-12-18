@@ -134,7 +134,7 @@ class JsonClient:
     def __init__(self, session: Any, *, allowed_hosts: frozenset[str],
                  timeout: float = 25.0, max_bytes: int = 2_000_000,
                  attempts: int = 3, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
-                 transport_errors: tuple[type[Exception], ...] = ()):
+                 transport_errors: tuple[type[Exception], ...] = ()) -> None:
         if not (0 < timeout <= 120 and 0 < max_bytes <= 10_000_000 and 1 <= attempts <= 3):
             raise ValueError("Invalid transport bounds")
         self._session = session
@@ -143,7 +143,7 @@ class JsonClient:
         self._max_bytes = max_bytes
         self._attempts = attempts
         self._sleep = sleep
-        self._transport_errors = transport_errors
+        self._transport_errors: tuple[type[Exception], ...] = transport_errors
 
     def _validate_url(self, url: str) -> None:
         if not _approved_url(url, self._hosts):
@@ -167,6 +167,9 @@ class JsonClient:
         accepted: tuple[str, ...], codec: str,
     ) -> bytes:
         self._validate_url(url)
+        retryable: tuple[type[BaseException], ...] = (
+            TimeoutError, OSError, ApiUnavailable, *self._transport_errors,
+        )
         for attempt in range(self._attempts):
             try:
                 async with asyncio.timeout(self._timeout):
@@ -191,7 +194,7 @@ class JsonClient:
             except RateLimited:
                 # The coordinator must honor Retry-After; no immediate retry storm.
                 raise
-            except (TimeoutError, OSError, ApiUnavailable, *self._transport_errors) as exc:
+            except retryable as exc:
                 if attempt + 1 == self._attempts:
                     raise ApiUnavailable("Upstream request failed") from exc
                 await self._sleep(float(2 ** attempt))

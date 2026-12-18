@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import aiohttp
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     SelectOptionDict,
@@ -81,13 +82,18 @@ class RestrictionSteps:
     exception types and counts only, never a code or a position.
     """
 
+    if TYPE_CHECKING:  # Provided by the Home Assistant flow class mixed in.
+        hass: HomeAssistant
+
+        def async_show_form(self, **kwargs: Any) -> Any: ...
+
     _place: CommuneCentre | None = None
     _fixed_profile: str | None = None
     _defaults: dict[str, Any]
     _profile: str
     _water_types: list[str]
     _point_source: str
-    _centre: list[float] | None
+    _point_centre: list[float] | None
     _home: tuple[float, float] | None = None
     _lookup: RestrictionLookup | None
 
@@ -134,7 +140,7 @@ class RestrictionSteps:
                     if outcome is LookupOutcome.UNSUPPORTED:
                         errors["base"] = "restrictions_unsupported_area"
                     else:
-                        self._point_source, self._centre, self._lookup = (
+                        self._point_source, self._point_centre, self._lookup = (
                             PointSource.COMMUNE.value, None, lookup)
                         self._home = None
                         return await self.async_step_restrictions_themes()
@@ -193,7 +199,7 @@ class RestrictionSteps:
                 outcome = lookup_outcome(lookup, self._water_types)
                 _LOGGER.debug("VigiEau point lookup: %s", outcome.value)
                 if outcome is LookupOutcome.USABLE:
-                    self._point_source, self._centre, self._lookup = source, centre, lookup
+                    self._point_source, self._point_centre, self._lookup = source, centre, lookup
                     self._home = point if source == PointSource.HOME.value else None
                     return await self.async_step_restrictions_themes()
                 errors["base"] = (
@@ -222,7 +228,7 @@ class RestrictionSteps:
             else:
                 try:
                     data = restrictions_data(
-                        self._profile, self._water_types, themes, self._point_source, self._centre,
+                        self._profile, self._water_types, themes, self._point_source, self._point_centre,
                         home=self._home,
                     )
                 except ValueError:
@@ -250,6 +256,9 @@ class RestrictionSteps:
 
 class LocationFlow(RestrictionSteps, VigilanceSteps):
     """Config flow steps: choose the commune, then its first subentry."""
+
+    if TYPE_CHECKING:  # Provided by the Home Assistant config flow mixed in.
+        def async_create_entry(self, **kwargs: Any) -> Any: ...
 
     _location_communes: dict[str, CommuneCentre]
 

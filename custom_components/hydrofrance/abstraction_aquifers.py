@@ -52,8 +52,8 @@ def find_aquifer_candidates(
     if point_type != "SOUT" or not _BSS.fullmatch(code):
         return AbstractionAquiferReview((), ())
 
-    matching_stations = set()
-    candidates = set()
+    matching_stations: set[str] = set()
+    candidates: set[AquiferCandidate] = set()
     for station in stations:
         if code not in (station.bss_id.upper(), station.code_bss.upper()):
             continue

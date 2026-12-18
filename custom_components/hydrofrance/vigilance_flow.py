@@ -14,11 +14,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import aiohttp
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     SelectOptionDict,
@@ -75,6 +76,11 @@ class VigilanceSteps:
     Subclasses provide ``_place_code`` and ``_finish_vigilance``; the entry
     flow also sets ``_place`` (the commune just chosen).
     """
+
+    if TYPE_CHECKING:  # Provided by the Home Assistant flow class mixed in.
+        hass: HomeAssistant
+
+        def async_show_form(self, **kwargs: Any) -> Any: ...
 
     _place: CommuneCentre | None = None
     _kept: list[SectionChoice] | None = None

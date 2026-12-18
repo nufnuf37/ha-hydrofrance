@@ -64,7 +64,10 @@ def station_reference(row: dict[str, Any]) -> StationReference:
         name=(name.strip() or None) if isinstance(name, str) else None,
         commune_insee=(commune_insee or None) if isinstance(commune_insee, str) else None,
         investigation_depth_m=(
-            float(depth) if type(depth) in (float, int) and math.isfinite(depth) and depth >= 0 else None
+            float(depth)
+            if isinstance(depth, (float, int)) and not isinstance(depth, bool)
+            and math.isfinite(depth) and depth >= 0
+            else None
         ),
     )
 
