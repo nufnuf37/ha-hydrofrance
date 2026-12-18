@@ -16,6 +16,20 @@ Le client de l’API tabulaire data.gouv.fr demande un réseau et un jour de pr�
 The public sample lookup uses one network and one date. It rejects incomplete responses and preserves null contributions. The adapter exposes only dated upstream observations and does not infer a link to a BNPE structure or an aquifer.
 
 
+## Mémoire des archives départementales DIS (#203)
+
+Mesure réelle du 18 décembre 2026 (11:43 à 11:44 UTC), dans un processus séparé du conteneur HA DEV (Python 3.14.9, aiohttp 3.14.5). Elle appelle `read_department` sur les éditions 2025 et 2026 en parallèle, comme le collecteur. Le département le plus lourd des deux archives est le 077 : 10,8 Mo compressés et 65,1 Mo décompressés en 2025, 9,7 et 55,7 Mo en 2026. Le plus gros fichier est `DIS_RESULT_2025_077.txt`, avec 62,5 Mo décompressés.
+
+| Cas | Durée | Pic RSS au-dessus de la base | Pic `tracemalloc` |
+|---|---|---|---|
+| 1 réseau, le plus échantillonné du 077 (83 prélèvements, 12 613 résultats) | 5,3 s | +40 Mo | 36,7 Mo |
+| 1 réseau inexistant (aucune ligne conservée) | 4,8 s | +31 Mo | — |
+| 3 réseaux du 077 en parallèle | 13,8 s | +94 Mo | 96,1 Mo |
+
+Le pic croît à peu près linéairement avec le nombre de réseaux collectés en même temps, et dépasse 100 Mo dès 4 réseaux lourds. Depuis #203, un verrou unique par instance HA (`DIS_COLLECTION_LOCK`) ne collecte qu'un réseau DIS à la fois. Les deux éditions d'un réseau restent lues en parallèle, et le verrou n'est rendu qu'une fois les deux lectures terminées, même en cas d'échec. Les lectures d'archives, cause du pic mesuré, ne se cumulent donc plus : on attend environ 40 Mo, quel que soit le nombre de réseaux. L'analyse des lignes d'un réseau (`parse_dis_results`) se fait hors du verrou, mais sur des lignes déjà filtrées à ce seul réseau. Chaque réseau supplémentaire allonge le démarrage d'environ 5 s. Quand des paramètres de qualité sont choisis, la plateforme `sensor` attend le premier rafraîchissement de ses réseaux. Au-delà d'environ 12 réseaux lourds (60 s), HA signalerait une plateforme lente, puis poursuivrait le démarrage. Mesure faite sur un poste DEV, pas sur un Raspberry Pi ni un HA Green.
+
+**English.** Measured on 18 December 2026 with the real reader on the heaviest department (077), both editions in parallel: about +40 MB RSS for one network and +94 MB for three networks in parallel. A single per-instance lock now collects one DIS network at a time, so the peak stays near one network's.
+
 ## Lesges et la Vallée de la Vesle
 
 - L’index DIS 2026 rattache Lesges à l’UDI `002001261`. Le 13 mars 2026, son prélèvement `00200208607` est associé à l’installation SISE-Eaux `002001260`, libellée TTP de Ciry-Salsogne dans PLV. La contribution indiquée est attachée à ce prélèvement.
