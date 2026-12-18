@@ -16,7 +16,7 @@ import math
 import re
 from typing import Any
 
-from .http import ApiResponseError, JsonClient
+from .http import ApiResponseError, JsonClient, bounded_text
 
 HOST = "www.vigicrues.gouv.fr"
 BASE = f"https://{HOST}/services"
@@ -160,7 +160,8 @@ def _reject_error_body(payload: Any) -> None:
     # Unknown codes come back as HTTP 200 with an error list.
     if isinstance(payload, list) and payload and all(
             isinstance(x, dict) and "error_msg" in x for x in payload):
-        raise ApiResponseError(f"Vigicrues error: {_text(payload[0].get('error_msg'))}")
+        detail = bounded_text(payload[0].get("error_msg")) or "no detail"
+        raise ApiResponseError(f"Vigicrues error: {detail}")
 
 
 def _level(value: Any) -> VigilanceLevel | None:
