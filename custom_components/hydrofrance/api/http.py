@@ -57,30 +57,33 @@ def retry_delay(value: str | None) -> float | None:
 
 
 def _approved_url(url: str, hosts: frozenset[str]) -> bool:
-    """HTTPS on an allowed host, default port, no credentials and no fragment."""
+    """HTTPS on an allowed host, default port, no credentials and no fragment.
+
+    Checked on the raw text too: an empty user (``@host``), port (``host:``) or
+    fragment (``#``) is refused although ``urlsplit`` reports it as absent.
+    """
     try:
         parsed = urlsplit(url)
         port = parsed.port
     except ValueError:
         return False
     return (parsed.scheme == "https" and parsed.hostname in hosts
-            and not parsed.username and not parsed.password
-            and port in (None, 443) and not parsed.fragment)
+            and "@" not in parsed.netloc and not parsed.netloc.endswith(":")
+            and port in (None, 443) and "#" not in url)
 
 
 def approved_link(value: Any, allowed_hosts: frozenset[str]) -> str | None:
     """An upstream link safe to expose (attribute, notification), else None; never raises.
 
     Rule for every link taken from an upstream payload (#203).
+    Validated as received, never trimmed: surrounding blanks refuse the link.
+    Percent-encoded bytes in the path are kept as they are (still encoded).
     """
-    if not isinstance(value, str):
+    if (not isinstance(value, str) or not value or len(value) > MAX_LINK_LENGTH
+            or any(unicodedata.category(char)[0] in "CZ" for char in value)
+            or not _approved_url(value, allowed_hosts)):
         return None
-    link = value.strip()
-    if (not link or len(link) > MAX_LINK_LENGTH
-            or any(unicodedata.category(char)[0] in "CZ" for char in link)
-            or not _approved_url(link, allowed_hosts)):
-        return None
-    return link
+    return value
 
 
 class JsonClient:
