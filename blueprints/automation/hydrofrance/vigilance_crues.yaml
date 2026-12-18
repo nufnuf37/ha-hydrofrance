@@ -1,0 +1,67 @@
+blueprint:
+  name: HydroFrance — vigilance crues
+  description: >-
+    Notifie un changement réel du niveau officiel de vigilance crues (Vigicrues)
+    d'un tronçon suivi ou du niveau maximal d'un lieu. Seules les transitions entre
+    deux niveaux connus (vert, jaune, orange, rouge) notifient : un passage par
+    « inconnu » ou « indisponible » (panne, bulletin périmé) ne notifie jamais et
+    n'est jamais annoncé comme un retour au vert. Aucune commande automatique.
+    Opt-in : rien n'est créé tant que vous n'utilisez pas ce blueprint (#60).
+  domain: automation
+  source_url: https://gitea.nufnuf.net/jeremy/ha-hydrofrance/src/branch/main/blueprints/automation/hydrofrance/vigilance_crues.yaml
+  input:
+    vigilance_entity:
+      name: Entité de vigilance
+      description: Niveau d'un tronçon suivi ou niveau maximal du lieu (HydroFrance).
+      selector:
+        entity:
+          filter:
+            - integration: hydrofrance
+              domain: sensor
+    minimum_level:
+      name: Niveau minimal
+      description: Ne notifie que si l'ancien ou le nouveau niveau atteint ce seuil.
+      default: yellow
+      selector:
+        select:
+          options:
+            - label: Vert (tout changement)
+              value: green
+            - label: Jaune
+              value: yellow
+            - label: Orange
+              value: orange
+            - label: Rouge
+              value: red
+    notify_action:
+      name: Action de notification
+      description: >-
+        Actions à exécuter ; les variables level, previous_level, section et url
+        sont disponibles dans les modèles.
+      selector:
+        action: {}
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: state
+    entity_id: !input vigilance_entity
+
+variables:
+  levels: [green, yellow, orange, red]
+  minimum: !input minimum_level
+  level: "{{ trigger.to_state.state }}"
+  previous_level: "{{ trigger.from_state.state }}"
+  section: "{{ trigger.to_state.attributes.section_name | default(trigger.to_state.name) }}"
+  url: "{{ trigger.to_state.attributes.official_url | default('https://www.vigicrues.gouv.fr/') }}"
+
+conditions:
+  # Both sides known: no notification from or to unknown or unavailable.
+  - condition: template
+    value_template: "{{ previous_level in levels and level in levels and previous_level != level }}"
+  - condition: template
+    value_template: >-
+      {{ [levels.index(level), levels.index(previous_level)] | max >= levels.index(minimum) }}
+
+actions: !input notify_action
