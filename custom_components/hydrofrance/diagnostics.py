@@ -156,6 +156,9 @@ def _location_diagnostics(entry):
     if vigilance:
         from .vigilance_sections import stored_sections
 
-        # A count only: section codes locate the place along a river.
+        # Counts only: section codes locate the place along a river.
         result["vigilance"] = {"section_count": len(stored_sections(vigilance[0].data))}
+        coordinator = coordinators.get(vigilance[0].subentry_id) if isinstance(coordinators, dict) else None
+        if coordinator is not None:
+            result["vigilance"]["collection"] = coordinator.diagnostics()
     return result

@@ -397,7 +397,11 @@ async def _close_runtime(hass: HomeAssistant, runtime: VigiEauRuntime) -> None:
 
 
 async def _release(hass: HomeAssistant, entry: ConfigEntry, runtime: VigiEauRuntime,
-                   coordinators: dict[str, RestrictionsCoordinator]) -> None:
+                   coordinators: dict[str, Any]) -> None:
+    # Restrictions and vigilance coordinators of the place (#59).
+    from .vigilance_ha import release_vigilance
+
+    release_vigilance(hass, entry)
     for sid, coordinator in coordinators.items():
         await coordinator.async_shutdown()
         if runtime.coordinators.get(sid) is coordinator:
@@ -429,15 +433,25 @@ async def setup_location_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime.profiles[entry.entry_id] = set(digests)
     _prune_issues(hass, entry.entry_id, {s.subentry_id for s in subentries})
     _remove_orphan_entities(hass, entry)
-    coordinators: dict[str, RestrictionsCoordinator] = {}
+    from .vigilance_ha import setup_vigilance
+
+    coordinators: dict[str, Any] = {}
     try:
+        restrictions: list[RestrictionsCoordinator] = []
         for subentry in subentries:
             coordinator = RestrictionsCoordinator(hass, entry, subentry, runtime.polling)
             coordinators[subentry.subentry_id] = coordinator
             runtime.coordinators[subentry.subentry_id] = coordinator
+            restrictions.append(coordinator)
         entry.runtime_data = coordinators
         # Concurrent first collections; each one handles its own failures.
-        await asyncio.gather(*(c.async_refresh() for c in coordinators.values()))
+        await asyncio.gather(*(c.async_refresh() for c in restrictions))
+        # Flood vigilance of the same place (#59), one shared national bulletin.
+        # Its failure never takes the place's restrictions down.
+        try:
+            coordinators.update(await setup_vigilance(hass, entry))
+        except Exception as exc:
+            _LOGGER.warning("Vigicrues setup failed: %s", type(exc).__name__)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         entry.async_on_unload(entry.add_update_listener(_async_reload_on_change))
     except BaseException:
@@ -457,6 +471,9 @@ async def unload_location_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool
 
 
 def remove_location_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    from .vigilance_ha import remove_vigilance
+
+    remove_vigilance(hass, entry)
     _prune_issues(hass, entry.entry_id, set())
     runtime: VigiEauRuntime | None = hass.data.get(RUNTIME_KEY)
     if runtime is None:

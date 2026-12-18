@@ -350,15 +350,23 @@ async def test_reconfigure_refuses_a_section_gone_from_the_reference_list(hass, 
     assert [s["code"] for s in entry.subentries[subentry_id].data["sections"]] == ["LC195"]
 
 
-async def test_place_with_vigilance_only_loads_without_entities(hass):
+async def test_place_with_vigilance_only_loads_its_vigilance_entities(hass):
     entry = location_entry([vigilance_subentry(("LC195", "Loire tourangelle", "proposed"))])
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
-    # Entities and collection come with #59.
-    assert er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id) == []
+    # Since #59: one section entity, the highest level and three diagnostics.
+    entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+    sid = next(iter(entry.subentries))
+    assert {e.unique_id for e in entities} == {
+        f"{sid}:section:LC195", f"{sid}:highest_level", f"{sid}:collection:last_success",
+        f"{sid}:collection:source_unavailable", f"{sid}:collection:stale_data"}
+    # No collection in this test: never green.
+    section = next(e for e in entities if e.unique_id == f"{sid}:section:LC195")
+    assert hass.states.get(section.entity_id).state != "green"
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
-    assert diagnostics == {"profiles": [], "vigilance": {"section_count": 1}}
+    assert diagnostics["profiles"] == []
+    assert diagnostics["vigilance"]["section_count"] == 1
     assert "LC195" not in str(diagnostics)
     assert await hass.config_entries.async_unload(entry.entry_id)
