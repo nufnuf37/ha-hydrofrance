@@ -1,6 +1,6 @@
 # Backlog HydroFrance
 
-Index des issues initiales. Les versions sont des cibles provisoires, pas des milestones GitHub natifs. Le dépôt demeure privé.
+Index des issues initiales. Les versions sont des cibles provisoires, pas des jalons natifs. Le dépôt demeure privé.
 
 | Version | Epics | Issues techniques | Nombre |
 |---|---|---|---:|
@@ -30,4 +30,4 @@ Contrats de source vérifiés si applicables, périmètre et dépendances explic
 ## Definition of Done
 Tests exécutés et résultats documentés, lint et CI selon configuration, prise en compte des erreurs et de la confidentialité, documentation et traductions pertinentes, revue avant fusion. Les limites non résolues doivent rester visibles. Une issue Epic n'est terminée que lorsque ses tickets nécessaires et sa recette sont validés.
 
-Les liens entre issues sont des références textuelles, non des sous-issues natives. Voir [les issues](https://github.com/nufnuf37/ha-hydrofrance/issues).
+Les liens entre issues sont des références textuelles, non des sous-issues natives. Voir [les tickets](https://gitea.nufnuf.net/jeremy/ha-hydrofrance/issues) (importés de GitHub le 18 décembre 2026, numéros conservés).
