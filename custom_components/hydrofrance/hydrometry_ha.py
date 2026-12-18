@@ -10,10 +10,9 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform, UnitOfLength, UnitOfVolumeFlowRate
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
-from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity, DataUpdateCoordinator, UpdateFailed,
 )
@@ -26,6 +25,7 @@ from .const import (
     DEFAULT_HYDROMETRY_STALE_HOURS,
     DOMAIN,
 )
+from .freshness_ha import track_freshness
 from .hydrometry_flow import create_hydrometry_client
 from .models import HydrometricObservation, HydrometricReading
 from .polling import PollResult, SharedPolling
@@ -34,7 +34,6 @@ _LOGGER = logging.getLogger(__name__)
 RUNTIME_KEY = f"{DOMAIN}_hydrometry"
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 ATTRIBUTION = "Hub’Eau – Service central Vigicrues (PHyC), Licence Ouverte Etalab"
-FRESHNESS_CHECK = timedelta(minutes=5)
 HYDROPORTAIL_URL = "https://www.hydro.eaufrance.fr/stationhydro/{code}/fiche"
 
 
@@ -99,15 +98,6 @@ async def _release(hass: HomeAssistant, entry: ConfigEntry, runtime: HydrometryR
         await runtime.polling.close()
 
 
-def _freshness_recheck(coordinator: HydrometryCoordinator):
-    @callback
-    def recheck(_now: datetime) -> None:
-        # Runs in the event loop; only re-renders states from cached data.
-        coordinator.async_update_listeners()
-
-    return recheck
-
-
 async def setup_hydrometry_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime: HydrometryRuntime | None = hass.data.get(RUNTIME_KEY)
     if runtime is None:
@@ -128,11 +118,7 @@ async def setup_hydrometry_entry(hass: HomeAssistant, entry: ConfigEntry) -> boo
         await coordinator.async_config_entry_first_refresh()
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         entry.async_on_unload(entry.add_update_listener(_async_options_updated))
-        # Home Assistant stops notifying entities after repeated failures:
-        # re-evaluate freshness so a long outage still turns data stale.
-        entry.async_on_unload(async_track_time_interval(
-            hass, _freshness_recheck(coordinator), FRESHNESS_CHECK,
-        ))
+        track_freshness(hass, entry, coordinator)
     except BaseException:
         if coordinator is not None:
             await coordinator.async_shutdown()

@@ -864,3 +864,48 @@ async def test_long_outage_turns_cached_groundwater_data_stale(hass, freezer):
         assert hass.states.get(elevation).state == "unavailable"
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
+
+@pytest.mark.asyncio
+async def test_freshness_timer_is_removed_on_unload(hass, freezer):
+    """#199: unloading the entry cancels the periodic freshness check."""
+    from unittest.mock import Mock
+
+    from homeassistant.helpers.event import async_track_time_interval
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    client = AsyncMock()
+    client.latest.return_value = observation()
+    client.station_by_id.return_value = None
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=STATION.bss_id, data={
+        "bss_id": STATION.bss_id, "code_bss": STATION.code_bss,
+    })
+    entry.add_to_hass(hass)
+    cancels = []
+
+    def track(*args, **kwargs):
+        cancels.append(Mock(wraps=async_track_time_interval(*args, **kwargs)))
+        return cancels[-1]
+
+    with (
+        patch("custom_components.hydrofrance.runtime.create_client", return_value=client),
+        patch("custom_components.hydrofrance.freshness_ha.async_track_time_interval",
+              side_effect=track),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert len(cancels) == 1
+        coordinator = entry.runtime_data
+        with patch.object(coordinator, "async_update_listeners") as listeners:
+            freezer.tick(timedelta(minutes=6))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+            assert listeners.call_count >= 1
+            cancels[0].assert_not_called()
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
+            cancels[0].assert_called_once_with()
+            listeners.reset_mock()
+            freezer.tick(timedelta(minutes=30))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+            listeners.assert_not_called()
