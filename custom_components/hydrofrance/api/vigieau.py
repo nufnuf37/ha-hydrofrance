@@ -15,10 +15,13 @@ import math
 import re
 from typing import Any
 
-from .http import ApiResponseError, JsonClient
+from .http import ApiResponseError, JsonClient, approved_link
 
 HOST = "api.vigieau.gouv.fr"
 BASE = f"https://{HOST}/api"
+# Hosts of the official order PDFs (cheminFichier*), measured on 18/12/2026:
+# 450 links over 10 departments, all on this host (docs/api/VIGIEAU_EVIDENCE.md).
+DOCUMENT_HOSTS = frozenset({"regleau.s3.gra.perf.cloud.ovh.net"})
 PROFILES = ("particulier", "entreprise", "collectivite", "exploitation")
 WATER_TYPES = ("AEP", "SUP", "SOU")
 SEVERITIES = ("vigilance", "alerte", "alerte_renforcee", "crise")
@@ -155,8 +158,8 @@ def _order(value: Any) -> RestrictionOrder | None:
         valid_from=_day(value.get("dateDebutValidite")),
         valid_until=_day(end),
         open_ended="dateFinValidite" in value and end is None,
-        document_url=_text(value.get("cheminFichier")),
-        framework_url=_text(value.get("cheminFichierArreteCadre")),
+        document_url=approved_link(value.get("cheminFichier"), DOCUMENT_HOSTS),
+        framework_url=approved_link(value.get("cheminFichierArreteCadre"), DOCUMENT_HOSTS),
     )
 
 

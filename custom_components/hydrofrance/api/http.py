@@ -7,7 +7,10 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import json
 from typing import Any
+import unicodedata
 from urllib.parse import urlsplit
+
+MAX_LINK_LENGTH = 2048
 
 
 class ApiError(Exception):
@@ -53,6 +56,33 @@ def retry_delay(value: str | None) -> float | None:
             return None
 
 
+def _approved_url(url: str, hosts: frozenset[str]) -> bool:
+    """HTTPS on an allowed host, default port, no credentials and no fragment."""
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError:
+        return False
+    return (parsed.scheme == "https" and parsed.hostname in hosts
+            and not parsed.username and not parsed.password
+            and port in (None, 443) and not parsed.fragment)
+
+
+def approved_link(value: Any, allowed_hosts: frozenset[str]) -> str | None:
+    """An upstream link safe to expose (attribute, notification), else None; never raises.
+
+    Rule for every link taken from an upstream payload (#203).
+    """
+    if not isinstance(value, str):
+        return None
+    link = value.strip()
+    if (not link or len(link) > MAX_LINK_LENGTH
+            or any(unicodedata.category(char)[0] in "CZ" for char in link)
+            or not _approved_url(link, allowed_hosts)):
+        return None
+    return link
+
+
 class JsonClient:
     """Never owns or closes the supplied shared HTTP session."""
 
@@ -71,10 +101,7 @@ class JsonClient:
         self._transport_errors = transport_errors
 
     def _validate_url(self, url: str) -> None:
-        parsed = urlsplit(url)
-        if (parsed.scheme != "https" or parsed.hostname not in self._hosts
-                or parsed.username or parsed.password or parsed.port not in (None, 443)
-                or parsed.fragment):
+        if not _approved_url(url, self._hosts):
             raise ValueError("Unapproved upstream URL")
 
     async def get(self, url: str, params: Mapping[str, str | int | float] | None = None) -> Any:
