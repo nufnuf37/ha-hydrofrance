@@ -255,6 +255,15 @@ class EvaluateTests(unittest.TestCase):
             with self.subTest(payload=payload), self.assertRaises(ApiResponseError):
                 evaluate(payload, "AEP", NOW)
 
+    def test_synthetic_unsafe_order_links_are_dropped(self):
+        row = zone()
+        row["arrete"] = {"id": "x", "cheminFichier": "javascript:alert(1)",
+                         "cheminFichierArreteCadre": "https://regleau.s3.gra.perf.cloud.ovh.net/cadre.pdf"}
+        result = evaluate({"zones": [row], "availability": availability()}, "AEP", NOW)
+        self.assertIs(result.status, RESTRICTED)
+        self.assertIsNone(result.zone.order.document_url)
+        self.assertEqual(result.zone.order.framework_url, "https://regleau.s3.gra.perf.cloud.ovh.net/cadre.pdf")
+
     def test_synthetic_missing_optional_fields(self):
         row = zone()
         row.update(arrete=None, usages=None, ressourceInfluencee=None)

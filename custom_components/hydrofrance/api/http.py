@@ -7,7 +7,10 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import json
 from typing import Any
+import unicodedata
 from urllib.parse import urlsplit
+
+MAX_LINK_LENGTH = 2048
 
 
 class ApiError(Exception):
@@ -53,6 +56,36 @@ def retry_delay(value: str | None) -> float | None:
             return None
 
 
+def _approved_url(url: str, hosts: frozenset[str]) -> bool:
+    """HTTPS on an allowed host, default port, no credentials and no fragment.
+
+    Checked on the raw text too: an empty user (``@host``), port (``host:``) or
+    fragment (``#``) is refused although ``urlsplit`` reports it as absent.
+    """
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError:
+        return False
+    return (parsed.scheme == "https" and parsed.hostname in hosts
+            and "@" not in parsed.netloc and not parsed.netloc.endswith(":")
+            and port in (None, 443) and "#" not in url)
+
+
+def approved_link(value: Any, allowed_hosts: frozenset[str]) -> str | None:
+    """An upstream link safe to expose (attribute, notification), else None; never raises.
+
+    Rule for every link taken from an upstream payload (#203).
+    Validated as received, never trimmed: surrounding blanks refuse the link.
+    Percent-encoded bytes in the path are kept as they are (still encoded).
+    """
+    if (not isinstance(value, str) or not value or len(value) > MAX_LINK_LENGTH
+            or any(unicodedata.category(char)[0] in "CZ" for char in value)
+            or not _approved_url(value, allowed_hosts)):
+        return None
+    return value
+
+
 class JsonClient:
     """Never owns or closes the supplied shared HTTP session."""
 
@@ -71,10 +104,7 @@ class JsonClient:
         self._transport_errors = transport_errors
 
     def _validate_url(self, url: str) -> None:
-        parsed = urlsplit(url)
-        if (parsed.scheme != "https" or parsed.hostname not in self._hosts
-                or parsed.username or parsed.password or parsed.port not in (None, 443)
-                or parsed.fragment):
+        if not _approved_url(url, self._hosts):
             raise ValueError("Unapproved upstream URL")
 
     async def get(self, url: str, params: Mapping[str, str | int | float] | None = None) -> Any:
