@@ -61,18 +61,23 @@ async def test_quality_entities_keep_censoring_and_official_conclusion(hass):
 
 
 async def test_dis_networks_are_collected_one_at_a_time(hass):
-    """Peak memory (#203): one network at a time, both editions in parallel."""
-    networks = ("075000221", "075000222", "075000225")
-    entry = MockConfigEntry(domain=DOMAIN, data={
-        "entry_type": "distribution_networks", "commune_code": "75056",
-        "edition_year": 2026,
-        "networks": {code: {"name": code, "starts": [], "source": None} for code in networks},
-    }, options={"quality_parameters": ["CA"]})
-    entry.add_to_hass(hass)
+    """Peak memory (#203): one network at a time across entries, both editions in parallel."""
+    entries = []
+    for commune, codes in (("75056", ("075000221", "075000222")), ("02421", ("002001261",))):
+        entry = MockConfigEntry(domain=DOMAIN, data={
+            "entry_type": "distribution_networks", "commune_code": commune,
+            "edition_year": 2026,
+            "networks": {code: {"name": code, "starts": [], "source": None} for code in codes},
+        }, options={"quality_parameters": ["CA"]})
+        entry.add_to_hass(hass)
+        entries.append(entry)
     active: list[tuple[str, int]] = []
     seen_networks: list[int] = []
     seen_calls: list[int] = []
     calls: list[str] = []
+    failing = "075000222"
+    edition_released = asyncio.Event()
+    failure_raised = asyncio.Event()
 
     async def read(session, url, year, department, network, since):
         active.append((network, year))
@@ -80,10 +85,16 @@ async def test_dis_networks_are_collected_one_at_a_time(hass):
         seen_calls.append(len(active))
         calls.append(network)
         try:
-            for _ in range(5):
-                await asyncio.sleep(0)
-            if network == "075000222" and year == 2025:
+            if network == failing and year == 2025:
+                failure_raised.set()
                 raise RateLimited(30)
+            if network == failing:
+                # The other edition is still reading when its sibling fails:
+                # no other network may start before it ends.
+                await failure_raised.wait()
+                for _ in range(20):
+                    await asyncio.sleep(0)
+                edition_released.set()
             return [], []
         finally:
             active.remove((network, year))
@@ -94,14 +105,16 @@ async def test_dis_networks_are_collected_one_at_a_time(hass):
                             2026: "https://static.data.gouv.fr/dis-2026-dept.zip"}),
         patch("custom_components.hydrofrance.drinking_water_ha.read_department", side_effect=read),
     ):
-        assert await hass.config_entries.async_setup(entry.entry_id)
+        await asyncio.gather(*(hass.config_entries.async_setup(entry.entry_id) for entry in entries))
         await hass.async_block_till_done()
 
-    assert sorted(calls) == sorted(code for code in networks for _ in range(2))
-    assert max(seen_networks) == 1  # never two networks at once
+    assert edition_released.is_set()
+    assert sorted(calls) == sorted(["075000221", "075000222", "002001261"] * 2)
+    assert max(seen_networks) == 1  # never two networks at once, across entries
     assert max(seen_calls) == 2  # the two editions of one network in parallel
-    # A failed network releases the lock: the others were still collected.
-    assert not entry.runtime_data["075000222"].last_update_success
-    assert entry.runtime_data["075000221"].last_update_success
-    assert entry.runtime_data["075000225"].last_update_success
-    assert await hass.config_entries.async_unload(entry.entry_id)
+    # A failed network releases the lock only after its other edition: others still collected.
+    assert not entries[0].runtime_data[failing].last_update_success
+    assert entries[0].runtime_data["075000221"].last_update_success
+    assert entries[1].runtime_data["002001261"].last_update_success
+    for entry in entries:
+        assert await hass.config_entries.async_unload(entry.entry_id)
