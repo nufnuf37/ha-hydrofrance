@@ -17,6 +17,15 @@ from .const import DOMAIN
 from .drinking_water import describe_parameter, parse_dis_results
 from .drinking_water_catalog import PARAMETER_GROUPS
 
+# One DIS network collected at a time in the whole instance (#203): measured on
+# 18/12/2026, a network of the heaviest department adds about 40 MB of RSS and
+# three networks in parallel about 94 MB. The two editions stay in parallel.
+DIS_COLLECTION_LOCK = f"{DOMAIN}_dis_collection_lock"
+
+
+def _collection_lock(hass) -> asyncio.Lock:
+    return hass.data.setdefault(DIS_COLLECTION_LOCK, asyncio.Lock())
+
 CONF_QUALITY_PARAMETERS = "quality_parameters"
 CONF_QUALITY_INTERVAL = "quality_interval_hours"
 CONF_QUALITY_AGE = "quality_age_days"
@@ -49,11 +58,12 @@ class DrinkingWaterCoordinator(DataUpdateCoordinator):
         commune = self.entry.data["commune_code"]
         department = commune[:3] if commune.startswith(("97", "98")) else f"0{commune[:2]}"
         try:
-            urls = await archive_urls(self.catalog, {since.year, today.year})
-            tables = await asyncio.gather(*(
-                read_department(self.session, url, year, department, self.network, since)
-                for year, url in urls.items()
-            ))
+            async with _collection_lock(self.hass):
+                urls = await archive_urls(self.catalog, {since.year, today.year})
+                tables = await asyncio.gather(*(
+                    read_department(self.session, url, year, department, self.network, since)
+                    for year, url in urls.items()
+                ))
             return await self.hass.async_add_executor_job(
                 parse_dis_results,
                 [row for samples, _ in tables for row in samples],
