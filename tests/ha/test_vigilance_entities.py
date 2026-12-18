@@ -129,7 +129,7 @@ async def test_real_green_bulletin_creates_section_entities(hass, frozen):
     assert state(hass, "sensor", f"{s}:highest_level").state == "green"
     assert state(hass, "binary_sensor", f"{s}:collection:source_unavailable").state == "off"
     assert state(hass, "binary_sensor", f"{s}:collection:stale_data").state == "off"
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"vigilance:{s}")})
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, f"vigilance:{s}"), entry.entry_id)
     assert device is not None and device.manufacturer == "Vigicrues"
 
 
