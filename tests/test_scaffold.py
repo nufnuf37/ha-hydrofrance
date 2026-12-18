@@ -24,6 +24,44 @@ class ScaffoldTests(unittest.TestCase):
         self.assertEqual(metadata["name"], "HydroFrance")
         self.assertEqual([p.name for p in (ROOT / "custom_components").iterdir() if p.is_dir() and not p.name.startswith(".") and p.name != "__pycache__"], ["hydrofrance"])
 
+    def test_hacs_local_validation(self):
+        """Local stand-in for hacs/action, which refuses private repositories (#200).
+
+        Simplified from hacs/integration at commit 79c9f2a (utils/validate.py and
+        validate/*.py): hacs.json and integration manifest schemas, information file,
+        content_in_root and manifest categories. Not checked here: the license SPDX
+        identifier, brand assets (no local brand/ folder) and the repository checks
+        (description, topics, issues, archived, images), which run with hacs/action
+        at publication (#93).
+        """
+        from urllib.parse import urlparse
+
+        types = {"content_in_root": bool, "filename": str, "hacs": str, "hide_default_branch": bool,
+                 "homeassistant": str, "persistent_directory": str, "render_readme": bool,
+                 "zip_release": bool, "name": str}  # "country" needs HACS' LOCALE list: refused here
+        metadata = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
+        self.assertIn("name", metadata)
+        self.assertLessEqual(set(metadata), set(types))
+        for key, value in metadata.items():
+            self.assertIsInstance(value, types[key], key)
+        manifest_dir = ROOT if metadata.get("content_in_root") else COMPONENT
+        self.assertTrue((manifest_dir / "manifest.json").is_file())
+        manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
+        self.assertIsInstance(manifest["codeowners"], list)
+        for key in ("documentation", "issue_tracker"):
+            url = urlparse(manifest[key])
+            self.assertIn(url.scheme, ("http", "https"), key)
+            self.assertTrue(url.netloc, key)
+        for key in ("domain", "name", "version"):
+            self.assertIsInstance(manifest[key], str)
+        self.assertRegex(manifest["version"], r"^v?\d+(\.\d+)*([.-]?[a-z]+\.?\d*)?$")
+        if "categories" in manifest:
+            categories = manifest["categories"]
+            self.assertTrue(1 <= len(categories) <= 3 and len(set(categories)) == len(categories))
+        information = {"readme", "readme.md", "info", "info.md"}
+        self.assertTrue(any(p.name.lower() in information for p in ROOT.iterdir() if p.is_file()))
+        self.assertTrue((ROOT / "LICENSE").is_file())
+
 
 def _keys(tree, prefix=""):
     if not isinstance(tree, dict):
