@@ -110,9 +110,9 @@ async def test_dis_networks_are_collected_one_at_a_time(hass):
         await asyncio.gather(*(hass.config_entries.async_setup(entry.entry_id) for entry in entries))
         await hass.async_block_till_done()
 
-    assert edition_released.is_set()
     assert sorted(calls) == sorted(["075000221", "075000222", "002001261"] * 2)
     assert max(seen_networks) == 1  # never two networks at once, across entries
+    assert edition_released.is_set()
     assert max(seen_calls) == 2  # the two editions of one network in parallel
     # A failed network releases the lock only after its other edition: others still collected.
     assert not entries[0].runtime_data[failing].last_update_success
