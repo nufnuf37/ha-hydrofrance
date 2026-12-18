@@ -23,6 +23,28 @@ Respecter licence, attribution, millésime et restrictions de diffusion. Ne pas 
 ## Publication
 Dépôt privé jusqu'à accord explicite. Revue des dépendances, secrets, historique Git et artefacts avant toute ouverture. Canal de signalement sécurité à définir avec le propriétaire. Aucun token ni donnée domestique dans les exemples ou tests.
 
+## Hôtes contactés (filtrage sortant)
+
+Relevé dans le code le 18 décembre 2026 (listes `allowed_hosts` des clients HTTP et constantes d’hôte). Toutes les requêtes passent en HTTPS sur le port 443. Un pare-feu sortant peut se limiter à ces hôtes. Un hôte bloqué fait échouer la fonction concernée, sans repli vers un autre hôte. Les phases #59 et #60 ajouteront des collectes Vigicrues : ce tableau sera mis à jour avec elles.
+
+| Hôte | Fonction | Moment | Données envoyées |
+|---|---|---|---|
+| `hubeau.eaufrance.fr` | piézométrie, hydrométrie | configuration ; collecte toutes les 5 minutes par entrée | à la configuration, boîte autour du centre de la commune ou de la position du domicile HA si l’étape « domicile » est choisie ; à la collecte, code BSS ou code de station |
+| `geo.api.gouv.fr` | recherche de commune, commune contenant un point | configuration seulement | nom ou code postal saisi ; position du domicile HA, une fois par action, si elle est choisie (#54) |
+| `reseau.eaufrance.fr` | aquifère BDLISA (WPS) | configuration piézométrie, si l’option est cochée | centre public de la commune |
+| `api.vigieau.gouv.fr` | restrictions d’eau | configuration ; collecte toutes les 5 minutes | code INSEE et profil ; après un 409, au choix, centre de la commune ou position du domicile (#54, #55) |
+| `www.vigicrues.gouv.fr` | référentiel des tronçons | configuration (#58) | aucun paramètre |
+| `services.sandre.eaufrance.fr` | tronçons proches (WFS) | configuration (#58) | boîte de 10 km autour du centre de la commune |
+| `tabular-api.data.gouv.fr` | réseaux d’une commune, prélèvements récents | configuration de l’eau potable | code INSEE, code de réseau |
+| `www.data.gouv.fr` | catalogue des archives qualité (DIS) | collecte qualité (toutes les 24 heures par défaut) | aucune donnée de lieu |
+| `static.data.gouv.fr` | archives départementales DIS, lues par plages d’octets | collecte qualité | aucune donnée de lieu ; le fichier lu indique le département |
+
+Liens seulement, jamais contactés par l’intégration : `regleau.s3.gra.perf.cloud.ovh.net` (arrêtés VigiEau), `vigieau.gouv.fr`, `ades.eaufrance.fr`, `www.hydro.eaufrance.fr`, `www.eaudeparis.fr`, `infoterre.brgm.fr`. Le navigateur de l’utilisateur les ouvre s’il clique dessus.
+
+## Impact Recorder
+
+Les états des entités suivent la configuration Recorder de HA. L’import historique (`hydrofrance.import_history`) n’a lieu que sur demande d’un administrateur : 1 à 366 jours par appel, deux séries horaires par station (profondeur et cote NGF), soit au plus 17 568 lignes par appel. La mesure DEV du 4 décembre 2026 a importé 35 088 lignes en 72,666 s (voir [l’import historique](HISTORICAL_IMPORT.md)). Faire une sauvegarde HA avant un import long. La suppression d’une entrée ne supprime ni l’historique natif ni les statistiques importées : utiliser les outils de purge de HA.
+
 ## Restrictions d’eau (#54)
 
 | Donnée | Envoyée à | Enregistrée |
