@@ -28,6 +28,24 @@ class BoundedTextTests(unittest.TestCase):
         self.assertEqual(bounded_text("y" * MAX_ERROR_TEXT), "y" * MAX_ERROR_TEXT)
         self.assertEqual(len(bounded_text("z" * 50, limit=10)), 10)
 
+    def test_combining_marks_are_capped(self):
+        self.assertEqual(bounded_text("A" + "\u0301" * 500 + "B"), "A\u0301\u0301B")
+        self.assertEqual(bounded_text("A" + "\u0301" * 10_000 + "B"), "A\u0301\u0301...")
+        self.assertEqual(bounded_text("e\u0301t\u00e9"), "e\u0301t\u00e9")
+
+    def test_huge_value_is_read_partially(self):
+        import time
+        start = time.perf_counter()
+        text = bounded_text("x" * 10_000_000)
+        self.assertLess(time.perf_counter() - start, 0.05)
+        self.assertEqual(len(text), MAX_ERROR_TEXT)
+        self.assertEqual(bounded_text("a" + " " * 10_000 + "b"), "a...")
+
+    def test_limit_must_leave_room(self):
+        with self.assertRaises(ValueError):
+            bounded_text("x" * 10, limit=3)
+        self.assertEqual(bounded_text("x" * 10, limit=4), "x...")
+
     def test_non_text_is_empty(self):
         for value in (None, 3, ["a"], {"a": 1}, b"a"):
             with self.subTest(value=value):

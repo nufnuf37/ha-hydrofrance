@@ -12,19 +12,46 @@ from urllib.parse import urlsplit
 
 MAX_LINK_LENGTH = 2048
 MAX_ERROR_TEXT = 200
+MAX_COMBINING_RUN = 2
 
 
 def bounded_text(value: Any, limit: int = MAX_ERROR_TEXT) -> str:
     """Text made safe for an exception message or a log line (#203).
 
     Control, format and separator characters (newlines included) become one
-    space, blanks are collapsed and the result is cut to ``limit`` characters.
+    space, blanks are collapsed, combining marks are kept two in a row at most
+    and the result is cut to ``limit`` characters. Only the first ``4 * limit``
+    characters are read, so a huge value costs no more than a short one.
     """
+    if limit < 4:
+        raise ValueError("limit too small")
     if not isinstance(value, str):
         return ""
-    text = " ".join("".join(
-        " " if unicodedata.category(char)[0] in "CZ" else char for char in value).split())
-    return text if len(text) <= limit else text[:limit - 3] + "..."
+    scan = 4 * limit
+    out: list[str] = []
+    gap = False
+    marks = 0
+    for char in value[:scan]:
+        category = unicodedata.category(char)
+        if category[0] in "CZ" or char.isspace():
+            gap, marks = bool(out), 0
+            continue
+        if category[0] == "M":
+            if marks >= MAX_COMBINING_RUN:
+                continue
+            marks += 1
+        else:
+            marks = 0
+        if gap:
+            out.append(" ")
+            gap = False
+        out.append(char)
+        if len(out) > limit:
+            break
+    text = "".join(out)
+    if len(text) > limit or (len(value) > scan and text):
+        return text[:limit - 3] + "..."
+    return text
 
 
 class ApiError(Exception):
