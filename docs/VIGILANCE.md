@@ -10,7 +10,7 @@ Règle de #9, appliquée de façon asymétrique comme pour les restrictions (#55
 
 - **vert** n'est affiché que si la dernière collecte a réussi, si elle date de moins de 3 h et si le bulletin date de moins de 24 h ;
 - un niveau **jaune, orange ou rouge** déjà lu reste affiché après un échec de collecte, jusqu'à ce que la collecte (3 h) ou le bulletin (24 h) soit périmé ;
-- un tronçon absent du bulletin, un niveau illisible, un bulletin non daté ou daté dans le futur donnent **inconnu**, avec un motif. Aucun niveau n'est inventé.
+- un tronçon absent du bulletin, un niveau illisible, un bulletin non daté ou daté de plus de 10 min dans le futur (tolérance d'horloge de l'adaptateur) donnent **inconnu**, avec un motif. Aucun niveau n'est inventé.
 
 Green is shown only from a successful, fresh collection (under 3 h) of a fresh bulletin (under 24 h). A known yellow, orange or red level stays shown after a failed attempt until the data is stale. Missing, unreadable, undated or future data is unknown with a reason, never green.
 
@@ -31,6 +31,6 @@ Highest level over the tracked sections: the highest known level when it is yell
 
 ## Attributs / Attributes
 
-`reason`, `section_name`, `bulletin` (référence `RefInfoVigiCru`), `published_at`, `retrieved_at`, `official_url` (https://www.vigicrues.gouv.fr/). Le code du tronçon n'est jamais exposé en attribut : il reste dans l'identifiant unique de l'entité. Attribution : « Vigicrues — Service central Vigicrues, Licence Ouverte 2.0 ».
+`reason`, `section_name`, `bulletin` (référence `RefInfoVigiCru`), `published_at`, `retrieved_at`, `official_url` (https://www.vigicrues.gouv.fr/). Le code du tronçon n'est jamais exposé en attribut : il reste dans l'identifiant unique de l'entité ; un nom qui le reprend est omis. Attribution : « Vigicrues — Service central Vigicrues, Licence Ouverte 2.0 ».
 
 The section code is never an attribute; it stays in the entity unique id.

@@ -35,6 +35,9 @@ def level_name(level: VigilanceLevel | None) -> str | None:
 
 
 def _age(now: datetime, then: datetime) -> timedelta:
+    # A naive datetime would silently be read as local time: refuse it.
+    if now.tzinfo is None or then.tzinfo is None:
+        raise ValueError("datetimes must be timezone-aware")
     # Same-zone aware datetimes subtract as wall-clock time: compare in UTC.
     return now.astimezone(UTC) - then.astimezone(UTC)
 
@@ -62,8 +65,9 @@ def bulletin_stale(bulletin: VigilanceBulletin, now: datetime,
                    stale_after: timedelta = BULLETIN_STALE_AFTER) -> bool:
     """Stale when undated or older than ``stale_after``.
 
-    A bulletin dated in the future is not stale here: the adapter already
-    reports it as unknown (``bulletin_in_future``).
+    A bulletin dated more than the clock tolerance (10 min) in the future is
+    not stale here: the adapter already reports it as unknown
+    (``bulletin_in_future``); within the tolerance it is read as fresh.
     """
     if bulletin.published_at is None:
         return True
@@ -85,6 +89,8 @@ class SectionState:
 
 
 def section_state(collection: Collection, code: str, *, now: datetime) -> SectionState:
+    if now.tzinfo is None:
+        raise ValueError("now must be timezone-aware")
     bulletin = collection.bulletin
     if bulletin is None:
         reason = "no_collection" if collection.succeeded else "collection_failed"
@@ -126,8 +132,13 @@ def _iso(value: datetime | None) -> str | None:
     return value.isoformat() if value is not None else None
 
 
-def section_attributes(state: SectionState, name: str | None) -> dict[str, Any]:
-    """Bounded attributes, without the section code (it stays in the unique id)."""
+def section_attributes(state: SectionState, name: str | None, code: str) -> dict[str, Any]:
+    """Bounded attributes, without the section code (it stays in the unique id).
+
+    A name that contains the code (a label repeating it) is left out.
+    """
+    if name is not None and code.strip().upper() in name.upper():
+        name = None
     attributes: dict[str, Any] = {
         "reason": state.reason,
         "section_name": name,

@@ -9,6 +9,7 @@ import json
 import unittest
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from custom_components.hydrofrance.api.vigicrues import VigilanceLevel, parse_bulletin
 from custom_components.hydrofrance.vigilance_state import (
@@ -63,6 +64,31 @@ class FreshnessTests(unittest.TestCase):
         paris = timezone(timedelta(hours=1))
         collection = ok(real_bulletin(), NOW.astimezone(paris))
         self.assertFalse(collection_stale(collection, NOW + timedelta(minutes=5)))
+
+    def test_synthetic_age_across_a_dst_change(self):
+        # synthetic: same Paris zone on both sides of the 25 October 2026 change;
+        # a wall-clock subtraction would read 2 h 15 (fresh) instead of 3 h 15.
+        try:
+            paris = ZoneInfo("Europe/Paris")
+        except ZoneInfoNotFoundError:
+            self.skipTest("tzdata not installed")
+        success = datetime(2026, 10, 25, 1, 30, tzinfo=paris)
+        now = datetime(2026, 10, 25, 3, 45, tzinfo=paris)
+        self.assertEqual(now - success, timedelta(hours=2, minutes=15))
+        self.assertTrue(collection_stale(ok(real_bulletin(), success), now))
+
+    def test_naive_datetimes_are_refused(self):
+        collection = ok(real_bulletin())
+        with self.assertRaises(ValueError):
+            collection_stale(collection, NOW.replace(tzinfo=None))
+        with self.assertRaises(ValueError):
+            section_state(collection, "LC195", now=NOW.replace(tzinfo=None))
+
+    def test_bulletin_within_clock_tolerance_is_fresh(self):
+        # synthetic: published 5 min after the reading, inside the adapter's 10 min tolerance.
+        bulletin = synthetic_bulletin(("LC195", 1), published="2026-12-16T16:00:45+00:00")
+        self.assertFalse(bulletin_stale(bulletin, NOW))
+        self.assertEqual(section_state(ok(bulletin), "LC195", now=NOW).level, VigilanceLevel.GREEN)
 
     def test_bulletin_age_bounds(self):
         bulletin = real_bulletin()
@@ -166,15 +192,22 @@ class AttributeTests(unittest.TestCase):
 
     def test_attributes_never_expose_the_section_code(self):
         state = section_state(ok(real_bulletin()), "LC195", now=NOW)
-        attributes = section_attributes(state, "Loire tourangelle")
+        attributes = section_attributes(state, "Loire tourangelle", "LC195")
         self.assertEqual(attributes["section_name"], "Loire tourangelle")
         self.assertEqual(attributes["published_at"], "2026-12-16T14:55:45+00:00")
         self.assertEqual(attributes["official_url"], "https://www.vigicrues.gouv.fr/")
         self.assertNotIn("LC195", json.dumps(attributes))
 
+    def test_synthetic_name_repeating_the_code_is_left_out(self):
+        state = section_state(ok(synthetic_bulletin(("LC195", 2))), "LC195", now=NOW)
+        for name in ("LC195", "Tronçon lc195"):
+            attributes = section_attributes(state, name, "lc195")
+            self.assertNotIn("section_name", attributes)
+            self.assertNotIn("LC195", json.dumps(attributes).upper())
+
     def test_unknown_attributes_leave_out_missing_values(self):
         state = section_state(Collection(None, False, None), "LC195", now=NOW)
-        self.assertEqual(set(section_attributes(state, None)), {"reason", "official_url"})
+        self.assertEqual(set(section_attributes(state, None, "LC195")), {"reason", "official_url"})
 
 
 if __name__ == "__main__":
