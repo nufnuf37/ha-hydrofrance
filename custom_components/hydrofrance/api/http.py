@@ -11,6 +11,20 @@ import unicodedata
 from urllib.parse import urlsplit
 
 MAX_LINK_LENGTH = 2048
+MAX_ERROR_TEXT = 200
+
+
+def bounded_text(value: Any, limit: int = MAX_ERROR_TEXT) -> str:
+    """Text made safe for an exception message or a log line (#203).
+
+    Control, format and separator characters (newlines included) become one
+    space, blanks are collapsed and the result is cut to ``limit`` characters.
+    """
+    if not isinstance(value, str):
+        return ""
+    text = " ".join("".join(
+        " " if unicodedata.category(char)[0] in "CZ" else char for char in value).split())
+    return text if len(text) <= limit else text[:limit - 3] + "..."
 
 
 class ApiError(Exception):
@@ -34,7 +48,8 @@ class ApiResponseError(ApiError):
 
     def __init__(self, message: str = "Unexpected upstream response", *,
                  status: int | None = None):
-        super().__init__(message)
+        # Messages may embed upstream text: always bounded before any log.
+        super().__init__(bounded_text(message, 2 * MAX_ERROR_TEXT))
         self.status = status
 
 
