@@ -98,7 +98,8 @@ class RestrictionSteps:
         errors: dict[str, str] = {}
         if user_input is not None:
             profile = self._fixed_profile or user_input["profile"]
-            water_types = [kind for kind in WATER_TYPES if kind in user_input.get("water_types", ())]
+            selected = {str(kind).upper() for kind in user_input.get("water_types", ())}
+            water_types = [kind for kind in WATER_TYPES if kind in selected]
             if profile not in PROFILES:
                 errors["profile"] = "invalid_profile"
             elif not water_types:
@@ -128,8 +129,10 @@ class RestrictionSteps:
         if self._fixed_profile is None:
             fields[vol.Required("profile", default=defaults.get("profile", "particulier"))] = (
                 _select(list(PROFILES), translation_key="vigieau_profile"))
-        fields[vol.Required("water_types", default=defaults.get("water_types", ["AEP"]))] = (
-            _select(list(WATER_TYPES), translation_key="vigieau_water_type", multiple=True))
+        # Selector options must be lower case (hassfest); stored codes stay VigiEau upper case.
+        default_types = [str(kind).lower() for kind in defaults.get("water_types", ["AEP"])]
+        fields[vol.Required("water_types", default=default_types)] = (
+            _select([kind.lower() for kind in WATER_TYPES], translation_key="vigieau_water_type", multiple=True))
         return self.async_show_form(
             step_id="restrictions_profile", data_schema=vol.Schema(fields), errors=errors,
         )

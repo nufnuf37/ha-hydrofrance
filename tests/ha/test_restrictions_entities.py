@@ -361,7 +361,7 @@ async def test_home_moved_blocks_collection_until_reconfigured(hass, frozen, cap
                 (auch.entry_id, "restrictions"),
                 context={"source": config_entries.SOURCE_RECONFIGURE, "subentry_id": s})
             result = await hass.config_entries.subentries.async_configure(
-                result["flow_id"], {"water_types": ["AEP"]})
+                result["flow_id"], {"water_types": ["aep"]})
             assert result["step_id"] == "restrictions_point"
             result = await hass.config_entries.subentries.async_configure(
                 result["flow_id"], {"point_source": "home"})

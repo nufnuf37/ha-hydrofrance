@@ -707,9 +707,9 @@
     },
     "vigieau_water_type": {
       "options": {
-        "AEP": "Réseau public d’eau potable (AEP)",
-        "SOU": "Puits ou forage : eaux souterraines (SOU)",
-        "SUP": "Rivière, étang ou autre eau de surface (SUP)"
+        "aep": "Réseau public d’eau potable (AEP)",
+        "sou": "Puits ou forage : eaux souterraines (SOU)",
+        "sup": "Rivière, étang ou autre eau de surface (SUP)"
       }
     },
     "vigieau_point_source": {

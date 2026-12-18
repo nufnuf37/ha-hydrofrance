@@ -127,7 +127,7 @@ async def test_commune_without_restriction_creates_place_and_profile(hass):
     with patches[0], patches[1], patches[2], patches[3]:
         result = await _to_profile(hass, "37261")
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"profile": "particulier", "water_types": ["AEP"]})
+            result["flow_id"], {"profile": "particulier", "water_types": ["aep"]})
         assert result["step_id"] == "restrictions_themes"
         assert result["description_placeholders"]["in_force"] == "—"
         assert result["description_placeholders"]["none"] == "AEP"
@@ -158,7 +158,7 @@ async def test_other_profile_and_sources_show_themes_in_force(hass):
     with patches[0], patches[1], patches[2], patches[3]:
         result = await _to_profile(hass, "35238")
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"profile": "exploitation", "water_types": ["SUP", "SOU"]})
+            result["flow_id"], {"profile": "exploitation", "water_types": ["sup", "sou"]})
         assert result["step_id"] == "restrictions_themes"
         assert result["description_placeholders"]["in_force"] == (
             "Arroser, Nettoyer, Ouvrages hydrauliques, Remplir ou vidanger")
@@ -177,7 +177,7 @@ async def test_ambiguous_commune_uses_the_public_centre(hass, caplog):
     with patches[0], patches[1], patches[2], patches[3]:
         result = await _to_profile(hass, "32013")
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"profile": "particulier", "water_types": ["AEP", "SUP"]})
+            result["flow_id"], {"profile": "particulier", "water_types": ["aep", "sup"]})
         assert result["step_id"] == "restrictions_point"
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"point_source": "commune_centre"})
@@ -211,7 +211,7 @@ async def test_ambiguous_commune_with_home_stores_no_coordinate(hass, caplog):
     with patches[0], patches[1], patches[2] as at, patches[3]:
         result = await _to_profile(hass, "32013")
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"profile": "particulier", "water_types": ["AEP"]})
+            result["flow_id"], {"profile": "particulier", "water_types": ["aep"]})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {"point_source": "home"})
         assert result["errors"] == {"base": "home_not_in_commune"}
         assert len(api.requests) == 1  # nothing sent to VigiEau for a home outside the town
@@ -263,21 +263,21 @@ async def test_degraded_answers_never_create_a_profile(hass):
         assert result["errors"] == {"water_types": "no_water_type"}
         assert api.requests == []
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"profile": "particulier", "water_types": ["AEP"]})
+            result["flow_id"], {"profile": "particulier", "water_types": ["aep"]})
         assert result["errors"] == {"base": "vigieau_unavailable"}
         api.by_commune["37261"] = "zones_v2_unknown_commune.json"
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"profile": "particulier", "water_types": ["AEP"]})
+            result["flow_id"], {"profile": "particulier", "water_types": ["aep"]})
         assert result["errors"] == {"base": "restrictions_unsupported_area"}
         with pytest.raises(InvalidData):
             await hass.config_entries.flow.async_configure(
-                result["flow_id"], {"profile": "foo", "water_types": ["AEP"]})
+                result["flow_id"], {"profile": "foo", "water_types": ["aep"]})
         with pytest.raises(InvalidData):
             await hass.config_entries.flow.async_configure(
                 result["flow_id"], {"profile": "particulier", "water_types": ["XXX"]})
         api.by_commune["37261"] = "zones_v2_tours_confirmed_none.json"
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"profile": "particulier", "water_types": ["AEP"]})
+            result["flow_id"], {"profile": "particulier", "water_types": ["aep"]})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {"themes": []})
         assert result["errors"] == {"themes": "no_theme"}
     assert hass.config_entries.async_entries(DOMAIN) == []
@@ -306,7 +306,7 @@ async def test_point_failures(hass):
     with patches[0], patches[1], patches[2] as at, patches[3]:
         result = await _to_profile(hass, "32013")
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"profile": "particulier", "water_types": ["AEP"]})
+            result["flow_id"], {"profile": "particulier", "water_types": ["aep"]})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {"point_source": "commune_centre"})
         assert result["errors"] == {"base": "vigieau_unavailable"}
         api.by_point = "zones_v2_auch_commune_409.json"
@@ -364,13 +364,13 @@ async def test_add_second_profile_and_refuse_duplicate(hass):
             (entry.entry_id, "restrictions"), context={"source": config_entries.SOURCE_USER})
         assert result["step_id"] == "restrictions_profile"
         result = await hass.config_entries.subentries.async_configure(
-            result["flow_id"], {"profile": "entreprise", "water_types": ["SOU"]})
+            result["flow_id"], {"profile": "entreprise", "water_types": ["sou"]})
         result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"themes": ["ICPE"]})
         assert result["type"] is FlowResultType.CREATE_ENTRY
         result = await hass.config_entries.subentries.async_init(
             (entry.entry_id, "restrictions"), context={"source": config_entries.SOURCE_USER})
         result = await hass.config_entries.subentries.async_configure(
-            result["flow_id"], {"profile": "particulier", "water_types": ["AEP"]})
+            result["flow_id"], {"profile": "particulier", "water_types": ["aep"]})
         assert result["type"] is FlowResultType.ABORT
         assert result["reason"] == "profile_already_configured"
     profiles = {sub.unique_id: dict(sub.data) for sub in entry.subentries.values()}
@@ -383,7 +383,7 @@ async def test_add_second_profile_and_refuse_duplicate(hass):
 
 async def test_reconfigure_profile_keeps_identity(hass):
     entry = location_entry("32013", "Auch", subentries=[profile_subentry(
-        themes=["Arroser", "Ancienne thématique"], point_source="home")])
+        water_types=["SUP", "AEP"], themes=["Arroser", "Ancienne thématique"], point_source="home")])
     entry.add_to_hass(hass)
     (subentry_id,) = entry.subentries
     api = FakeVigiEau({"32013": "zones_v2_auch_commune_409.json"}, "zones_v2_auch_centre_point_full.json")
@@ -394,8 +394,12 @@ async def test_reconfigure_profile_keeps_identity(hass):
             context={"source": config_entries.SOURCE_RECONFIGURE, "subentry_id": subentry_id})
         assert result["step_id"] == "restrictions_profile"
         assert "profile" not in result["data_schema"].schema
+        # Stored VigiEau codes are shown through lower-case selector options (hassfest).
+        (key,) = [k for k in result["data_schema"].schema if k == "water_types"]
+        assert key.default() == ["sup", "aep"]
+        assert result["data_schema"].schema[key].config["options"] == ["aep", "sup", "sou"]
         result = await hass.config_entries.subentries.async_configure(
-            result["flow_id"], {"water_types": ["AEP", "SUP"]})
+            result["flow_id"], {"water_types": ["aep", "sup"]})
         assert result["step_id"] == "restrictions_point"
         result = await hass.config_entries.subentries.async_configure(
             result["flow_id"], {"point_source": "commune_centre"})
@@ -423,7 +427,7 @@ async def test_added_profile_without_public_centre(hass):
         result = await hass.config_entries.subentries.async_init(
             (entry.entry_id, "restrictions"), context={"source": config_entries.SOURCE_USER})
         result = await hass.config_entries.subentries.async_configure(
-            result["flow_id"], {"profile": "particulier", "water_types": ["AEP"]})
+            result["flow_id"], {"profile": "particulier", "water_types": ["aep"]})
         assert result["step_id"] == "restrictions_point"
         result = await hass.config_entries.subentries.async_configure(
             result["flow_id"], {"point_source": "commune_centre"})

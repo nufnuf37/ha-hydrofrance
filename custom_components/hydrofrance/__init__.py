@@ -8,6 +8,23 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 
+def _config_schema():
+    """Config entries only; None without Home Assistant (pure scaffold tests)."""
+    try:
+        from homeassistant.helpers import config_validation as cv
+    except ModuleNotFoundError as err:
+        if err.name != "homeassistant":
+            raise
+        return None
+    from .const import DOMAIN
+
+    return cv.config_entry_only_config_schema(DOMAIN)
+
+
+# Module-level assignment: hassfest reads it from the AST.
+CONFIG_SCHEMA = _config_schema()
+
+
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     from .history_ha import register_actions
 
