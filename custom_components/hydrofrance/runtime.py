@@ -14,6 +14,7 @@ from .api.http import JsonClient
 from .api.piezometry import PiezometryClient
 from .const import CONF_ADES_TRENDS, DOMAIN, HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE
 from .coordinator import PiezometryCoordinator
+from .freshness_ha import track_freshness
 from .history_ha import HistoryJobs
 from .polling import SharedPolling, groundwater_identity
 from .udi_flow import UDI_ENTRY_TYPE
@@ -115,6 +116,7 @@ async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await coordinator.async_load_station_metadata(runtime.client)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+        track_freshness(hass, entry, coordinator)
     except BaseException:
         await coordinator.async_shutdown()
         await _release(hass, entry, runtime)

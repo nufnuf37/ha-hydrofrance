@@ -800,3 +800,114 @@ async def test_original_station_entry_reloads_with_same_entities(hass):
         assert entry.runtime_data.polling_interval == 180 * 60
         assert entry.runtime_data.freshness_limit == timedelta(hours=48)
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+@pytest.mark.asyncio
+async def test_long_outage_turns_cached_groundwater_data_stale(hass, freezer):
+    """#199: freshness is re-evaluated while the source keeps failing."""
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    client = AsyncMock()
+    calls = []
+
+    def latest(*_args):
+        calls.append(1)
+        if len(calls) == 1:
+            return observation()
+        raise ApiUnavailable("Simulated outage")
+
+    client.latest.side_effect = latest
+    client.station_by_id.return_value = None
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=STATION.bss_id, data={
+        "bss_id": STATION.bss_id, "code_bss": STATION.code_bss,
+    })
+    entry.add_to_hass(hass)
+
+    def polling(fetch, **kwargs):
+        # Follow the frozen wall clock instead of time.monotonic.
+        return SharedPolling(fetch, **kwargs, clock=lambda: datetime.now(timezone.utc).timestamp())
+
+    registry = er.async_get(hass)
+
+    def entity_id(platform, key):
+        result = registry.async_get_entity_id(platform, DOMAIN, f"{STATION.bss_id}_{key}")
+        assert result
+        return result
+
+    with (
+        patch("custom_components.hydrofrance.runtime.create_client", return_value=client),
+        patch("custom_components.hydrofrance.runtime.SharedPolling", side_effect=polling),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        stale = entity_id("binary_sensor", "stale_data")
+        source = entity_id("binary_sensor", "source_unavailable")
+        depth = entity_id("sensor", "groundwater_depth")
+        elevation = entity_id("sensor", "groundwater_elevation")
+        assert hass.states.get(stale).state == "off"
+        assert hass.states.get(depth).state == "12.5"
+        # Past the default 3 h polling interval, the next collection fails.
+        freezer.tick(timedelta(hours=4))
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        assert len(calls) == 2
+        assert hass.states.get(source).state == "on"
+        assert hass.states.get(stale).state == "off"
+        # Home Assistant no longer notifies entities on repeated failures:
+        # only a periodic freshness check can turn the cached data stale.
+        for _ in range(100):
+            freezer.tick(timedelta(minutes=30))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+        # Collection kept failing during the outage, not only once.
+        assert len(calls) >= 3
+        assert hass.states.get(stale).state == "on"
+        assert hass.states.get(source).state == "on"
+        assert hass.states.get(depth).state == "unavailable"
+        assert hass.states.get(elevation).state == "unavailable"
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+@pytest.mark.asyncio
+async def test_freshness_timer_is_removed_on_unload(hass, freezer):
+    """#199: unloading the entry cancels the periodic freshness check."""
+    from unittest.mock import Mock
+
+    from homeassistant.helpers.event import async_track_time_interval
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    client = AsyncMock()
+    client.latest.return_value = observation()
+    client.station_by_id.return_value = None
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=STATION.bss_id, data={
+        "bss_id": STATION.bss_id, "code_bss": STATION.code_bss,
+    })
+    entry.add_to_hass(hass)
+    cancels = []
+
+    def track(*args, **kwargs):
+        cancels.append(Mock(wraps=async_track_time_interval(*args, **kwargs)))
+        return cancels[-1]
+
+    with (
+        patch("custom_components.hydrofrance.runtime.create_client", return_value=client),
+        patch("custom_components.hydrofrance.freshness_ha.async_track_time_interval",
+              side_effect=track),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert len(cancels) == 1
+        coordinator = entry.runtime_data
+        with patch.object(coordinator, "async_update_listeners") as listeners:
+            freezer.tick(timedelta(minutes=6))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+            assert listeners.call_count >= 1
+            cancels[0].assert_not_called()
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
+            cancels[0].assert_called_once_with()
+            listeners.reset_mock()
+            freezer.tick(timedelta(minutes=30))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+            listeners.assert_not_called()
