@@ -26,6 +26,7 @@ files = [
   "custom_components/hydrofrance/api/vigicrues.py",
   "custom_components/hydrofrance/api/sandre_vic.py",
   "custom_components/hydrofrance/vigilance_sections.py",
+  "custom_components/hydrofrance/vigilance_state.py",
 ]
 
 [tool.coverage.run]
@@ -44,6 +45,7 @@ include = [
   "custom_components/hydrofrance/api/vigicrues.py",
   "custom_components/hydrofrance/api/sandre_vic.py",
   "custom_components/hydrofrance/vigilance_sections.py",
+  "custom_components/hydrofrance/vigilance_state.py",
 ]
 
 [tool.coverage.report]
