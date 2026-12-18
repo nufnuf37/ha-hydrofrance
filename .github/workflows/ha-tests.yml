@@ -37,11 +37,16 @@ jobs:
       - run: python -m pip check
       - run: python -c "from importlib.metadata import version; print('Home Assistant:', version('homeassistant')); print('Test plugin:', version('pytest-homeassistant-custom-component'))"
       - run: python -m mypy custom_components/hydrofrance
-      - run: python -m pytest -v tests/ha --junitxml=ha-test-results.xml
+      - run: >-
+          python -m pytest -v tests/ha --junitxml=ha-test-results.xml
+          --cov --cov-config=.github/coverage-ha.toml
+          --cov-report=term-missing --cov-report=xml:ha-coverage.xml
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: ha-test-results-${{ matrix.ha }}
-          path: ha-test-results.xml
+          path: |
+            ha-test-results.xml
+            ha-coverage.xml
           retention-days: 14
           if-no-files-found: warn
