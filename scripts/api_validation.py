@@ -53,9 +53,11 @@ def probe(name, base, params, kind="json"):
                 if rows and isinstance(rows[0], dict):
                     record["sample"] = {k: rows[0][k] for k in ("code", "nom", "code_bss", "bss_id", "nom_commune", "date_mesure", "heure_mesure", "profondeur_nappe", "niveau_nappe_eau", "qualification", "date_fin_mesure", "code_reseau", "nom_reseau", "code_commune", "code_parametre", "libelle_parametre", "resultat_numerique", "resultat_alphanumerique", "date_prelevement", "symbole_unite", "conclusion_conformites_prelevement", "code_station", "libelle_station", "en_service", "grandeur_hydro", "date_obs", "resultat_obs", "libelle_qualification_obs", "libelle_statut") if k in rows[0]}
         else:
-            if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+            # Decode first: a UTF-16 body would hide declarations from a byte search.
+            text = raw.decode("utf-8-sig")
+            if "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper():
                 raise ValueError("DTD/entity declarations refused")
-            root = ET.fromstring(raw)  # noqa: S314 - bounded, DTD/entities refused above
+            root = ET.fromstring(text)  # noqa: S314 - bounded, UTF-8, DTD/entities refused above
             record["xml_root"] = root.tag
             record["xml_tags"] = sorted({node.tag for node in root.iter()})[:100]
             if any("ExceptionReport" in node.tag or "ExceptionText" in node.tag for node in root.iter()):

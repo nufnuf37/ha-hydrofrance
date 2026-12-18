@@ -49,7 +49,10 @@ class CiVersionTests(unittest.TestCase):
         self.assertLessEqual(
             {"E4", "E7", "E9", "F", "I", "UP", "B", "SIM", "ASYNC", "S"}, set(lint["select"])
         )
-        self.assertNotIn("ignore", lint)
+        ruff = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["ruff"]
+        # No ignore, extend-ignore or extend-per-file-ignores anywhere.
+        self.assertEqual(set(ruff), {"target-version", "lint"})
+        self.assertEqual(set(lint), {"select", "per-file-ignores"})
         # Only test assertions are exempt from the security rules.
         self.assertEqual(lint.get("per-file-ignores"), {"tests/**": ["S101"]})
 
