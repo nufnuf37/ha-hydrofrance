@@ -7,6 +7,7 @@ never notifies, so no end of restriction or return to green is invented.
 """
 import itertools
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -89,6 +90,54 @@ class TransitionTests(unittest.TestCase):
         # An expired order turns unknown, then allowed: no "end of restriction".
         self.assertFalse(passes(blueprint, "unknown", "allowed", {}))
 
+    def test_every_optional_input_has_a_default(self):
+        # The UI refuses to save an automation with an input left empty and no
+        # default ("Missing input notify_action", seen in prod on 19/12/2026).
+        # Only the entity to follow must be chosen.
+        for name in ("vigilance_crues.yaml", "restrictions_usage.yaml"):
+            inputs = load(name)["blueprint"]["input"]
+            for key, spec in inputs.items():
+                if "entity" in spec["selector"]:
+                    continue
+                with self.subTest(blueprint=name, input=key):
+                    self.assertIn("default", spec)
+
+    def test_default_notification_renders_in_french(self):
+        cases = {
+            "vigilance_crues.yaml": (("green", "orange"), {"minimum_level": "yellow"},
+                                     {"section_name": "Loire tourangelle", "official_url": "https://example.test/v"},
+                                     ("Loire tourangelle", "orange", "vert", "https://example.test/v"), ("green",)),
+            "restrictions_usage.yaml": (("allowed", "prohibited"), {},
+                                        {"theme": "Arroser", "document_url": "https://example.test/a.pdf",
+                                         "valid_until": "2027-01-31"},
+                                        ("Arroser", "interdit", "autorisé", "2027-01-31", "https://example.test/a.pdf"),
+                                        ("allowed", "prohibited")),
+        }
+        env = jinja2.Environment()
+        env.globals["now"] = lambda: datetime(2026, 12, 19, 15, 30)
+        for name, ((old, new), inputs, attributes, expected, raw_codes) in cases.items():
+            blueprint = load(name)
+            trigger = {"entity_id": "sensor.x",
+                       "from_state": {"state": old, "attributes": attributes, "name": "x"},
+                       "to_state": {"state": new, "attributes": attributes, "name": "x"}}
+            variables = {"trigger": trigger}
+            for key, value in blueprint["variables"].items():
+                if isinstance(value, _Input):
+                    variables[key] = inputs[str(value)]
+                elif isinstance(value, str):
+                    variables[key] = env.from_string(value).render(**variables)
+                else:
+                    variables[key] = value
+            (action,) = blueprint["blueprint"]["input"]["notify_action"]["default"]
+            self.assertEqual(action["action"], "persistent_notification.create")
+            text = " ".join(env.from_string(str(v)).render(**variables) for v in action["data"].values())
+            with self.subTest(blueprint=name):
+                for fragment in expected:
+                    self.assertIn(fragment.lower(), text.lower())
+                self.assertIn("19/12 à 15:30", text)
+                for code in raw_codes:
+                    self.assertNotIn(code, text)
+
     def test_entity_added_without_previous_state_never_notifies(self):
         self.assertFalse(passes(load("restrictions_usage.yaml"), None, "allowed", {}))
         self.assertFalse(passes(load("vigilance_crues.yaml"), None, "red", {"minimum_level": "green"}))
@@ -96,6 +145,30 @@ class TransitionTests(unittest.TestCase):
     def test_entity_removed_never_notifies(self):
         self.assertFalse(passes(load("restrictions_usage.yaml"), "prohibited", None, {}))
         self.assertFalse(passes(load("vigilance_crues.yaml"), "red", None, {"minimum_level": "green"}))
+
+
+try:
+    from homeassistant.components.blueprint.models import Blueprint, BlueprintInputs
+    from homeassistant.components.blueprint.schemas import BLUEPRINT_SCHEMA
+    from homeassistant.util.yaml import load_yaml
+except ModuleNotFoundError:  # pragma: no cover - offline unittest run
+    Blueprint = None
+
+
+@unittest.skipIf(Blueprint is None, "Home Assistant not installed")
+class HomeAssistantValidationTests(unittest.TestCase):
+    def test_entity_alone_is_enough_for_home_assistant(self):
+        # Same code path as the automation editor: only the entity is given.
+        for name in ("vigilance_crues.yaml", "restrictions_usage.yaml"):
+            blueprint = Blueprint(load_yaml(ROOT / name), expected_domain="automation", schema=BLUEPRINT_SCHEMA)
+            key = next(k for k, v in blueprint.inputs.items() if "entity" in v["selector"])
+            inputs = BlueprintInputs(blueprint, {"use_blueprint": {"path": name, "input": {key: "sensor.x"}}})
+            inputs.validate()
+            config = inputs.async_substitute()
+            with self.subTest(blueprint=name):
+                self.assertEqual(config["triggers"][0]["entity_id"], "sensor.x")
+                self.assertEqual(config["actions"][0]["action"], "persistent_notification.create")
+                self.assertEqual(config["actions"][0]["data"]["notification_id"], "hydrofrance_{{ trigger.entity_id }}")
 
 
 if __name__ == "__main__":

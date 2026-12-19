@@ -21,8 +21,20 @@ blueprint:
     notify_action:
       name: Action de notification
       description: >-
-        Actions à exécuter ; les variables permission, previous_permission, theme,
+        Par défaut, une notification dans Home Assistant (cloche), remplacée à
+        chaque changement du même usage. Remplacez-la par votre téléphone si vous
+        le souhaitez ; les variables permission, previous_permission, theme,
         document_url et valid_until sont disponibles dans les modèles.
+      default:
+        - action: persistent_notification.create
+          data:
+            notification_id: "hydrofrance_{{ trigger.entity_id }}"
+            title: "Restrictions d'eau : {{ theme }}"
+            message: >-
+              {% set fr = {'allowed': 'autorisé', 'prohibited': 'interdit', 'conditional': 'sous conditions'} %}
+              {{ fr.get(permission, permission) | capitalize }} (avant : {{ fr.get(previous_permission, previous_permission) }}),
+              changement constaté le {{ now().strftime('%d/%m à %H:%M') }}.
+              {% if valid_until %}Arrêté valable jusqu'au {{ valid_until }}. {% endif %}Arrêté : {{ document_url }}
       selector:
         action: {}
 
