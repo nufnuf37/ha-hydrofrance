@@ -47,7 +47,8 @@ blueprint:
             title: "Vigilance crues : {{ section }}"
             message: >-
               {% set fr = {'green': 'vert', 'yellow': 'jaune', 'orange': 'orange', 'red': 'rouge'} %}
-              Niveau {{ fr.get(level, level) }} (avant : {{ fr.get(previous_level, previous_level) }}).
+              Niveau {{ fr.get(level, level) }} (avant : {{ fr.get(previous_level, previous_level) }}),
+              changement constaté le {{ now().strftime('%d/%m à %H:%M') }}.
               Bulletin officiel : {{ url }}
       selector:
         action: {}

@@ -7,6 +7,7 @@ never notifies, so no end of restriction or return to green is invented.
 """
 import itertools
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -113,6 +114,7 @@ class TransitionTests(unittest.TestCase):
                                         ("allowed", "prohibited")),
         }
         env = jinja2.Environment()
+        env.globals["now"] = lambda: datetime(2026, 12, 19, 15, 30)
         for name, ((old, new), inputs, attributes, expected, raw_codes) in cases.items():
             blueprint = load(name)
             trigger = {"entity_id": "sensor.x",
@@ -132,6 +134,7 @@ class TransitionTests(unittest.TestCase):
             with self.subTest(blueprint=name):
                 for fragment in expected:
                     self.assertIn(fragment.lower(), text.lower())
+                self.assertIn("19/12 à 15:30", text)
                 for code in raw_codes:
                     self.assertNotIn(code, text)
 
@@ -142,6 +145,30 @@ class TransitionTests(unittest.TestCase):
     def test_entity_removed_never_notifies(self):
         self.assertFalse(passes(load("restrictions_usage.yaml"), "prohibited", None, {}))
         self.assertFalse(passes(load("vigilance_crues.yaml"), "red", None, {"minimum_level": "green"}))
+
+
+try:
+    from homeassistant.components.blueprint.models import Blueprint, BlueprintInputs
+    from homeassistant.components.blueprint.schemas import BLUEPRINT_SCHEMA
+    from homeassistant.util.yaml import load_yaml
+except ModuleNotFoundError:  # pragma: no cover - offline unittest run
+    Blueprint = None
+
+
+@unittest.skipIf(Blueprint is None, "Home Assistant not installed")
+class HomeAssistantValidationTests(unittest.TestCase):
+    def test_entity_alone_is_enough_for_home_assistant(self):
+        # Same code path as the automation editor: only the entity is given.
+        for name in ("vigilance_crues.yaml", "restrictions_usage.yaml"):
+            blueprint = Blueprint(load_yaml(ROOT / name), expected_domain="automation", schema=BLUEPRINT_SCHEMA)
+            key = next(k for k, v in blueprint.inputs.items() if "entity" in v["selector"])
+            inputs = BlueprintInputs(blueprint, {"use_blueprint": {"path": name, "input": {key: "sensor.x"}}})
+            inputs.validate()
+            config = inputs.async_substitute()
+            with self.subTest(blueprint=name):
+                self.assertEqual(config["triggers"][0]["entity_id"], "sensor.x")
+                self.assertEqual(config["actions"][0]["action"], "persistent_notification.create")
+                self.assertEqual(config["actions"][0]["data"]["notification_id"], "hydrofrance_{{ trigger.entity_id }}")
 
 
 if __name__ == "__main__":

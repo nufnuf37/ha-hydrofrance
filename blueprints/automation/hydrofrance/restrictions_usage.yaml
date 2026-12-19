@@ -32,7 +32,8 @@ blueprint:
             title: "Restrictions d'eau : {{ theme }}"
             message: >-
               {% set fr = {'allowed': 'autorisé', 'prohibited': 'interdit', 'conditional': 'sous conditions'} %}
-              {{ fr.get(permission, permission) | capitalize }} (avant : {{ fr.get(previous_permission, previous_permission) }}).
+              {{ fr.get(permission, permission) | capitalize }} (avant : {{ fr.get(previous_permission, previous_permission) }}),
+              changement constaté le {{ now().strftime('%d/%m à %H:%M') }}.
               {% if valid_until %}Arrêté valable jusqu'au {{ valid_until }}. {% endif %}Arrêté : {{ document_url }}
       selector:
         action: {}
