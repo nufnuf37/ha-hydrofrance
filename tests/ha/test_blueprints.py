@@ -89,6 +89,52 @@ class TransitionTests(unittest.TestCase):
         # An expired order turns unknown, then allowed: no "end of restriction".
         self.assertFalse(passes(blueprint, "unknown", "allowed", {}))
 
+    def test_every_optional_input_has_a_default(self):
+        # The UI refuses to save an automation with an input left empty and no
+        # default ("Missing input notify_action", seen in prod on 19/12/2026).
+        # Only the entity to follow must be chosen.
+        for name in ("vigilance_crues.yaml", "restrictions_usage.yaml"):
+            inputs = load(name)["blueprint"]["input"]
+            for key, spec in inputs.items():
+                if "entity" in spec["selector"]:
+                    continue
+                with self.subTest(blueprint=name, input=key):
+                    self.assertIn("default", spec)
+
+    def test_default_notification_renders_in_french(self):
+        cases = {
+            "vigilance_crues.yaml": (("green", "orange"), {"minimum_level": "yellow"},
+                                     {"section_name": "Loire tourangelle", "official_url": "https://example.test/v"},
+                                     ("Loire tourangelle", "orange", "vert", "https://example.test/v"), ("green",)),
+            "restrictions_usage.yaml": (("allowed", "prohibited"), {},
+                                        {"theme": "Arroser", "document_url": "https://example.test/a.pdf",
+                                         "valid_until": "2027-01-31"},
+                                        ("Arroser", "interdit", "autorisé", "2027-01-31", "https://example.test/a.pdf"),
+                                        ("allowed", "prohibited")),
+        }
+        env = jinja2.Environment()
+        for name, ((old, new), inputs, attributes, expected, raw_codes) in cases.items():
+            blueprint = load(name)
+            trigger = {"entity_id": "sensor.x",
+                       "from_state": {"state": old, "attributes": attributes, "name": "x"},
+                       "to_state": {"state": new, "attributes": attributes, "name": "x"}}
+            variables = {"trigger": trigger}
+            for key, value in blueprint["variables"].items():
+                if isinstance(value, _Input):
+                    variables[key] = inputs[str(value)]
+                elif isinstance(value, str):
+                    variables[key] = env.from_string(value).render(**variables)
+                else:
+                    variables[key] = value
+            (action,) = blueprint["blueprint"]["input"]["notify_action"]["default"]
+            self.assertEqual(action["action"], "persistent_notification.create")
+            text = " ".join(env.from_string(str(v)).render(**variables) for v in action["data"].values())
+            with self.subTest(blueprint=name):
+                for fragment in expected:
+                    self.assertIn(fragment.lower(), text.lower())
+                for code in raw_codes:
+                    self.assertNotIn(code, text)
+
     def test_entity_added_without_previous_state_never_notifies(self):
         self.assertFalse(passes(load("restrictions_usage.yaml"), None, "allowed", {}))
         self.assertFalse(passes(load("vigilance_crues.yaml"), None, "red", {"minimum_level": "green"}))

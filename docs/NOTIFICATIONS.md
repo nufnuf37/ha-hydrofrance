@@ -2,7 +2,9 @@
 
 HydroFrance ne notifie rien par défaut. Deux blueprints d'automatisation sont fournis dans `blueprints/automation/hydrofrance/`. Pour les utiliser, importez-les (Paramètres → Automatisations → Blueprints → Importer, ou copie dans `config/blueprints/automation/hydrofrance/`), puis créez une automatisation par entité suivie.
 
-HydroFrance sends no notification by default. Two opt-in automation blueprints are provided; import them and create one automation per tracked entity.
+Seule l'entité est à choisir. L'action vaut par défaut une notification dans Home Assistant (cloche), en français, remplacée à chaque changement de la même entité (`notification_id` = `hydrofrance_<entity_id>`). Pour être prévenu sur le téléphone, remplacez-la par votre action de notification ; les variables listées ci-dessous restent disponibles. Sans valeur par défaut, l'éditeur refusait d'enregistrer (« Missing input notify_action », constaté le 19/12/2026).
+
+HydroFrance sends no notification by default. Two opt-in automation blueprints are provided; import them and create one automation per tracked entity. Only the entity is required: the action defaults to a French persistent notification, replaced on each change of the same entity.
 
 | Blueprint | Entité | Notifie | Ne notifie jamais |
 |---|---|---|---|

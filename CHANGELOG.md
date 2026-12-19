@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 0.5.1 — 2026-12-19
+
+### Corrections
+
+- Blueprints de notification : l'action a maintenant une valeur par défaut (notification Home Assistant en français, remplacée à chaque changement). L'éditeur refusait d'enregistrer une automatisation sans action (« Missing input notify_action »).
+
 ## 0.5.0 — 2026-12-19
 
 Première version destinée à une installation de production. Installation par copie (dépôt privé, pas de HACS) : voir [la distribution privée](docs/PRIVATE_DISTRIBUTION.md).

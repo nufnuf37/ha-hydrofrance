@@ -36,8 +36,19 @@ blueprint:
     notify_action:
       name: Action de notification
       description: >-
-        Actions à exécuter ; les variables level, previous_level, section et url
+        Par défaut, une notification dans Home Assistant (cloche), remplacée à
+        chaque changement du même tronçon. Remplacez-la par votre téléphone si
+        vous le souhaitez ; les variables level, previous_level, section et url
         sont disponibles dans les modèles.
+      default:
+        - action: persistent_notification.create
+          data:
+            notification_id: "hydrofrance_{{ trigger.entity_id }}"
+            title: "Vigilance crues : {{ section }}"
+            message: >-
+              {% set fr = {'green': 'vert', 'yellow': 'jaune', 'orange': 'orange', 'red': 'rouge'} %}
+              Niveau {{ fr.get(level, level) }} (avant : {{ fr.get(previous_level, previous_level) }}).
+              Bulletin officiel : {{ url }}
       selector:
         action: {}
 
