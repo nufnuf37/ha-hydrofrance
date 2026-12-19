@@ -2,7 +2,7 @@
 
 ## 0.5.0 — 2026-12-19
 
-Première version installée sur une Home Assistant de production. Installation par copie (dépôt privé, pas de HACS) : voir [la distribution privée](docs/PRIVATE_DISTRIBUTION.md).
+Première version destinée à une installation de production. Installation par copie (dépôt privé, pas de HACS) : voir [la distribution privée](docs/PRIVATE_DISTRIBUTION.md).
 
 ### Configuration et piézométrie
 
