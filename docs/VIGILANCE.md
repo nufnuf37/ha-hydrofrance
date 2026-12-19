@@ -1,8 +1,8 @@
 # Vigilance crues / Flood vigilance (#59)
 
-Statut : partie pure (`vigilance_state.py`, PR A de #59), collecte et entités (`vigilance_ha.py`, PR B). Entités : [ENTITY_CATALOG.md](ENTITY_CATALOG.md). Recette HA DEV : à faire avant fusion de la PR B. Le contrat de la source est décrit dans [api/VIGICRUES_EVIDENCE.md](api/VIGICRUES_EVIDENCE.md).
+Statut : partie pure (`vigilance_state.py`, PR A de #59), collecte et entités (`vigilance_ha.py`, PR B). Entités : [ENTITY_CATALOG.md](ENTITY_CATALOG.md). Recette HA DEV faite le 18/12/2026 (#59). Le contrat de la source est décrit dans [api/VIGICRUES_EVIDENCE.md](api/VIGICRUES_EVIDENCE.md).
 
-Status: pure part (PR A) and collection and entities (`vigilance_ha.py`, PR B). HA DEV acceptance pending before PR B is merged.
+Status: pure part (PR A) and collection and entities (`vigilance_ha.py`, PR B). HA DEV acceptance done on 18 December 2026 (#59).
 
 ## Règle / Rule
 

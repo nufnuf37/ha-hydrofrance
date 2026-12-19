@@ -1,7 +1,9 @@
 """Structural checks only; these tests do not exercise Home Assistant."""
 
 import json
+import re
 import unittest
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,12 +14,21 @@ class ScaffoldTests(unittest.TestCase):
     def test_manifest(self):
         manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["domain"], COMPONENT.name)
-        self.assertEqual(manifest["version"], "0.0.1")
+        self.assertEqual(manifest["version"], "0.5.0")
         for key in ("documentation", "issue_tracker", "name", "codeowners"):
             self.assertTrue(manifest[key])
         self.assertEqual(manifest["iot_class"], "cloud_polling")
         if manifest.get("config_flow"):
             self.assertTrue((COMPONENT / "config_flow.py").is_file())
+
+    def test_changelog_documents_manifest_version(self):
+        manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        first_section = re.search(r"(?m)^## (.+)$", changelog)
+        self.assertIsNotNone(first_section)
+        match = re.fullmatch(rf"{re.escape(manifest['version'])} [—-] (\d{{4}}-\d{{2}}-\d{{2}})", first_section.group(1).strip())
+        self.assertIsNotNone(match, "la première section du CHANGELOG doit être la version du manifeste, datée")
+        date.fromisoformat(match.group(1))
 
     def test_hacs_metadata(self):
         metadata = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))

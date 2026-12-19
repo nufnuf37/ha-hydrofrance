@@ -1,6 +1,8 @@
 # Journal des changements
 
-## En développement
+## 0.5.0 — 2026-12-19
+
+Première version destinée à une installation de production. Installation par copie (dépôt privé, pas de HACS) : voir [la distribution privée](docs/PRIVATE_DISTRIBUTION.md).
 
 ### Configuration et piézométrie
 
@@ -21,4 +23,31 @@
 - Cartes de statistiques externes et tendances de profondeur facultatives sur 24 h, 7 j et 30 j.
 - Vérification pluriannuelle sur SQLite et relecture bornée en cas de confirmation Recorder prématurée.
 
-Les preuves, les commits et les limites sont suivis dans [l’état du projet](docs/PROJECT_STATUS.md).
+### Eau potable et origine de l’eau
+
+- Configuration des réseaux d’eau potable (UDI) par code INSEE et millésime DIS, avec consultation des installations amont et choix explicite des ressources décrites.
+- Analyses SISE-Eaux : conclusion officielle ARS, conformités et derniers résultats par paramètre, sans score local de potabilité.
+- Contrats Hub’Eau `resultats_dis` et `communes_udi` qualifiés sur des réponses réelles ; aquifères BDLISA candidats soumis à confirmation ; preuves BNPE datées.
+
+### Restrictions d’usage (VigiEau)
+
+- Contrat VigiEau qualifié et adaptateur testé ; permissions par usage en quatre états (autorisé, interdit, sous conditions, inconnu), texte de l’arrêté conservé tel quel.
+- Profil d’usage de l’eau par lieu, validité des arrêtés et fraîcheur des restrictions, liens d’arrêtés vérifiés avant exposition.
+
+### Vigilance crues (Vigicrues)
+
+- Contrat Vigicrues qualifié ; choix des tronçons d’un lieu par leur tracé officiel.
+- Entités de niveau par tronçon suivi et niveau maximal du lieu ; « vert » seulement sur une collecte et un bulletin frais, jamais déduit d’une panne.
+
+### Notifications
+
+- Deux blueprints d’automatisation opt-in (vigilance crues, restrictions d’usage) : notification sur changement réel entre deux états connus, aucune commande automatique.
+
+### Fiabilité et sécurité
+
+- Fraîcheur piézométrique réévaluée pendant une panne longue ; station libérée à la fin d’un import historique.
+- Collecte d’un seul réseau DIS à la fois, texte amont des erreurs borné.
+
+### Outillage
+
+- CI sur Gitea Actions avec un runner dédié : hassfest, contrôle HACS local, ruff étendu (dont règles de sécurité), mypy sur tout le composant, tests Home Assistant sur deux versions avec seuil de couverture, Python 3.14.
