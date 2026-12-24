@@ -366,7 +366,7 @@ async def test_place_has_no_options_or_reconfigure(hass):
 
 async def test_other_entries_offer_no_subentry(hass):
     river = MockConfigEntry(domain=DOMAIN, data={"entry_type": "hydrometry", "code_station": "K490003010"})
-    piezometer = MockConfigEntry(domain=DOMAIN, data={"bss_id": "BSS003FVEA"})
+    piezometer = MockConfigEntry(domain=DOMAIN, data={"bss_id": "BSS999TEST"})
     for entry in (river, piezometer):
         assert HydroFranceConfigFlow.async_get_supported_subentry_types(entry) == {}
         assert HydroFranceConfigFlow.async_supports_options_flow(entry)

@@ -44,7 +44,7 @@ Comportement :
 - Une variation est indisponible s’il n’existe pas de mesure à environ 24 h (ou 7 jours), sans estimation.
 - La mesure de 7 jours plus tôt est lue par une petite requête à chaque nouvelle hauteur, l’altitude du zéro une fois au démarrage (nouvel essai toutes les 6 h en cas d’échec ; 30 min pour la mesure de 7 jours plus tôt). Un échec de ces lectures ne rend indisponibles que la variation sur 7 jours ou l’altitude.
 
-Une hauteur négative n’est pas une erreur : l’échelle est posée au-dessus du fond, et son zéro peut être au-dessus de l’eau en étiage ou en eaux moyennes. Exemple du 24 décembre 2026 : la Loire à Langeais (K683002001) à −1,223 m, zéro de l’échelle à 34,509 m, en hausse de 0,17 m sur 7 jours. Pour suivre une crue, regarder les variations plutôt que le signe.
+Une hauteur négative n’est pas une erreur : l’échelle est posée au-dessus du fond, et son zéro peut être au-dessus de l’eau en étiage ou en eaux moyennes. Exemple du 24 décembre 2026 : la Loire à Ville-Exemple (Z990000001) à −1,223 m, zéro de l’échelle à 34,509 m, en hausse de 0,17 m sur 7 jours. Pour suivre une crue, regarder les variations plutôt que le signe.
 - Hauteur, débit, variations sur 24 h et variation sur 7 jours ont la classe d’état `measurement` : Recorder compile des statistiques horaires (moyenne, minimum, maximum).
 
 Le diagnostic téléchargeable de l’entrée contient le code de la station, le code du site, la rivière, les options, l’état de collecte et, pour chaque grandeur, sa disponibilité, sa date et sa fraîcheur. Il ne contient aucune coordonnée.
@@ -126,7 +126,7 @@ Trois niveaux de preuve sont distingués :
   - **Options** : 60 min / 12 h ont été relues dans le diagnostic, puis le retour à 30 min / 6 h a été vérifié. Les identifiants n’ont pas changé.
   - **Statistiques horaires** : relues le 16 décembre à 22 h 35 UTC par l’API WebSocket de Home Assistant (`recorder/statistics_during_period`), en lecture seule. Une statistique horaire existe pour la période de 15 h à 16 h UTC sur la hauteur (1,149 m), le débit (197 m³/s) et les deux variations (+0,149 m, +38 m³/s), avec moyenne, minimum et maximum égaux à ces valeurs. La date de dernière mesure n’en a pas, ce qui est normal pour un horodatage.
   - **Cartes natives** : le 16 décembre, le mainteneur a collé les trois cartes de ce guide (`entities`, `history-graph`, `statistics-graph`) dans un tableau de bord DEV. Il a confirmé qu’elles s’affichent correctement, avec les valeurs et unités attendues.
-  - **Redémarrage du conteneur DEV** : les 28 identifiants d’entités HydroFrance (rivière, deux piézomètres dont BSS003FVEA, deux entrées UDI dont Paris) et les premiers points Recorder des 17 capteurs existants ont été retrouvés à l’identique. Les capteurs de rivière ont repris des valeurs numériques.
+  - **Redémarrage du conteneur DEV** : les 28 identifiants d’entités HydroFrance (rivière, deux piézomètres dont BSS999TEST ([pseudonyme](PRIVACY.md#stations-pseudonymisées--pseudonymised-stations)), deux entrées UDI dont Paris) et les premiers points Recorder des 17 capteurs existants ont été retrouvés à l’identique. Les capteurs de rivière ont repris des valeurs numériques.
 - **Non vérifié en réel** :
   - panne réelle de Hub’Eau : seule la panne simulée en CI est couverte ;
   - hauteur négative réelle ;

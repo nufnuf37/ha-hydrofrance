@@ -25,7 +25,7 @@ REAL_STATIONS = {
     row["bss_id"]: station_reference(row) for row in (
         {"bss_id": "BSS001HMAP", "code_bss": "04862X0003/FAEP", "codes_bdlisa": ["123AE05"]},
         {"bss_id": "BSS000HYEN", "code_bss": "01194X0149/FEA7", "codes_bdlisa": ["139AC02"]},
-        {"bss_id": "BSS003FVEA", "code_bss": "BSS003FVEA/X",
+        {"bss_id": "BSS999TEST", "code_bss": "BSS999TEST/X",
          "codes_bdlisa": ["121AB01", "121AB06", "121AB08", "121AB30"]},
     )
 }
@@ -401,17 +401,17 @@ async def test_bss_declaration_confirmation_refused(hass):
 
 async def test_several_candidates_on_one_station_are_ambiguous(hass):
     flow_id, result = await _declare(
-        hass, "37018", "local_aquifer", "BSS003FVEA", _piezometry(_real_station),
+        hass, "99018", "local_aquifer", "BSS999TEST", _piezometry(_real_station),
     )
     assert result["step_id"] == "resource_aquifers_ambiguous"
     assert result["description_placeholders"]["candidate_count"] == "4"
     with pytest.raises(InvalidData):
         await hass.config_entries.flow.async_configure(
-            flow_id, {"aquifers": ["BSS003FVEA:121AB01", "BSS003FVEA:999ZZ99"]},
+            flow_id, {"aquifers": ["BSS999TEST:121AB01", "BSS999TEST:999ZZ99"]},
         )
     assert not hass.config_entries.async_entries(DOMAIN)
     result = await hass.config_entries.flow.async_configure(
-        flow_id, {"aquifers": ["BSS003FVEA:121AB08", "BSS003FVEA:121AB01"]},
+        flow_id, {"aquifers": ["BSS999TEST:121AB08", "BSS999TEST:121AB01"]},
     )
     assert [a["bdlisa_code"] for a in result["data"]["resource"]["aquifers"]] == [
         "121AB01", "121AB08",

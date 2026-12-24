@@ -89,7 +89,7 @@ def distance(row):
 def main():
     OUT.mkdir(exist_ok=True)
     # Public station identifiers from the reported discovery problem, no home coordinates.
-    for index, station in enumerate(("BSS001HNCN", "BSS004LBWJ", "BSS004CYSJ", "BSS004LBWE", "BSS001FHAU", "BSS003FVEA", "BSS004LBWK", "BSS001FFGK", "BSS001HNXA", "BSS001HMUN", "BSS001HMUM", "BSS001HMAP")):
+    for index, station in enumerate(("BSS001HNCN", "BSS004LBWJ", "BSS004CYSJ", "BSS004LBWE", "BSS001FHAU", "BSS004LBWK", "BSS001FFGK", "BSS001HNXA", "BSS001HMUN", "BSS001HMUM", "BSS001HMAP")):
         result = probe(f"station_{index}", BASE+"/stations", {"bss_id":station,"size":5})
         matches = [r for r in result.get("data",[]) if r.get("bss_id")==station] if isinstance(result,dict) else []
         probe(f"by_id_{index}", BASE+"/chroniques_tr", {"bss_id":station,"size":3,"sort":"desc"})

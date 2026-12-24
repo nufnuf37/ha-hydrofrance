@@ -16,7 +16,7 @@ Le parcours UDI applique cette comparaison aux identifiants BSS modernes déclar
 |---|---|---|---|
 | BSS001HMAP | 04862X0003/FAEP | 123AE05 | un candidat, accepté ou refusé |
 | BSS000HYEN | 01194X0149/FEA7 | 139AC02 | avec BSS001HMAP : deux fiches, cas ambigu |
-| BSS003FVEA | BSS003FVEA/X | 121AB01, 121AB06, 121AB08, 121AB30 | une fiche, quatre candidats, cas ambigu |
+| BSS999TEST ([pseudonyme](../PRIVACY.md#stations-pseudonymisées--pseudonymised-stations)) | BSS999TEST/X | 121AB01, 121AB06, 121AB08, 121AB30 | une fiche, quatre candidats, cas ambigu |
 
 `BSS000ZZZZ` renvoie `count: 0` ([contrat API](../API_CONTRACTS.md)). Les tests HA simulent les appels avec ces réponses. Ils ne constituent pas une recette HA DEV. La confirmation reste une déclaration de l’utilisateur et ne prouve ni l’exploitation d’un ouvrage ni l’origine de l’eau distribuée.
 
@@ -32,6 +32,6 @@ Le parcours UDI applique cette comparaison aux identifiants BSS modernes déclar
 
 ## English
 
-The offline comparison accepts exact modern or legacy BSS identifiers for groundwater abstraction points only. It reports BDLISA codes from matching measurement records as review candidates, preserving multiple matches. Water-body and BDLISA identifiers belong to separate references. The public fixture contains a documented irrigation example and excludes names and coordinates. An explicit link to an actual supply network remains separate work. Since 17 December 2026, the UDI resource flow looks up declared modern BSS identifiers for local aquifers and personal wells and asks the user to confirm each BDLISA candidate, with nothing preselected. Empty selections, missing records and failed requests leave the aquifer unknown. Tests replay public responses read that day for BSS001HMAP (123AE05), BSS000HYEN (139AC02) and BSS003FVEA (four codes); they are simulated, not an HA DEV acceptance.
+The offline comparison accepts exact modern or legacy BSS identifiers for groundwater abstraction points only. It reports BDLISA codes from matching measurement records as review candidates, preserving multiple matches. Water-body and BDLISA identifiers belong to separate references. The public fixture contains a documented irrigation example and excludes names and coordinates. An explicit link to an actual supply network remains separate work. Since 17 December 2026, the UDI resource flow looks up declared modern BSS identifiers for local aquifers and personal wells and asks the user to confirm each BDLISA candidate, with nothing preselected. Empty selections, missing records and failed requests leave the aquifer unknown. Tests replay public responses read that day for BSS001HMAP (123AE05), BSS000HYEN (139AC02) and BSS999TEST (four codes); they are simulated, not an HA DEV acceptance.
 
 Licences checked on 17 December 2026: Sandre references are under Licence Ouverte 2.0. Hub’Eau datasets, including BNPE abstractions, are under the Etalab open licence with mandatory attribution. BNPE volumes come from water-agency charges, omit exempt uses and volumes below 10,000 m³, and are published with a delay. HydroFrance stores no coordinates or names of abstraction structures.

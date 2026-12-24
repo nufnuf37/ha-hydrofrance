@@ -25,7 +25,7 @@ class HistoricalStatisticsTests(unittest.TestCase):
     def test_external_identity_distinguishes_station_and_quantity(self):
         ids = {
             external_statistic_id(station, quantity)
-            for station in ("BSS001HMAP", "BSS003FVEA")
+            for station in ("BSS001HMAP", "BSS999TEST")
             for quantity in ("groundwater_depth", "groundwater_elevation")
         }
         self.assertEqual(len(ids), 4)

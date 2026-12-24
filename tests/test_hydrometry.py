@@ -231,24 +231,24 @@ class StationTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_real_gauge_zero_altitude_and_its_absence(self):
         """#247: heights are relative to the gauge zero; its altitude when published."""
-        data = fixture("stations_langeais.json")["data"]
-        loire = next(r for r in data if r["code_station"] == "K683002001")
-        roumer = next(r for r in data if r["code_station"] == "K681000201")
+        data = fixture("stations_example.json")["data"]
+        loire = next(r for r in data if r["code_station"] == "Z990000001")
+        brook = next(r for r in data if r["code_station"] == "Z990000101")
         api, _ = client(envelope([loire]))
-        station = await api.station_by_code("K683002001")
+        station = await api.station_by_code("Z990000001")
         self.assertEqual(station.zero_altitude_m, 34.509)
         self.assertEqual(station.altitude_system_code, 3)
-        api, _ = client(envelope([roumer]))
-        station = await api.station_by_code("K681000201")
+        api, _ = client(envelope([brook]))
+        station = await api.station_by_code("Z990000101")
         self.assertIsNone(station.zero_altitude_m)
         self.assertIsNone(station.altitude_system_code)
 
     async def test_synthetic_invalid_altitude_stays_unknown(self):
-        base = {"code_station": "K683002001", "code_site": "K6830020"}
+        base = {"code_station": "Z990000001", "code_site": "Z9900000"}
         for altitude, code in ((True, 3), ("34.5", 3), (float("nan"), 3), (34.5, "3"), (34.5, -1)):
             api, _ = client(envelope([{**base, "altitude_ref_alti_station": altitude,
                                        "code_systeme_alti_site": code}]))
-            station = await api.station_by_code("K683002001")
+            station = await api.station_by_code("Z990000001")
             if isinstance(altitude, float) and altitude == altitude:
                 self.assertEqual(station.zero_altitude_m, 34.5)
                 self.assertIsNone(station.altitude_system_code)
@@ -320,8 +320,8 @@ class WeekReferenceTests(unittest.IsolatedAsyncioTestCase):
     TARGET = datetime(2026, 12, 17, tzinfo=UTC)
 
     async def test_real_window_gives_the_closest_height(self):
-        api, session = client(Response(200, fixture("observations_tr_langeais_7d_window.json")))
-        reference = await api.reference_at("K683002001", "H", self.TARGET)
+        api, session = client(Response(200, fixture("observations_tr_example_7d_window.json")))
+        reference = await api.reference_at("Z990000001", "H", self.TARGET)
         self.assertAlmostEqual(reference.value, -1.386)
         self.assertEqual(reference.measured_at, self.TARGET)
         url, params = session.calls[0]
