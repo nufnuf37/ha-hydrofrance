@@ -14,7 +14,7 @@ class ScaffoldTests(unittest.TestCase):
     def test_manifest(self):
         manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["domain"], COMPONENT.name)
-        self.assertEqual(manifest["version"], "0.6.1")
+        self.assertEqual(manifest["version"], "0.6.2")
         for key in ("documentation", "issue_tracker", "name", "codeowners"):
             self.assertTrue(manifest[key])
         self.assertEqual(manifest["iot_class"], "cloud_polling")
@@ -29,6 +29,35 @@ class ScaffoldTests(unittest.TestCase):
         match = re.fullmatch(rf"{re.escape(manifest['version'])} [—-] (\d{{4}}-\d{{2}}-\d{{2}})", first_section.group(1).strip())
         self.assertIsNotNone(match, "la première section du CHANGELOG doit être la version du manifeste, datée")
         date.fromisoformat(match.group(1))
+
+    def test_public_links_point_to_github(self):
+        """Visitors cannot reach the Gitea instance: every public link goes to the GitHub mirror."""
+        public = "https://github.com/nufnuf37/ha-hydrofrance"
+        manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["documentation"], public)
+        self.assertEqual(manifest["issue_tracker"], f"{public}/issues")
+        self.assertEqual(manifest["codeowners"], ["@nufnuf37"])
+        blueprints = sorted((ROOT / "blueprints").rglob("*.yaml"))
+        self.assertTrue(blueprints)
+        for path in blueprints:
+            relative = path.relative_to(ROOT).as_posix()
+            source = re.search(r"(?m)^  source_url: (\S+)$", path.read_text(encoding="utf-8"))
+            self.assertIsNotNone(source, relative)
+            self.assertEqual(source.group(1), f"{public}/blob/main/{relative}")
+        public_files = ("README.md", "CONTRIBUTING.md", "SECURITY.md", "hacs.json", ".github/ISSUE_TEMPLATE/config.yml")
+        for name in public_files:
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertNotIn("nufnuf.net", text, name)
+            for owner, repo in re.findall(r"github\.com/([\w.-]+)/([\w.-]+)", text):
+                self.assertEqual((owner, repo), ("nufnuf37", "ha-hydrofrance"), name)
+            for owner, repo in re.findall(r"owner=([\w.-]+)&repository=([\w.-]+)", text):
+                self.assertEqual((owner, repo), ("nufnuf37", "ha-hydrofrance"), name)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for path in blueprints:
+            encoded = f"{public}/blob/main/{path.relative_to(ROOT).as_posix()}".replace(":", "%3A").replace("/", "%2F")
+            self.assertIn(f"blueprint_url={encoded}", readme, path.name)
+        for path in (COMPONENT / "manifest.json", *blueprints):
+            self.assertNotIn("nufnuf.net", path.read_text(encoding="utf-8"), path.name)
 
     def test_hacs_metadata(self):
         metadata = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))

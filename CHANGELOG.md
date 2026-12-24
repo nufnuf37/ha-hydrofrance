@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 0.6.2 — 2026-12-24
+
+### Publication
+
+- Dépôt public sur GitHub (https://github.com/nufnuf37/ha-hydrofrance), installable par HACS comme dépôt personnalisé. Le manifeste (documentation, suivi des tickets, `codeowners` @nufnuf37) et l’adresse d’origine des blueprints pointent vers GitHub, pour que l’import marche chez tout le monde.
+- README de présentation, modèle de ticket, signalement privé des failles, guide de contribution (GitHub est un miroir du dépôt de développement).
+- Aucun changement de comportement ni d’entité.
+
 ## 0.6.1 — 2026-12-24
 
 ### Moins d’entités par défaut (#246, lot B)

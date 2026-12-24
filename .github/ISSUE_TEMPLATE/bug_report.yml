@@ -1,0 +1,50 @@
+name: Bug report / Signaler un problème
+description: Something does not work as expected / Quelque chose ne fonctionne pas comme prévu
+labels: ["type/bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste tokens, home coordinates, internal URLs or full diagnostics.
+        Ne collez ni jeton, ni coordonnées du domicile, ni URL interne, ni diagnostic complet.
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      description: "Settings › About (ex. 2026.12.2)"
+    validations:
+      required: true
+  - type: input
+    id: hydrofrance_version
+    attributes:
+      label: HydroFrance version
+      description: "Settings › Devices & services › HydroFrance (ex. 0.6.0)"
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Data source / Source de données
+      options:
+        - Groundwater / Nappes (ADES)
+        - Rivers / Rivières (hydrométrie)
+        - Drinking water / Eau potable
+        - Drought restrictions / Restrictions (VigiEau)
+        - Flood vigilance / Vigilance crues (Vigicrues)
+        - Setup / Configuration
+        - Other / Autre
+    validations:
+      required: true
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened, what did you expect? / Constaté et attendu
+      description: Public station, municipality or network codes help reproduce. / Les codes publics (station, commune, réseau) aident à reproduire.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Journaux
+      description: Lines mentioning hydrofrance, redacted. / Lignes qui citent hydrofrance, expurgées.
+      render: text
