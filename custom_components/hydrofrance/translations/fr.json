@@ -141,7 +141,7 @@
       },
       "udi_selection": {
         "title": "Choisir les réseaux",
-        "description": "Sélectionnez un ou plusieurs réseaux. Les dates indiquées sont les débuts d’alimentation du fichier des contrôles sanitaires (DIS).",
+        "description": "Sélectionnez un ou plusieurs réseaux. Les dates indiquées sont celles du début de l’alimentation en eau, selon le fichier des contrôles sanitaires (DIS).",
         "data": {
           "networks": "Réseaux à configurer"
         }

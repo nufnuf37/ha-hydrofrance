@@ -131,10 +131,10 @@
       },
       "udi": {
         "title": "Drinking water networks",
-        "description": "Enter the town INSEE code and the year of the sanitary checks (DIS file). Manual mode records a user declaration.",
+        "description": "Enter the town INSEE code and the year of the drinking water quality checks (DIS file). Manual mode records a user declaration.",
         "data": {
           "commune_code": "INSEE code",
-          "edition_year": "Year of the sanitary checks",
+          "edition_year": "Year of the drinking water quality checks",
           "manual": "Enter networks manually",
           "configure_resources": "Choose resources to describe"
         }
@@ -290,7 +290,7 @@
       "invalid_bss_id": "Enter an identifier such as BSS001HMAP.",
       "bss_not_found": "No groundwater station found for this identifier.",
       "udi_invalid_commune": "Invalid INSEE code.",
-      "udi_invalid_edition": "Invalid year of the sanitary checks.",
+      "udi_invalid_edition": "Invalid year of the drinking water quality checks.",
       "udi_unavailable": "The DIS index is unavailable. Try again or use manual mode.",
       "udi_no_networks": "No networks for this code and year.",
       "udi_choose_networks": "Select at least one listed network.",

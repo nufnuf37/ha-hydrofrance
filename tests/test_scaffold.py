@@ -125,6 +125,7 @@ class TranslationTests(unittest.TestCase):
             "translations/fr.json": {"aep": "eau du robinet", "sup": "eau de surface", "sou": "eau souterraine"},
             "strings.json": {"aep": "tap water", "sup": "surface water", "sou": "groundwater"},
         }
+        levels = {"translations/fr.json": "Niveau de restriction", "strings.json": "Restriction level"}
         for name, labels in words.items():
             sensors = self.load(name)["entity"]["sensor"]
             self.assertNotIn("restriction_permission", sensors)
@@ -134,7 +135,7 @@ class TranslationTests(unittest.TestCase):
                 level = sensors[f"restriction_zone_level_{kind}"]["name"]
                 with self.subTest(name=name, kind=kind):
                     self.assertEqual(permission, f"{{theme}} · {labels[kind]}")
-                    self.assertTrue(level.endswith(f" · {labels[kind]}"))
+                    self.assertEqual(level, f"{levels[name]} · {labels[kind]}")
                     self.assertNotIn("{water_type}", permission + level)
                     self.assertIsNone(re.search(r"\b(AEP|SUP|SOU)\b", permission + level))
 
@@ -145,6 +146,7 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(fr["config"]["step"]["user"]["menu_options"]["bss"], "Saisir le code d’un point d’eau (BSS)")
         self.assertEqual(step["bss"]["data"]["bss_id"], "Code du point d’eau (BSS)")
         self.assertEqual(step["udi"]["data"]["edition_year"], "Année des contrôles sanitaires")
+        self.assertIn("année des contrôles sanitaires (fichier DIS)", step["udi"]["description"])
         self.assertIn("réseaux d’eau potable (UDI", step["udi_manual"]["data"]["network_codes"])
         options = fr["selector"]["vigieau_water_type"]["options"]
         self.assertTrue(options["aep"].startswith("Eau du robinet") and options["aep"].endswith("(AEP)"))

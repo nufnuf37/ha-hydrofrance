@@ -208,6 +208,8 @@ async def test_names_use_plain_words_and_existing_entity_ids_stay(hass, frozen):
     registry = er.async_get(hass)
     before = registry.async_get_or_create(
         "sensor", DOMAIN, f"{s}:AEP:arroser", suggested_object_id="rennes_35_particulier_arroser_aep")
+    before_level = registry.async_get_or_create(
+        "sensor", DOMAIN, f"{s}:zone_level:AEP", suggested_object_id="rennes_35_particulier_niveau_de_restriction_aep")
     await setup(hass, rennes, api)
 
     kept = state(hass, "sensor", f"{s}:AEP:arroser")
@@ -217,7 +219,11 @@ async def test_names_use_plain_words_and_existing_entity_ids_stay(hass, frozen):
     created = state(hass, "sensor", f"{s}:SUP:arroser")
     assert created.entity_id == "sensor.rennes_35_particulier_arroser_surface_water"
     assert created.attributes["water_type"] == "SUP"
+    kept_level = state(hass, "sensor", f"{s}:zone_level:AEP")
+    assert kept_level.entity_id == before_level.entity_id == "sensor.rennes_35_particulier_niveau_de_restriction_aep"
+    assert kept_level.name == "Rennes (35) · particulier Restriction level · tap water"
     level = state(hass, "sensor", f"{s}:zone_level:SUP")
+    assert level.entity_id == "sensor.rennes_35_particulier_restriction_level_surface_water"
     assert level.name == "Rennes (35) · particulier Restriction level · surface water"
     assert level.attributes["water_type"] == "SUP"
 
