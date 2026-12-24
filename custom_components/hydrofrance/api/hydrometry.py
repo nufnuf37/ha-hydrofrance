@@ -248,17 +248,23 @@ class HydrometryClient:
         if payload.get("next") or (type(count) is int and count > len(records)):
             # A truncated span may miss the closest reading.
             return None
-        readings: list[HydrometricReading] = []
+        readings: dict[datetime, HydrometricReading] = {}
         for raw in records:
             if raw.get("code_station") != code:
                 raise ApiResponseError("Upstream returned another station")
             parsed = parse_reading(raw)
-            if parsed is None:
+            if parsed is None or parsed[1] != quantity:
                 continue
-            _, found, reading = parsed
-            if found == quantity:
-                readings.append(reading)
-        return reference_near(readings, target)
+            reading = parsed[2]
+            previous = readings.get(reading.measured_at)
+            if previous is not None:
+                # Same rule as the latest observation: a conflict is an error,
+                # the same value with other labels keeps the reviewed status.
+                if previous.value != reading.value:
+                    raise ApiResponseError("Conflicting observations at the same instant")
+                reading = max(previous, reading, key=_label_rank)
+            readings[reading.measured_at] = reading
+        return reference_near(list(readings.values()), target)
 
     async def discover(
         self, lat: float, lon: float, radius_km: float = 20, *,
