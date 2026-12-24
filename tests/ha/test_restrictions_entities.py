@@ -200,6 +200,28 @@ async def test_rennes_entities_attributes_device_and_diagnostics(hass, frozen, c
     assert {e.unique_id: e.entity_id for e in er.async_entries_for_config_entry(registry, rennes.entry_id)} == ids
 
 
+async def test_names_use_plain_words_and_existing_entity_ids_stay(hass, frozen):
+    """#246: the name reads « tap water »; an entity_id created before 0.6.0 is kept."""
+    api = FakeVigiEau({RENNES: "zones_v2_rennes_particulier_full.json"})
+    rennes = place(RENNES, "Rennes", profile(water_types=("AEP", "SUP"), themes=("Arroser",)))
+    s = sid(rennes)
+    registry = er.async_get(hass)
+    before = registry.async_get_or_create(
+        "sensor", DOMAIN, f"{s}:AEP:arroser", suggested_object_id="rennes_35_particulier_arroser_aep")
+    await setup(hass, rennes, api)
+
+    kept = state(hass, "sensor", f"{s}:AEP:arroser")
+    assert kept.entity_id == before.entity_id == "sensor.rennes_35_particulier_arroser_aep"
+    assert kept.name == "Rennes (35) · particulier Arroser · tap water"
+    assert kept.attributes["water_type"] == "AEP"
+    created = state(hass, "sensor", f"{s}:SUP:arroser")
+    assert created.entity_id == "sensor.rennes_35_particulier_arroser_surface_water"
+    assert created.attributes["water_type"] == "SUP"
+    level = state(hass, "sensor", f"{s}:zone_level:SUP")
+    assert level.name == "Rennes (35) · particulier Restriction level · surface water"
+    assert level.attributes["water_type"] == "SUP"
+
+
 async def test_confirmed_absence_is_allowed_with_level_none(hass, frozen):
     api = FakeVigiEau({TOURS: "zones_v2_tours_confirmed_none.json"})
     tours = place(TOURS, "Tours", profile(themes=("Arroser", "Remplir ou vidanger")))

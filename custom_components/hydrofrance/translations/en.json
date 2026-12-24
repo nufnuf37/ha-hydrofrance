@@ -70,7 +70,7 @@
           "home": "Use the Home Assistant home location",
           "coordinates": "Enter coordinates",
           "commune": "Search by town or postal code",
-          "bss": "Enter a BSS identifier",
+          "bss": "Enter a water point code (BSS)",
           "udi": "Set up drinking water networks",
           "hydrometry": "Monitor a river station (height and discharge)",
           "location": "Follow a place: water restrictions (VigiEau) or flood vigilance (Vigicrues)"
@@ -96,7 +96,7 @@
         "title": "Choose a groundwater station",
         "description": "Select a station. Proximity does not establish a connection to your aquifer or drinking water supply.",
         "data": {
-          "bss_id": "Station (town · distance · BSS · measurement age · aquifers)"
+          "bss_id": "Station (town · distance · water point code · measurement age · aquifers)"
         }
       },
       "commune": {
@@ -117,9 +117,9 @@
       },
       "bss": {
         "title": "Find a groundwater station by identifier",
-        "description": "Enter an identifier such as BSS001HMAP.",
+        "description": "Enter the water point code (BSS code), such as BSS001HMAP.",
         "data": {
-          "bss_id": "BSS identifier"
+          "bss_id": "Water point code (BSS)"
         }
       },
       "bss_confirmation": {
@@ -131,10 +131,10 @@
       },
       "udi": {
         "title": "Drinking water networks",
-        "description": "Enter the INSEE code and DIS edition year. Manual mode records a user declaration.",
+        "description": "Enter the town INSEE code and the year of the sanitary checks (DIS file). Manual mode records a user declaration.",
         "data": {
           "commune_code": "INSEE code",
-          "edition_year": "DIS edition year",
+          "edition_year": "Year of the sanitary checks",
           "manual": "Enter networks manually",
           "configure_resources": "Choose resources to describe"
         }
@@ -149,7 +149,7 @@
       "udi_manual": {
         "title": "Declare network codes",
         "data": {
-          "network_codes": "Nine-digit UDI codes, separated by commas"
+          "network_codes": "Drinking water network codes (UDI, nine digits), separated by commas"
         }
       },
       "resource_kind": {
@@ -290,11 +290,11 @@
       "invalid_bss_id": "Enter an identifier such as BSS001HMAP.",
       "bss_not_found": "No groundwater station found for this identifier.",
       "udi_invalid_commune": "Invalid INSEE code.",
-      "udi_invalid_edition": "Invalid DIS edition year.",
+      "udi_invalid_edition": "Invalid year of the sanitary checks.",
       "udi_unavailable": "The DIS index is unavailable. Try again or use manual mode.",
-      "udi_no_networks": "No networks for this code and edition.",
+      "udi_no_networks": "No networks for this code and year.",
       "udi_choose_networks": "Select at least one listed network.",
-      "udi_invalid_network_codes": "Enter 1 to 50 nine-digit UDI codes.",
+      "udi_invalid_network_codes": "Enter 1 to 50 nine-digit drinking water network codes (UDI).",
       "invalid_resource_codes": "Enter 1 to 10 comma-separated identifiers, up to 32 characters each.",
       "aquifer_invalid_choice": "Select only the listed aquifers.",
       "upstream_invalid_date": "Enter a date between 2016 and today.",
@@ -503,8 +503,12 @@
   },
   "entity": {
     "sensor": {
-      "restriction_permission": {"name": "{theme} · {water_type}", "state": {"allowed": "Allowed", "prohibited": "Prohibited", "conditional": "Conditional"}},
-      "restriction_zone_level": {"name": "Restriction level {water_type}", "state": {"none": "No restriction", "vigilance": "Vigilance", "alerte": "Alert", "alerte_renforcee": "Heightened alert", "crise": "Crisis"}},
+      "restriction_permission_aep": {"name": "{theme} · tap water", "state": {"allowed": "Allowed", "prohibited": "Prohibited", "conditional": "Conditional"}},
+      "restriction_permission_sup": {"name": "{theme} · surface water", "state": {"allowed": "Allowed", "prohibited": "Prohibited", "conditional": "Conditional"}},
+      "restriction_permission_sou": {"name": "{theme} · groundwater", "state": {"allowed": "Allowed", "prohibited": "Prohibited", "conditional": "Conditional"}},
+      "restriction_zone_level_aep": {"name": "Restriction level · tap water", "state": {"none": "No restriction", "vigilance": "Vigilance", "alerte": "Alert", "alerte_renforcee": "Heightened alert", "crise": "Crisis"}},
+      "restriction_zone_level_sup": {"name": "Restriction level · surface water", "state": {"none": "No restriction", "vigilance": "Vigilance", "alerte": "Alert", "alerte_renforcee": "Heightened alert", "crise": "Crisis"}},
+      "restriction_zone_level_sou": {"name": "Restriction level · groundwater", "state": {"none": "No restriction", "vigilance": "Vigilance", "alerte": "Alert", "alerte_renforcee": "Heightened alert", "crise": "Crisis"}},
       "restriction_last_collection": {"name": "Last VigiEau collection"},
       "vigilance_section": {"name": "Flood vigilance {section}", "state": {"green": "Green", "yellow": "Yellow", "orange": "Orange", "red": "Red"}},
       "vigilance_highest_level": {"name": "Highest flood vigilance", "state": {"green": "Green", "yellow": "Yellow", "orange": "Orange", "red": "Red"}},
@@ -648,7 +652,7 @@
       "fields": {
         "station": {
           "name": "Station",
-          "description": "BSS identifier of the configured station."
+          "description": "Water point code (BSS) of the configured station."
         },
         "start": {
           "name": "Start date",
@@ -666,7 +670,7 @@
       "fields": {
         "station": {
           "name": "Station",
-          "description": "BSS identifier of the configured station."
+          "description": "Water point code (BSS) of the configured station."
         }
       }
     },
@@ -676,7 +680,7 @@
       "fields": {
         "station": {
           "name": "Station",
-          "description": "BSS identifier of the configured station."
+          "description": "Water point code (BSS) of the configured station."
         }
       }
     }
@@ -695,7 +699,7 @@
       "message": "The import failed. Check the dates and logs before retrying the same range."
     },
     "history_station_not_loaded": {
-      "message": "Choose the BSS identifier of a loaded HydroFrance station."
+      "message": "Choose the water point code (BSS) of a loaded HydroFrance station."
     },
     "history_recorder_required": {
       "message": "Enable Recorder to import ADES history."
@@ -712,9 +716,9 @@
     },
     "vigieau_water_type": {
       "options": {
-        "aep": "Public drinking water network (AEP)",
-        "sou": "Well or borehole: groundwater (SOU)",
-        "sup": "River, pond or other surface water (SUP)"
+        "aep": "Tap water: public network (AEP)",
+        "sou": "Groundwater: well or borehole (SOU)",
+        "sup": "Surface water: river, pond (SUP)"
       }
     },
     "vigieau_point_source": {

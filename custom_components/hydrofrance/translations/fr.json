@@ -70,7 +70,7 @@
           "home": "Utiliser le domicile Home Assistant",
           "coordinates": "Saisir des coordonnées",
           "commune": "Rechercher une commune ou un code postal",
-          "bss": "Saisir un identifiant BSS",
+          "bss": "Saisir le code d’un point d’eau (BSS)",
           "udi": "Configurer les réseaux d’eau potable",
           "hydrometry": "Suivre une station de rivière (hauteur et débit)",
           "location": "Suivre un lieu : restrictions d’eau (VigiEau) ou vigilance crues (Vigicrues)"
@@ -96,7 +96,7 @@
         "title": "Choisir un piézomètre",
         "description": "Sélectionnez une station. La proximité ne garantit pas une connexion à votre nappe ou à votre réseau d’eau potable.",
         "data": {
-          "bss_id": "Station (commune · distance · BSS · âge de la mesure · aquifères)"
+          "bss_id": "Station (commune · distance · code du point d’eau · âge de la mesure · aquifères)"
         }
       },
       "commune": {
@@ -117,9 +117,9 @@
       },
       "bss": {
         "title": "Rechercher un piézomètre par identifiant",
-        "description": "Saisissez un identifiant de la forme BSS001HMAP.",
+        "description": "Saisissez le code du point d’eau (code BSS), de la forme BSS001HMAP.",
         "data": {
-          "bss_id": "Identifiant BSS"
+          "bss_id": "Code du point d’eau (BSS)"
         }
       },
       "bss_confirmation": {
@@ -131,17 +131,17 @@
       },
       "udi": {
         "title": "Réseaux d’eau potable",
-        "description": "Saisissez le code INSEE et le millésime de l’export DIS. Le mode manuel enregistre une déclaration utilisateur.",
+        "description": "Saisissez le code INSEE de la commune et l’année des contrôles sanitaires (fichier DIS). Le mode manuel enregistre une déclaration utilisateur.",
         "data": {
           "commune_code": "Code INSEE",
-          "edition_year": "Millésime DIS",
+          "edition_year": "Année des contrôles sanitaires",
           "manual": "Saisir les réseaux manuellement",
           "configure_resources": "Choisir les ressources à décrire"
         }
       },
       "udi_selection": {
         "title": "Choisir les réseaux",
-        "description": "Sélectionnez un ou plusieurs réseaux. Les dates indiquées sont les débuts d’alimentation du fichier DIS.",
+        "description": "Sélectionnez un ou plusieurs réseaux. Les dates indiquées sont les débuts d’alimentation du fichier des contrôles sanitaires (DIS).",
         "data": {
           "networks": "Réseaux à configurer"
         }
@@ -149,12 +149,12 @@
       "udi_manual": {
         "title": "Déclarer les codes réseau",
         "data": {
-          "network_codes": "Codes UDI à neuf chiffres, séparés par des virgules"
+          "network_codes": "Codes des réseaux d’eau potable (UDI, neuf chiffres), séparés par des virgules"
         }
       },
       "resource_kind": {
         "title": "Type de ressource",
-        "description": "Choisissez le contexte à documenter. Une ressource locale ou déclarée ne prouve aucune relation avec l’UDI.",
+        "description": "Choisissez le contexte à documenter. Une ressource locale ou déclarée ne prouve aucune relation avec le réseau d’eau potable.",
         "data": {
           "kind": "Contexte"
         }
@@ -290,11 +290,11 @@
       "invalid_bss_id": "Saisissez un identifiant de type BSS001HMAP.",
       "bss_not_found": "Aucun piézomètre trouvé pour cet identifiant.",
       "udi_invalid_commune": "Code INSEE invalide.",
-      "udi_invalid_edition": "Millésime DIS invalide.",
+      "udi_invalid_edition": "Année des contrôles sanitaires invalide.",
       "udi_unavailable": "L’index DIS est indisponible. Réessayez ou utilisez le mode manuel.",
-      "udi_no_networks": "Aucun réseau pour ce code et ce millésime.",
+      "udi_no_networks": "Aucun réseau pour ce code et cette année.",
       "udi_choose_networks": "Sélectionnez au moins un réseau proposé.",
-      "udi_invalid_network_codes": "Saisissez de 1 à 50 codes UDI à neuf chiffres.",
+      "udi_invalid_network_codes": "Saisissez de 1 à 50 codes de réseau d’eau potable (UDI) à neuf chiffres.",
       "invalid_resource_codes": "Saisissez 1 à 10 identifiants de 32 caractères maximum, séparés par des virgules.",
       "aquifer_invalid_choice": "Sélectionnez uniquement les aquifères proposés.",
       "upstream_invalid_date": "Saisissez une date comprise entre 2016 et aujourd’hui.",
@@ -503,8 +503,12 @@
   },
   "entity": {
     "sensor": {
-      "restriction_permission": {"name": "{theme} · {water_type}", "state": {"allowed": "Autorisé", "prohibited": "Interdit", "conditional": "Conditionnel"}},
-      "restriction_zone_level": {"name": "Niveau de restriction {water_type}", "state": {"none": "Aucune restriction", "vigilance": "Vigilance", "alerte": "Alerte", "alerte_renforcee": "Alerte renforcée", "crise": "Crise"}},
+      "restriction_permission_aep": {"name": "{theme} · eau du robinet", "state": {"allowed": "Autorisé", "prohibited": "Interdit", "conditional": "Conditionnel"}},
+      "restriction_permission_sup": {"name": "{theme} · eau de surface", "state": {"allowed": "Autorisé", "prohibited": "Interdit", "conditional": "Conditionnel"}},
+      "restriction_permission_sou": {"name": "{theme} · eau souterraine", "state": {"allowed": "Autorisé", "prohibited": "Interdit", "conditional": "Conditionnel"}},
+      "restriction_zone_level_aep": {"name": "Niveau de restriction · eau du robinet", "state": {"none": "Aucune restriction", "vigilance": "Vigilance", "alerte": "Alerte", "alerte_renforcee": "Alerte renforcée", "crise": "Crise"}},
+      "restriction_zone_level_sup": {"name": "Niveau de restriction · eau de surface", "state": {"none": "Aucune restriction", "vigilance": "Vigilance", "alerte": "Alerte", "alerte_renforcee": "Alerte renforcée", "crise": "Crise"}},
+      "restriction_zone_level_sou": {"name": "Niveau de restriction · eau souterraine", "state": {"none": "Aucune restriction", "vigilance": "Vigilance", "alerte": "Alerte", "alerte_renforcee": "Alerte renforcée", "crise": "Crise"}},
       "restriction_last_collection": {"name": "Dernière collecte VigiEau"},
       "vigilance_section": {"name": "Vigilance crues {section}", "state": {"green": "Vert", "yellow": "Jaune", "orange": "Orange", "red": "Rouge"}},
       "vigilance_highest_level": {"name": "Vigilance crues maximale", "state": {"green": "Vert", "yellow": "Jaune", "orange": "Orange", "red": "Rouge"}},
@@ -648,7 +652,7 @@
       "fields": {
         "station": {
           "name": "Station",
-          "description": "Identifiant BSS de la station configurée."
+          "description": "Code du point d’eau (BSS) de la station configurée."
         },
         "start": {
           "name": "Date de début",
@@ -666,7 +670,7 @@
       "fields": {
         "station": {
           "name": "Station",
-          "description": "Identifiant BSS de la station configurée."
+          "description": "Code du point d’eau (BSS) de la station configurée."
         }
       }
     },
@@ -676,7 +680,7 @@
       "fields": {
         "station": {
           "name": "Station",
-          "description": "Identifiant BSS de la station configurée."
+          "description": "Code du point d’eau (BSS) de la station configurée."
         }
       }
     }
@@ -695,7 +699,7 @@
       "message": "L’import a échoué. Vérifiez les dates et les journaux avant de relancer la même période."
     },
     "history_station_not_loaded": {
-      "message": "Choisissez l’identifiant BSS d’une station HydroFrance chargée."
+      "message": "Choisissez le code du point d’eau (BSS) d’une station HydroFrance chargée."
     },
     "history_recorder_required": {
       "message": "Activez Recorder pour importer l’historique ADES."
@@ -712,9 +716,9 @@
     },
     "vigieau_water_type": {
       "options": {
-        "aep": "Réseau public d’eau potable (AEP)",
-        "sou": "Puits ou forage : eaux souterraines (SOU)",
-        "sup": "Rivière, étang ou autre eau de surface (SUP)"
+        "aep": "Eau du robinet : réseau public (AEP)",
+        "sou": "Eau souterraine : puits ou forage (SOU)",
+        "sup": "Eau de surface : rivière, étang (SUP)"
       }
     },
     "vigieau_point_source": {

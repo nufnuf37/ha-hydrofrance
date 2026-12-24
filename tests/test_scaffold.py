@@ -14,7 +14,7 @@ class ScaffoldTests(unittest.TestCase):
     def test_manifest(self):
         manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["domain"], COMPONENT.name)
-        self.assertEqual(manifest["version"], "0.5.2")
+        self.assertEqual(manifest["version"], "0.6.0")
         for key in ("documentation", "issue_tracker", "name", "codeowners"):
             self.assertTrue(manifest[key])
         self.assertEqual(manifest["iot_class"], "cloud_polling")
@@ -116,6 +116,41 @@ class TranslationTests(unittest.TestCase):
         strings = self.load("strings.json")
         self.assertEqual(strings, self.load("translations/en.json"))
         self.assertEqual(_keys(strings), _keys(self.load("translations/fr.json")))
+
+    def test_restriction_names_spell_the_water_type_in_plain_words(self):
+        """#246: one key per VigiEau water type, the code never appears in the name."""
+        from custom_components.hydrofrance.api.vigieau import WATER_TYPES
+
+        words = {
+            "translations/fr.json": {"aep": "eau du robinet", "sup": "eau de surface", "sou": "eau souterraine"},
+            "strings.json": {"aep": "tap water", "sup": "surface water", "sou": "groundwater"},
+        }
+        for name, labels in words.items():
+            sensors = self.load(name)["entity"]["sensor"]
+            self.assertNotIn("restriction_permission", sensors)
+            self.assertNotIn("restriction_zone_level", sensors)
+            for kind in (code.lower() for code in WATER_TYPES):
+                permission = sensors[f"restriction_permission_{kind}"]["name"]
+                level = sensors[f"restriction_zone_level_{kind}"]["name"]
+                with self.subTest(name=name, kind=kind):
+                    self.assertEqual(permission, f"{{theme}} · {labels[kind]}")
+                    self.assertTrue(level.endswith(f" · {labels[kind]}"))
+                    self.assertNotIn("{water_type}", permission + level)
+                    self.assertIsNone(re.search(r"\b(AEP|SUP|SOU)\b", permission + level))
+
+    def test_configuration_flow_explains_the_codes(self):
+        """#246: the codes stay, in brackets after the plain words."""
+        fr = self.load("translations/fr.json")
+        step = fr["config"]["step"]
+        self.assertEqual(fr["config"]["step"]["user"]["menu_options"]["bss"], "Saisir le code d’un point d’eau (BSS)")
+        self.assertEqual(step["bss"]["data"]["bss_id"], "Code du point d’eau (BSS)")
+        self.assertEqual(step["udi"]["data"]["edition_year"], "Année des contrôles sanitaires")
+        self.assertIn("réseaux d’eau potable (UDI", step["udi_manual"]["data"]["network_codes"])
+        options = fr["selector"]["vigieau_water_type"]["options"]
+        self.assertTrue(options["aep"].startswith("Eau du robinet") and options["aep"].endswith("(AEP)"))
+        self.assertTrue(options["sup"].startswith("Eau de surface") and options["sup"].endswith("(SUP)"))
+        self.assertTrue(options["sou"].startswith("Eau souterraine") and options["sou"].endswith("(SOU)"))
+        self.assertNotIn("millésime", json.dumps(fr["config"], ensure_ascii=False).lower())
 
     def test_water_use_profile_strings(self):
         from custom_components.hydrofrance.api.vigieau import PROFILES, WATER_TYPES
