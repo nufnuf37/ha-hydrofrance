@@ -617,7 +617,10 @@ async def test_collection_diagnostics_are_disabled_for_new_entities_only(hass, f
 @pytest.mark.registry_defaults
 async def test_unchecking_types_and_themes_removes_the_listed_entities(hass, frozen):
     """The Langeais list (#246 lot B): 3 types x 14 themes down to tap water and 3 themes."""
-    from custom_components.hydrofrance.restrictions_profile import DEFAULT_THEMES, THEME_CATALOGUE
+    from custom_components.hydrofrance.restrictions_profile import (
+        DEFAULT_THEMES,
+        THEME_CATALOGUE,
+    )
 
     api = FakeVigiEau({RENNES: "zones_v2_rennes_particulier_full.json"})
     rennes = place(RENNES, "Rennes", profile(water_types=("AEP", "SUP", "SOU"), themes=THEME_CATALOGUE))
