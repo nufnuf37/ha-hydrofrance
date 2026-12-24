@@ -21,7 +21,6 @@ Le 5 décembre 2026, lecture intégrale du [fichier public Liens UDI–communes]
 | Commune | INSEE | UDI distinctes en 2026 |
 | --- | --- | ---: |
 | L’Abergement-Clémenciat | 01001 | 1 |
-| Langeais | 37123 | 1 |
 | Ballan-Miré | 37018 | 2 |
 | Tours | 37261 | 2 |
 | Nantes | 44109 | 2 |

@@ -66,3 +66,9 @@ Les journaux ne contiennent que des types d’exception et des issues (`usable`,
 | Liste des tronçons | aucune requête : le référentiel Vigicrues est lu en entier, sans paramètre | oui : code, nom et origine des tronçons choisis |
 
 Aucune position du domicile n’est utilisée. Les journaux ne contiennent que des types d’exception et des compteurs ; le diagnostic donne le nombre de tronçons, pas leurs codes, qui situent le lieu le long d’une rivière (test natif `test_vigilance_flow.py`).
+
+## Stations pseudonymisées / Pseudonymised stations
+
+La commune et les stations du mainteneur sont remplacées par des pseudonymes dans les tests et la documentation : Ville-Exemple (`99123`), les stations de rivière `Z990000001` et `Z990000101`, le piézomètre `BSS999TEST` et sa commune Commune-Exemple. Les valeurs mesurées des fixtures sont réelles ; codes, noms, communes et coordonnées ne le sont pas.
+
+The maintainer's municipality and stations are replaced by these pseudonyms in tests and docs; fixture values are real, codes, names, municipalities and coordinates are not.

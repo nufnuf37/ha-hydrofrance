@@ -2,7 +2,7 @@
 Statut : partielle, documentation consultée ; aucun flux live certifié.
 
 ## API Géo
-Documentation officielle https://geo.api.gouv.fr/decoupage-administratif/communes : paramètres lat, lon, fields, format documentés. Tentative d'ouverture d'une requête JSON sur coordonnées publiques de Langeais : inaccessible depuis l'outil de consultation. Ne pas en déduire une panne fournisseur. Aucun fixture réel collecté.
+Documentation officielle https://geo.api.gouv.fr/decoupage-administratif/communes : paramètres lat, lon, fields, format documentés. Tentative d'ouverture d'une requête JSON sur coordonnées publiques d'une commune : inaccessible depuis l'outil de consultation. Ne pas en déduire une panne fournisseur. Aucun fixture réel collecté.
 
 ## BDLISA
 https://bdlisa.eaufrance.fr/decouvrir/les-services-de-valorisation-de-la-bdlisa : WPS 1.0.0, Execute, Identifier=log_hydro, DataInputs X/Y/CRS, RawDataOutput log, XML. La documentation présente une URL HTTP ; vérifier HTTPS et sécurité XML avant activation. Aucun appel WPS réussi ni schéma validé. Prévoir transport XML dédié et limites de taille ; aucune désactivation TLS.

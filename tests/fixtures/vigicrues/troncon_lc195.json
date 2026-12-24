@@ -1,5 +1,5 @@
 {
- "_source": "GET /services/TronEntVigiCru.json?CdEntVigiCru=LC195&TypEntVigiCru=8 (Loire tourangelle); placeholder fields \"A renseigner obligatoirement\" removed except CdTCC — 17 Dec 2026 00:45 UTC, www.vigicrues.gouv.fr",
+ "_source": "GET /services/TronEntVigiCru.json?CdEntVigiCru=LC195&TypEntVigiCru=8 (Loire tourangelle); placeholder fields \"A renseigner obligatoirement\" removed except CdTCC — 17 Dec 2026 00:45 — downstream station codes and names pseudonymised UTC, www.vigicrues.gouv.fr",
  "response": {
   "Scenario": {
    "Flux": {
@@ -32,10 +32,10 @@
       "Link": "https://www.vigicrues.gouv.fr/services/v1.1/StaEntVigiCru.json?CdEntVigiCru=K493000202&TypEntVigiCru=7"
      },
      {
-      "CdEntVigiCruInferieur": "K681000201",
+      "CdEntVigiCruInferieur": "Z990000101",
       "TypEntVigiCruInferieur": "7",
-      "LbEntVigiCruInferieur": "Langeais [Cerisier]",
-      "Link": "https://www.vigicrues.gouv.fr/services/v1.1/StaEntVigiCru.json?CdEntVigiCru=K681000201&TypEntVigiCru=7"
+      "LbEntVigiCruInferieur": "Ville-Exemple [amont]",
+      "Link": "https://www.vigicrues.gouv.fr/services/v1.1/StaEntVigiCru.json?CdEntVigiCru=Z990000101&TypEntVigiCru=7"
      },
      {
       "CdEntVigiCruInferieur": "K490003010",
@@ -44,10 +44,10 @@
       "Link": "https://www.vigicrues.gouv.fr/services/v1.1/StaEntVigiCru.json?CdEntVigiCru=K490003010&TypEntVigiCru=7"
      },
      {
-      "CdEntVigiCruInferieur": "K683002001",
+      "CdEntVigiCruInferieur": "Z990000001",
       "TypEntVigiCruInferieur": "7",
-      "LbEntVigiCruInferieur": "Langeais",
-      "Link": "https://www.vigicrues.gouv.fr/services/v1.1/StaEntVigiCru.json?CdEntVigiCru=K683002001&TypEntVigiCru=7"
+      "LbEntVigiCruInferieur": "Ville-Exemple",
+      "Link": "https://www.vigicrues.gouv.fr/services/v1.1/StaEntVigiCru.json?CdEntVigiCru=Z990000001&TypEntVigiCru=7"
      }
     ]
    }

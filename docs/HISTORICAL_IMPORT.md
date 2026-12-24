@@ -62,13 +62,13 @@ The [allocation profile](https://github.com/nufnuf37/ha-hydrofrance/actions/runs
 
 ### Français
 
-Sur HA DEV, utiliser BSS001HMAP (Bourgueil) comme station de test distincte de BSS003FVEA. Importer du **4 novembre 2025 inclus au 9 décembre 2025 exclu**, en UTC. Utiliser une entrée de test dont la série externe ne contient pas de données plus récentes. Après confirmation du résultat d’import, ouvrir **Tendances de profondeur ADES** dans les options, puis activer les capteurs. Ce réglage recharge la station de test. Vérifier les trois entités sur la page de l’appareil.
+Sur HA DEV, utiliser BSS001HMAP (Bourgueil) comme station de test distincte de BSS999TEST. Importer du **4 novembre 2025 inclus au 9 décembre 2025 exclu**, en UTC. Utiliser une entrée de test dont la série externe ne contient pas de données plus récentes. Après confirmation du résultat d’import, ouvrir **Tendances de profondeur ADES** dans les options, puis activer les capteurs. Ce réglage recharge la station de test. Vérifier les trois entités sur la page de l’appareil.
 
 Les cinq lots de sept jours interrogés le 4 décembre 2026 contiennent 35 observations admissibles, chacune dans une heure distincte. Un appel au lot du 18 au 25 novembre a expiré après 25 s avec `code_bss`, puis la lecture avec `bss_id` a abouti. Le minuit du 9 décembre est hors de la période. Les valeurs ci-dessous sont calculées à partir des réponses Hub’Eau. Le rendu dans Home Assistant reste à vérifier.
 
 ### English
 
-On HA DEV, use BSS001HMAP (Bourgueil) as a test station separate from BSS003FVEA. Import **November 4, 2025 inclusive to December 9, 2025 exclusive** in UTC. Use a test entry whose external series has no newer data. After the import succeeds, open **ADES depth trends** in station options and enable the sensors. The setting reloads the test station. Verify all three entities on the device page.
+On HA DEV, use BSS001HMAP (Bourgueil) as a test station separate from BSS999TEST. Import **November 4, 2025 inclusive to December 9, 2025 exclusive** in UTC. Use a test entry whose external series has no newer data. After the import succeeds, open **ADES depth trends** in station options and enable the sensors. The setting reloads the test station. Verify all three entities on the device page.
 
 The five weekly windows queried on December 4, 2026 contained 35 eligible observations in distinct hours. The November 18–25 request using `code_bss` timed out after 25 seconds, and a request using `bss_id` then succeeded. Midnight on December 9 falls outside the range. The table gives reference values calculated from Hub’Eau responses. The Home Assistant display still requires validation.
 

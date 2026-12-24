@@ -6,9 +6,9 @@ BDLISA WPS HTTPS returned SSL unexpected EOF on both calls. No insecure fallback
 
 ## Métadonnées de station — 3 décembre 2026
 
-Le filtre exact `/stations?bss_id=BSS003FVEA&size=2&format=json` a renvoyé le libellé `BALLAN-MIRE (37) LA COMMANDERIE PIEZO`, la commune Ballan-Miré (`37018`), quatre codes BDLISA et `profondeur_investigation: 41.0`. La [fiche publique ADES](https://ades.eaufrance.fr/Fiche/PtEau?Code=BSS003FVEA%2FX) répond en HTTPS et affiche 41 m de profondeur d’investigation maximale. Pour Bourgueil (`BSS001HMAP`), Hub’Eau a renvoyé 40.0, le code commune `37031` et le code BDLISA `123AE05`.
+Le filtre exact `/stations?bss_id=BSS999TEST&size=2&format=json` a renvoyé le libellé et la commune de la station, quatre codes BDLISA et `profondeur_investigation: 41.0`. La fiche publique ADES répond en HTTPS et affiche 41 m de profondeur d’investigation maximale. Pour Bourgueil (`BSS001HMAP`), Hub’Eau a renvoyé 40.0, le code commune `37031` et le code BDLISA `123AE05`.
 
-L’attribut publié est la profondeur d’investigation du forage, distincte de la profondeur de l’eau. La valeur de référence `altitude_station: "-999.0"` a été observée sur Ballan-Miré. Elle n’est pas publiée. L’altitude du repère de mesure relève des chroniques et reste à qualifier séparément. Les métadonnées sont chargées au démarrage de l’entrée après la première collecte, dans un délai maximal de cinq secondes. Si le référentiel échoue, les capteurs de mesures restent opérationnels.
+L’attribut publié est la profondeur d’investigation du forage, distincte de la profondeur de l’eau. La valeur de référence `altitude_station: "-999.0"` a été observée sur cette station. Elle n’est pas publiée. L’altitude du repère de mesure relève des chroniques et reste à qualifier séparément. Les métadonnées sont chargées au démarrage de l’entrée après la première collecte, dans un délai maximal de cinq secondes. Si le référentiel échoue, les capteurs de mesures restent opérationnels.
 
 ## Chroniques historiques ADES — 3 décembre 2026
 

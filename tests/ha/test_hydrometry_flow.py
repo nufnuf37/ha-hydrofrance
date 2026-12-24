@@ -238,8 +238,8 @@ async def test_selected_station_rechecked_before_creation(hass):
 
 async def test_options_reconfigure_and_unload_with_groundwater_untouched(hass):
     groundwater = MockConfigEntry(
-        domain=DOMAIN, unique_id="BSS003FVEA", title="Piézomètre BSS003FVEA",
-        data={"bss_id": "BSS003FVEA", "code_bss": "04573X0099/P", "aquifer_codes": []},
+        domain=DOMAIN, unique_id="BSS999TEST", title="Piézomètre BSS999TEST",
+        data={"bss_id": "BSS999TEST", "code_bss": "09999X0999/P", "aquifer_codes": []},
         options={"scan_interval_minutes": 240},
     )
     groundwater.add_to_hass(hass)
@@ -288,5 +288,5 @@ async def test_options_reconfigure_and_unload_with_groundwater_untouched(hass):
     assert result["type"] is FlowResultType.MENU and result["step_id"] == "init"
     assert "collection" in result["menu_options"]
     hass.config_entries.options.async_abort(result["flow_id"])
-    assert groundwater.data["bss_id"] == "BSS003FVEA"
+    assert groundwater.data["bss_id"] == "BSS999TEST"
     assert groundwater.options == {"scan_interval_minutes": 240}

@@ -222,4 +222,4 @@ async def test_read_ades_depth_trends_after_import(recorder_mock, hass):
         result = trends[window]
         assert (result.previous_at, result.latest_at) == (previous, START)
         assert (result.rise_m, result.sample_count) == (rise, count)
-    assert await read_depth_trends(hass, "BSS003FVEA") == {}
+    assert await read_depth_trends(hass, "BSS999TEST") == {}

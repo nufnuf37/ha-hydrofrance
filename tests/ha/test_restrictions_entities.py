@@ -592,7 +592,7 @@ async def test_collection_diagnostics_are_disabled_for_new_entities_only(hass, f
     rennes.add_to_hass(hass)
     s = sid(rennes)
     registry = er.async_get(hass)
-    # Registered before 0.6.1 (the Langeais case): the default never applies again.
+    # Registered before 0.6.1 (the maintainer's production entry): the default never applies again.
     kept = registry.async_get_or_create(
         "binary_sensor", DOMAIN, f"{s}:collection:source_unavailable",
         config_entry=rennes, config_subentry_id=s)
@@ -616,7 +616,7 @@ async def test_collection_diagnostics_are_disabled_for_new_entities_only(hass, f
 
 @pytest.mark.registry_defaults
 async def test_unchecking_types_and_themes_removes_the_listed_entities(hass, frozen):
-    """The Langeais list (#246 lot B): 3 types x 14 themes down to tap water and 3 themes."""
+    """The maintainer's production list (#246 lot B): 3 types x 14 themes down to tap water and 3 themes."""
     from custom_components.hydrofrance.restrictions_profile import (
         DEFAULT_THEMES,
         THEME_CATALOGUE,
@@ -633,7 +633,7 @@ async def test_unchecking_types_and_themes_removes_the_listed_entities(hass, fro
         s = sid(rennes)
         entries = {e.unique_id: e for e in er.async_entries_for_config_entry(registry, rennes.entry_id)}
         before = set(entries)
-        assert len(before) == 14 * 3 + 3 + 3  # themes x types, levels, diagnostics: 48 as in Langeais
+        assert len(before) == 14 * 3 + 3 + 3  # themes x types, levels, diagnostics: 48 as in the maintainer's production entry
 
         subentry = rennes.subentries[s]
         hass.config_entries.async_update_subentry(
