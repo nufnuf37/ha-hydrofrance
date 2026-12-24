@@ -10,17 +10,19 @@ from .coordinator import PiezometryCoordinator
 
 def station_device_info(coordinator: PiezometryCoordinator) -> DeviceInfo:
     """Use the same device identity for live and historical entities."""
-    info = DeviceInfo(
+    # Built in one call: device infos are dataclasses from HA 2026.12, and
+    # setting a key afterwards stops working in 2027.12 (#244).
+    url = None
+    if metadata := coordinator.station_metadata:
+        url = f"https://ades.eaufrance.fr/Fiche/PtEau?{urlencode({'Code': metadata.code_bss})}"
+    return DeviceInfo(
         identifiers={(DOMAIN, coordinator.station)},
         name=f"Piézomètre {coordinator.station}",
         manufacturer="Hub'Eau / BRGM",
         model="Piezometric station",
         entry_type=DeviceEntryType.SERVICE,
+        configuration_url=url,
     )
-    if metadata := coordinator.station_metadata:
-        query = urlencode({"Code": metadata.code_bss})
-        info["configuration_url"] = f"https://ades.eaufrance.fr/Fiche/PtEau?{query}"
-    return info
 
 
 class StationEntity(CoordinatorEntity[PiezometryCoordinator]):

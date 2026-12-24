@@ -10,6 +10,7 @@
 ### Corrections
 
 - Variations de hauteur et de débit arrondies à la résolution de la source : l’état ne montre plus de résidu comme `0.0599999999999998`.
+- Appareil piézomètre : le lien ADES est passé à la construction de `DeviceInfo`, qui n’est plus modifié après coup (déprécié depuis HA 2026.12, cassé en 2027.12, #244).
 
 ## 0.5.1 — 2026-12-19
 
