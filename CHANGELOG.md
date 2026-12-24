@@ -1,5 +1,12 @@
 # Journal des changements
 
+## 0.6.0 — 2026-12-24
+
+### Vocabulaire (#246, lot A)
+
+- Les noms des entités de restriction écrivent le type d’eau en mots courants : « Arroser · eau du robinet », « Niveau de restriction · eau de surface ». Les `entity_id` déjà créés ne changent pas ; le code (AEP, SUP, SOU) reste dans l’attribut `water_type`.
+- Parcours de configuration : « code du point d’eau (BSS) » au lieu d’« identifiant BSS », « année des contrôles sanitaires » au lieu de « millésime DIS », « réseau d’eau potable » au lieu d’« UDI » ; les types d’eau commencent par « Eau du robinet », « Eau de surface », « Eau souterraine ». Les codes restent entre parenthèses.
+
 ## 0.5.2 — 2026-12-24
 
 ### Hydrométrie (#247)

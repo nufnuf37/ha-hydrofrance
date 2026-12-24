@@ -83,6 +83,8 @@ Restrictions VigiEau livrées (#55), un appareil de service par profil d'un lieu
 | stale_data (binary_sensor problem, diagnostic) | `<subentry_id>:collection:stale_data` | — | 24 h sans collecte réussie |
 | dernière collecte (sensor timestamp, diagnostic) | `<subentry_id>:collection:last_success` | — | — |
 
+Noms affichés (#246) : le type d'eau s'écrit en mots courants, « Arroser · eau du robinet » ou « Niveau de restriction · eau souterraine » (clés de traduction `restriction_permission_<type>` et `restriction_zone_level_<type>`, une par type AEP, SUP, SOU). Le code VigiEau reste dans l'attribut `water_type` et dans l'identifiant unique. Une entité déjà créée garde son `entity_id` (par exemple `…_arroser_aep`) ; seule une nouvelle entité reçoit un `entity_id` tiré du nouveau nom.
+
 Source VigiEau `/api/zones/v2`, cadence 6 h, fraîcheur réévaluée toutes les 5 min. Règles d'état : [RESTRICTIONS.md](RESTRICTIONS.md). Tests : `tests/test_restrictions_state.py`, `tests/ha/test_restrictions_entities.py`. Les lignes `restriction_level`, `usage_permission_by_code`, `applicable_decree` et `restriction_valid_until` ci-dessus sont couvertes par ces entités et leurs attributs ; la vigilance crue relève de #59. Depuis #58, les tronçons suivis par un lieu sont enregistrés dans sa subentry `vigilance` ([CONFIG_FLOW.md](CONFIG_FLOW.md#vigilance-crues--flood-vigilance)) sans aucune entité .
 
 Vigilance crues livrée (#59), un appareil de service « <lieu> · Vigicrues » par lieu, attribution « Vigicrues — Service central Vigicrues, Licence Ouverte 2.0 ». Les lignes `flood_vigilance`, `bulletin_published_at` et `official_alert_problem` ci-dessus sont couvertes ainsi :

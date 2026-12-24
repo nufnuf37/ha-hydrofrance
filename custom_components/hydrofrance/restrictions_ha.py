@@ -523,9 +523,14 @@ class RestrictionPermissionSensor(RestrictionsEntity, SensorEntity):
     _unrecorded_attributes = frozenset({"items", "items_omitted"})
 
     def __init__(self, coordinator: RestrictionsCoordinator, water_type: str, theme: str):
-        super().__init__(coordinator, f"{water_type}:{theme_key(theme)}", "restriction_permission")
+        # One translation key per water type: a placeholder is never translated, and the
+        # name must read « eau du robinet », not the VigiEau code (#246). The unique_id,
+        # hence the entity_id already created, does not change.
+        super().__init__(
+            coordinator, f"{water_type}:{theme_key(theme)}", f"restriction_permission_{water_type.lower()}"
+        )
         self._water_type, self._theme = water_type, theme
-        self._attr_translation_placeholders = {"theme": theme, "water_type": water_type}
+        self._attr_translation_placeholders = {"theme": theme}
 
     @property
     def native_value(self) -> str | None:
@@ -545,9 +550,8 @@ class RestrictionZoneLevelSensor(RestrictionsEntity, SensorEntity):
     _attr_options = ZONE_LEVEL_OPTIONS
 
     def __init__(self, coordinator: RestrictionsCoordinator, water_type: str):
-        super().__init__(coordinator, f"zone_level:{water_type}", "restriction_zone_level")
+        super().__init__(coordinator, f"zone_level:{water_type}", f"restriction_zone_level_{water_type.lower()}")
         self._water_type = water_type
-        self._attr_translation_placeholders = {"water_type": water_type}
 
     @property
     def native_value(self) -> str | None:
