@@ -12,7 +12,7 @@ from custom_components.hydrofrance.api.http import JsonClient
 async def test_custom_integration_manifest(hass):
     integration = await async_get_integration(hass, "hydrofrance")
     assert integration.domain == "hydrofrance"
-    assert integration.manifest["version"] == "0.6.1"
+    assert integration.manifest["version"] == "0.6.2"
 
 
 @pytest.mark.asyncio
