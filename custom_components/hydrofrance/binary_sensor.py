@@ -37,6 +37,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class SourceProblem(StationEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
 
     @property
     def available(self):

@@ -377,6 +377,7 @@ class RiverObservationDateSensor(RiverEntity, SensorEntity):
 class RiverSourceProblem(RiverEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
 
     @property
     def available(self):

@@ -330,6 +330,7 @@ class VigilanceHighestSensor(VigilanceEntity, SensorEntity):
 class VigilanceLastSuccessSensor(VigilanceEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: VigilanceCoordinator):
         super().__init__(coordinator, "collection:last_success", "vigilance_last_collection")
@@ -342,6 +343,7 @@ class VigilanceLastSuccessSensor(VigilanceEntity, SensorEntity):
 class VigilanceSourceProblem(VigilanceEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: VigilanceCoordinator):
         super().__init__(coordinator, "collection:source_unavailable", "source_unavailable")
@@ -355,6 +357,7 @@ class VigilanceSourceProblem(VigilanceEntity, BinarySensorEntity):
 class VigilanceStaleProblem(VigilanceEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: VigilanceCoordinator):
         super().__init__(coordinator, "collection:stale_data", "stale_data")

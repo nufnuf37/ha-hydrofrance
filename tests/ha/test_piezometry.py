@@ -915,3 +915,28 @@ async def test_freshness_timer_is_removed_on_unload(hass, freezer):
             async_fire_time_changed(hass)
             await hass.async_block_till_done()
             listeners.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.registry_defaults
+async def test_station_collection_diagnostics_are_disabled_by_default(hass):
+    """#246 lot B: the depth, elevation and measurement date stay enabled."""
+    client = AsyncMock()
+    client.latest.return_value = observation()
+    client.station_by_id.side_effect = ApiUnavailable("Reference data unavailable")
+    entry = MockConfigEntry(domain=DOMAIN, title="Test station", unique_id=STATION.bss_id, data={
+        "bss_id": STATION.bss_id, "code_bss": STATION.code_bss, "aquifer_codes": ["123AE05"],
+    })
+    entry.add_to_hass(hass)
+    with patch("custom_components.hydrofrance.runtime.create_client", return_value=client):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        registry = er.async_get(hass)
+        for key in ("source_unavailable", "stale_data"):
+            found = registry.async_get_entity_id("binary_sensor", DOMAIN, f"{STATION.bss_id}_{key}")
+            assert registry.async_get(found).disabled_by is er.RegistryEntryDisabler.INTEGRATION, key
+        for key in ("groundwater_depth", "groundwater_elevation", "last_observation"):
+            found = registry.async_get_entity_id("sensor", DOMAIN, f"{STATION.bss_id}_{key}")
+            assert registry.async_get(found).disabled_by is None, key
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()

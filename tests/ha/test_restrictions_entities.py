@@ -582,3 +582,55 @@ async def test_unload_keeps_answers_and_last_removal_releases_the_collector(hass
     await hass.config_entries.async_remove(tours.entry_id)
     await hass.async_block_till_done()
     assert RUNTIME_KEY not in hass.data
+
+
+@pytest.mark.registry_defaults
+async def test_collection_diagnostics_are_disabled_for_new_entities_only(hass, frozen):
+    """#246 lot B: new diagnostics start disabled; an existing one stays enabled."""
+    api = FakeVigiEau({RENNES: "zones_v2_rennes_particulier_full.json"})
+    rennes = place(RENNES, "Rennes", profile(themes=("Arroser",)))
+    s = sid(rennes)
+    registry = er.async_get(hass)
+    # Registered before 0.6.1 (the Langeais case): the default never applies again.
+    kept = registry.async_get_or_create("binary_sensor", DOMAIN, f"{s}:collection:source_unavailable")
+    await setup(hass, rennes, api)
+
+    assert registry.async_get(kept.entity_id).disabled_by is None
+    assert hass.states.get(kept.entity_id).state == "off"
+    for platform, key in (("binary_sensor", "stale_data"), ("sensor", "last_success")):
+        new = registry.async_get(entity(hass, platform, f"{s}:collection:{key}"))
+        assert new.disabled_by is er.RegistryEntryDisabler.INTEGRATION, key
+        assert hass.states.get(new.entity_id) is None
+    # The restriction entities themselves stay enabled.
+    for unique_id in (f"{s}:AEP:arroser", f"{s}:zone_level:AEP"):
+        assert registry.async_get(entity(hass, "sensor", unique_id)).disabled_by is None
+        assert state(hass, "sensor", unique_id) is not None
+
+
+@pytest.mark.registry_defaults
+async def test_unchecking_types_and_themes_removes_the_listed_entities(hass, frozen):
+    """The Langeais list (#246 lot B): 3 types x 14 themes down to tap water and 3 themes."""
+    from custom_components.hydrofrance.restrictions_profile import DEFAULT_THEMES, THEME_CATALOGUE
+
+    api = FakeVigiEau({RENNES: "zones_v2_rennes_particulier_full.json"})
+    rennes = place(RENNES, "Rennes", profile(water_types=("AEP", "SUP", "SOU"), themes=THEME_CATALOGUE))
+    registry = er.async_get(hass)
+    with patch(f"{FLOW}.create_vigieau_client", return_value=VigiEauClient(api)), \
+            patch(POLLING, side_effect=wall_clock_polling):
+        rennes.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(rennes.entry_id)
+        await hass.async_block_till_done()
+        s = sid(rennes)
+        before = {e.unique_id for e in er.async_entries_for_config_entry(registry, rennes.entry_id)}
+        assert len(before) == 14 * 3 + 3 + 3  # themes x types, levels, diagnostics: 48 as in Langeais
+
+        subentry = rennes.subentries[s]
+        hass.config_entries.async_update_subentry(
+            rennes, subentry, data={**subentry.data, "water_types": ["AEP"], "themes": list(DEFAULT_THEMES)})
+        await hass.async_block_till_done()
+    after = {e.unique_id for e in er.async_entries_for_config_entry(registry, rennes.entry_id)}
+    assert after == {
+        f"{s}:AEP:arroser", f"{s}:AEP:nettoyer", f"{s}:AEP:remplir_ou_vidanger", f"{s}:zone_level:AEP",
+        f"{s}:collection:source_unavailable", f"{s}:collection:stale_data", f"{s}:collection:last_success",
+    }
+    assert len(before - after) == 41
