@@ -80,6 +80,34 @@ def _keys(tree, prefix=""):
     return set().union(*(_keys(value, f"{prefix}/{key}") for key, value in tree.items())) | {prefix}
 
 
+class DeviceInfoTests(unittest.TestCase):
+    def test_device_infos_are_never_changed_after_construction(self):
+        """#244: device infos are dataclasses from HA 2026.12; item assignment breaks in 2027.12."""
+        import ast
+
+        offenders = []
+        for path in sorted((ROOT / "custom_components" / "hydrofrance").rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for function in ast.walk(tree):
+                if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                infos = {
+                    target.id
+                    for node in ast.walk(function) if isinstance(node, ast.Assign)
+                    and isinstance(node.value, ast.Call)
+                    and getattr(node.value.func, "id", None) == "DeviceInfo"
+                    for target in node.targets if isinstance(target, ast.Name)
+                }
+                for node in ast.walk(function):
+                    targets = node.targets if isinstance(node, ast.Assign) else (
+                        [node.target] if isinstance(node, ast.AugAssign) else [])
+                    for target in targets:
+                        if (isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name)
+                                and target.value.id in infos):
+                            offenders.append(f"{path.name}:{node.lineno}")
+        self.assertEqual(offenders, [])
+
+
 class TranslationTests(unittest.TestCase):
     def load(self, name):
         return json.loads((COMPONENT / name).read_text(encoding="utf-8"))
