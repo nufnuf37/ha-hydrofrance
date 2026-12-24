@@ -14,7 +14,7 @@ class ScaffoldTests(unittest.TestCase):
     def test_manifest(self):
         manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["domain"], COMPONENT.name)
-        self.assertEqual(manifest["version"], "0.6.0")
+        self.assertEqual(manifest["version"], "0.6.1")
         for key in ("documentation", "issue_tracker", "name", "codeowners"):
             self.assertTrue(manifest[key])
         self.assertEqual(manifest["iot_class"], "cloud_polling")
@@ -135,6 +135,43 @@ class DeviceInfoTests(unittest.TestCase):
                                 and target.value.id in infos):
                             offenders.append(f"{path.name}:{node.lineno}")
         self.assertEqual(offenders, [])
+
+
+class DiagnosticDefaultsTests(unittest.TestCase):
+    def test_only_collection_diagnostics_are_disabled_by_default(self):
+        """#246 lot B: source, freshness and last-collection diagnostics start disabled."""
+        import ast
+
+        disabled, diagnostic, bases = set(), set(), {}
+        for path in sorted((ROOT / "custom_components" / "hydrofrance").rglob("*.py")):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if not isinstance(node, ast.ClassDef):
+                    continue
+                bases[node.name] = {getattr(base, "id", None) for base in node.bases}
+                for item in node.body:
+                    if not (isinstance(item, ast.Assign) and len(item.targets) == 1
+                            and isinstance(item.targets[0], ast.Name)):
+                        continue
+                    name = item.targets[0].id
+                    if name == "_attr_entity_registry_enabled_default":
+                        self.assertIs(getattr(item.value, "value", None), False, node.name)
+                        disabled.add(node.name)
+                    elif name == "_attr_entity_category" and getattr(item.value, "attr", None) == "DIAGNOSTIC":
+                        diagnostic.add(node.name)
+        self.assertEqual(disabled, {
+            "SourceProblem", "RiverSourceProblem",
+            "RestrictionLastSuccessSensor", "RestrictionSourceProblem", "RestrictionStaleProblem",
+            "VigilanceLastSuccessSensor", "VigilanceSourceProblem", "VigilanceStaleProblem",
+        })
+        self.assertLessEqual(disabled, diagnostic)
+        # The stale problems of stations inherit the default of their source problem.
+        self.assertIn("SourceProblem", bases["StaleProblem"])
+        self.assertIn("RiverSourceProblem", bases["RiverStaleProblem"])
+        # Informative diagnostics stay enabled.
+        for kept in ("ObservationDateSensor", "RiverObservationDateSensor",
+                     "RiverZeroAltitudeSensor", "WaterResourceSensor"):
+            self.assertIn(kept, diagnostic)
+            self.assertNotIn(kept, disabled)
 
 
 class TranslationTests(unittest.TestCase):

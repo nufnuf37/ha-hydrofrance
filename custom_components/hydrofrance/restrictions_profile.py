@@ -40,6 +40,9 @@ THEME_CATALOGUE: tuple[str, ...] = (
     "Sécurité incendie",
     "Travaux et activités en cours d'eau",
 )
+# Pre-checked for a new profile (#246): the most common uses for a household
+# in the national survey of 17/12/2026. A reconfiguration keeps stored themes.
+DEFAULT_THEMES: tuple[str, ...] = ("Arroser", "Nettoyer", "Remplir ou vidanger")
 MAX_THEME_LENGTH = 200
 
 

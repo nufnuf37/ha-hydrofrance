@@ -34,6 +34,7 @@ from .const import (
     VIGILANCE_SUBENTRY_TYPE,
 )
 from .restrictions_profile import (
+    DEFAULT_THEMES,
     LookupOutcome,
     PointSource,
     in_force_themes,
@@ -219,7 +220,9 @@ class RestrictionSteps:
 
     async def async_step_restrictions_themes(self, user_input=None):
         defaults = getattr(self, "_defaults", {})
-        selected = tuple(defaults.get("themes", ()))
+        # A new profile starts from the usual household themes; a stored one
+        # keeps exactly its own choice.
+        selected = tuple(defaults["themes"]) if "themes" in defaults else DEFAULT_THEMES
         errors: dict[str, str] = {}
         if user_input is not None:
             themes = user_input.get("themes") or []
