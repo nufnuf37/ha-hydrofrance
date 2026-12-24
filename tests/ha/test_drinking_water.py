@@ -5,7 +5,9 @@ import csv
 from pathlib import Path
 from unittest.mock import patch
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hydrofrance.api.http import RateLimited
@@ -107,8 +109,13 @@ async def test_dis_networks_are_collected_one_at_a_time(hass):
                             2026: "https://static.data.gouv.fr/dis-2026-dept.zip"}),
         patch("custom_components.hydrofrance.drinking_water_ha.read_department", side_effect=read),
     ):
-        await asyncio.gather(*(hass.config_entries.async_setup(entry.entry_id) for entry in entries))
+        # Home Assistant sets up every entry of the domain with the integration,
+        # concurrently. Calling async_setup per entry in parallel raced with it
+        # (#251): OperationNotAllowed ended the patch block while setups were
+        # still running, which then reached the real catalogue (closed session).
+        assert await async_setup_component(hass, DOMAIN, {})
         await hass.async_block_till_done()
+    assert all(entry.state is ConfigEntryState.LOADED for entry in entries)
 
     assert sorted(calls) == sorted(["075000221", "075000222", "002001261"] * 2)
     assert max(seen_networks) == 1  # never two networks at once, across entries
