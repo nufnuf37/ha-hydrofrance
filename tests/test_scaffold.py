@@ -44,8 +44,18 @@ class ScaffoldTests(unittest.TestCase):
             source = re.search(r"(?m)^  source_url: (\S+)$", path.read_text(encoding="utf-8"))
             self.assertIsNotNone(source, relative)
             self.assertEqual(source.group(1), f"{public}/blob/main/{relative}")
-        for name in ("README.md", "CONTRIBUTING.md", "SECURITY.md", "hacs.json"):
-            self.assertNotIn("nufnuf.net", (ROOT / name).read_text(encoding="utf-8"), name)
+        public_files = ("README.md", "CONTRIBUTING.md", "SECURITY.md", "hacs.json", ".github/ISSUE_TEMPLATE/config.yml")
+        for name in public_files:
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertNotIn("nufnuf.net", text, name)
+            for owner, repo in re.findall(r"github\.com/([\w.-]+)/([\w.-]+)", text):
+                self.assertEqual((owner, repo), ("nufnuf37", "ha-hydrofrance"), name)
+            for owner, repo in re.findall(r"owner=([\w.-]+)&repository=([\w.-]+)", text):
+                self.assertEqual((owner, repo), ("nufnuf37", "ha-hydrofrance"), name)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for path in blueprints:
+            encoded = f"{public}/blob/main/{path.relative_to(ROOT).as_posix()}".replace(":", "%3A").replace("/", "%2F")
+            self.assertIn(f"blueprint_url={encoded}", readme, path.name)
         for path in (COMPONENT / "manifest.json", *blueprints):
             self.assertNotIn("nufnuf.net", path.read_text(encoding="utf-8"), path.name)
 

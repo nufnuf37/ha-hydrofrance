@@ -1,6 +1,6 @@
 # Distribution privée et compatibilité Home Assistant
 
-Le dépôt HydroFrance est privé et se distribue par copie d’une version taguée. La première version installée en production est `v0.5.0` (voir le [journal des changements](../CHANGELOG.md)).
+Depuis décembre 2026, le dépôt est public sur [GitHub](https://github.com/nufnuf37/ha-hydrofrance) et s’installe par HACS (voir le [README](../README.md)). Ce document décrit l’installation par copie d’une version taguée, utilisée par le mainteneur. La première version installée en production est `v0.5.0` (voir le [journal des changements](../CHANGELOG.md)).
 
 ## Installation privée d’une version
 
