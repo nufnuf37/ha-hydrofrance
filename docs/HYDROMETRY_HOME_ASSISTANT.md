@@ -25,20 +25,26 @@ Les identifiants d’entité ci-dessous sont ceux d’une instance configurée e
 | `river_flow` | `sensor.la_loire_a_tours_pont_mirabeau_debit` | Débit en m³/s. Il reste inconnu si la station ne publie pas de débit. |
 | `river_height_change_24h` | `sensor.la_loire_a_tours_pont_mirabeau_variation_de_hauteur_sur_24_h` | Écart en m avec la mesure la plus proche de 24 h plus tôt, à 30 min près. |
 | `river_flow_change_24h` | `sensor.la_loire_a_tours_pont_mirabeau_variation_de_debit_sur_24_h` | Écart en m³/s, calculé selon la même règle. |
+| `river_height_change_7d` | `sensor.la_loire_a_tours_pont_mirabeau_variation_de_hauteur_sur_7_jours` | Écart en m avec la mesure la plus proche de 7 jours plus tôt, à 30 min près (#247). |
+| `river_zero_altitude` | `sensor.la_loire_a_tours_pont_mirabeau_altitude_du_zero_de_lechelle` | Altitude en m du zéro de l’échelle, d’où partent les hauteurs (diagnostic). Indisponible si la station ne la publie pas. |
 | `river_last_observation` | `sensor.la_loire_a_tours_pont_mirabeau_derniere_mesure_de_la_riviere` | Date de la dernière mesure (diagnostic), avec le code de la station, le code du site et la rivière. |
 | `source_unavailable` | `binary_sensor.la_loire_a_tours_pont_mirabeau_source_indisponible` | Problème : la dernière collecte a échoué. |
 | `stale_data` | `binary_sensor.la_loire_a_tours_pont_mirabeau_donnees_obsoletes` | Problème : la dernière mesure dépasse le seuil de fraîcheur. |
 
 Attributs :
 - Hauteur et débit portent `measured_at`, `qualification`, `status` (par exemple « Brute ») et `method` (« Mesurée » pour la hauteur, « Calculée » pour un débit issu de la courbe de tarage).
-- Les variations portent `measured_at`, `reference_measured_at` et `covered_hours`, la période réellement couverte.
+- La hauteur porte aussi `height_reference` = `gauge_zero` (« Zéro de l’échelle »), et, si la station les publie, `zero_altitude_m` et `altitude_system_code`, le code brut Hub’Eau du système altimétrique (son libellé Sandre n’est pas qualifié).
+- Les variations portent `measured_at`, `reference_measured_at` et `covered_hours`, la période réellement couverte. Leur état est arrondi au millimètre ou au litre par seconde, la résolution de la source.
 - Toutes les entités portent l’attribution Hub’Eau – Service central Vigicrues (PHyC), Licence Ouverte Etalab.
 - L’appareil renvoie vers la fiche de la station sur l’Hydroportail.
 
 Comportement :
 - Hauteur et débit gardent chacun leur horodatage et leur fraîcheur. Une grandeur trop ancienne devient indisponible sans masquer l’autre.
 - La fraîcheur est réévaluée toutes les 5 minutes, même pendant une panne longue de la source.
-- Une variation est indisponible s’il n’existe pas de mesure à environ 24 h, sans estimation.
+- Une variation est indisponible s’il n’existe pas de mesure à environ 24 h (ou 7 jours), sans estimation.
+- La mesure de 7 jours plus tôt est lue par une petite requête à chaque nouvelle hauteur, l’altitude du zéro une fois au démarrage (nouvel essai toutes les 6 h en cas d’échec). Un échec de ces lectures ne rend indisponibles que la variation sur 7 jours ou l’altitude.
+
+Une hauteur négative n’est pas une erreur : l’échelle est posée au-dessus du fond, et son zéro peut être au-dessus de l’eau en étiage ou en eaux moyennes. Exemple du 24 décembre 2026 : la Loire à Langeais (K683002001) à −1,223 m, zéro de l’échelle à 34,509 m, en hausse de 0,17 m sur 7 jours. Pour suivre une crue, regarder les variations plutôt que le signe.
 - Hauteur, débit et variations sur 24 h ont la classe d’état `measurement` : Recorder compile des statistiques horaires (moyenne, minimum, maximum).
 
 Le diagnostic téléchargeable de l’entrée contient le code de la station, le code du site, la rivière, les options, l’état de collecte et, pour chaque grandeur, sa disponibilité, sa date et sa fraîcheur. Il ne contient aucune coordonnée.

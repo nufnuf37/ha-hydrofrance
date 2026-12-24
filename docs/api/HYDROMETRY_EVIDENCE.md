@@ -47,7 +47,7 @@ Toutes les réponses JSON utilisent l’enveloppe `count`, `first`, `prev`, `nex
 - **Qualité** : `code_qualification_obs` 16 « Non qualifiée » sur les données récentes, « Bonne » après expertise ; `code_statut` 4 « Brute », puis « Pré-validée ». Les valeurs récentes sont donc susceptibles d’être révisées dans la fenêtre d’un mois.
 - **Cadence** : 5 min sur les stations observées ; dernières données de la Loire à 12 h 00 et du Cher à 12 h 45 lors de la même requête. Le retard varie selon la station.
 - **Absence** : une station sans débit ne renvoie aucune ligne Q (aucune valeur nulle ni zéro). Une réponse vide ne distingue pas station fermée, station sans télémétrie et code inconnu ; le référentiel (`en_service`, `date_fermeture_station`) est la seule indication.
-- **Hauteurs négatives** : la hauteur est relative au zéro de l’échelle (`code_systeme_alti_serie` 31 observé). Une valeur négative est valide et ne doit pas être rejetée. Aucun exemple réel n’a été capturé dans cette campagne ; le cas sera couvert par une fixture synthétique explicitement marquée.
+- **Hauteurs négatives** : la hauteur est relative au zéro de l’échelle (`code_systeme_alti_serie` 31 observé). Une valeur négative est valide et ne doit pas être rejetée. Exemple réel du 24/12/2026 (#247) : la Loire à Langeais (K683002001) à −1 223 mm le 23/12 à 23 h 55 UTC. Le référentiel des stations publie l’altitude du zéro (`altitude_ref_alti_station` 34,509, `code_systeme_alti_site` 3) ; la Roumer à Langeais (K681000201) ne la publie pas (null). La table des codes de `code_systeme_alti_site` n’a pas été trouvée dans la documentation Hub’Eau ni Sandre : HydroFrance expose le code brut. Fixtures `stations_langeais.json` et `observations_tr_langeais_7d_window.json`.
 - **Pagination** : par curseur opaque (`cursor=` dans `next`), lecture séquentielle. HydroFrance ne suit pas le lien `next` : il construit ses requêtes bornées par dates et taille.
 
 ## Décision pour l’adaptateur / Adapter decision
@@ -55,6 +55,7 @@ Toutes les réponses JSON utilisent l’enveloppe `count`, `first`, `prev`, `nex
 - Dernière observation : une requête par station, `grandeur_hydro=H,Q`, `sort=desc`, fenêtre `date_debut_obs` de 26 h, `size` borné (≤ 1000). Elle sert aussi à la variation sur 24 h, sans second appel. Environ 600 lignes à 5 min, sous la limite de 2 Mo du transport.
 - Cadence par défaut proposée : 30 min (bornes 15–1 440 min) ; la source se met à jour toutes les 5 min, le coût par station reste un appel.
 - Les points d’une même grandeur gardent leur propre horodatage : H et Q ne sont pas supposés simultanés.
+- Variation sur 7 jours (#247) : une seconde requête bornée, `grandeur_hydro=H`, `date_debut_obs` et `date_fin_obs` à ± 30 min de l’instant visé, `size` ≤ 150. Vérifié le 24/12/2026 : 13 lignes à 5 min. Une fenêtre tronquée (`next` ou `count` supérieur) ne donne aucune référence. La fenêtre temps réel d’environ un mois couvre ces 7 jours.
 - `obs_elab` et l’historique au-delà d’un mois relèvent de la phase 7 et ne sont pas utilisés par la collecte temps réel.
 
 Decision: one bounded request per station (`grandeur_hydro=H,Q`, 26-hour window, descending) feeds both the latest values and the 24-hour change. H and Q keep separate timestamps. Default polling 30 minutes.
@@ -62,5 +63,5 @@ Decision: one bounded request per station (`grandeur_hydro=H,Q`, 26-hour window,
 ## Limites / Limits
 
 - Une seule campagne, depuis un poste ; pas de mesure de quota ni de comportement en cas de 429 ou de timeout.
-- Pas d’exemple réel de hauteur négative ni de station d’outre-mer.
+- Pas d’exemple réel de station d’outre-mer. Libellés de `code_systeme_alti_site` non qualifiés.
 - Le comportement des révisions (passage de « Brute » à « Pré-validée ») est observé sur un point, pas qualifié.

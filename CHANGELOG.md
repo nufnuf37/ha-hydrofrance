@@ -1,5 +1,16 @@
 # Journal des changements
 
+## 0.5.2 — 2026-12-24
+
+### Hydrométrie (#247)
+
+- Les hauteurs sont mesurées depuis le zéro de l’échelle : attribut `height_reference` et altitude du zéro (`zero_altitude_m`, `altitude_system_code`) sur la hauteur, nouveau capteur diagnostic « Altitude du zéro de l’échelle ». Une hauteur négative est valide.
+- Nouveau capteur « Variation de hauteur sur 7 jours » : écart avec la mesure la plus proche de 7 jours plus tôt, à 30 min près, jamais estimé.
+
+### Corrections
+
+- Variations de hauteur et de débit arrondies à la résolution de la source : l’état ne montre plus de résidu comme `0.0599999999999998`.
+
 ## 0.5.1 — 2026-12-19
 
 ### Corrections
