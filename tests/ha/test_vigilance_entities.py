@@ -300,3 +300,18 @@ async def test_place_without_vigilance_creates_no_vigicrues_runtime(hass, frozen
     entry = place()
     await setup(hass, entry, FakeVigicrues(real_bulletin()))
     assert RUNTIME_KEY not in hass.data
+
+
+@pytest.mark.registry_defaults
+async def test_collection_diagnostics_are_disabled_by_default(hass, frozen):
+    """#246 lot B: the section and highest-level sensors stay enabled."""
+    entry = place(vigilance())
+    await setup(hass, entry, FakeVigicrues(real_bulletin()))
+    s = sid(entry)
+    registry = er.async_get(hass)
+    for platform, key in (("binary_sensor", "source_unavailable"), ("binary_sensor", "stale_data"),
+                          ("sensor", "last_success")):
+        found = registry.async_get_entity_id(platform, DOMAIN, f"{s}:collection:{key}")
+        assert registry.async_get(found).disabled_by is er.RegistryEntryDisabler.INTEGRATION, key
+    assert state(hass, "sensor", f"{s}:highest_level").state == "green"
+    assert state(hass, "sensor", f"{s}:section:LC195").state == "green"

@@ -565,6 +565,7 @@ class RestrictionZoneLevelSensor(RestrictionsEntity, SensorEntity):
 class RestrictionLastSuccessSensor(RestrictionsEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: RestrictionsCoordinator):
         super().__init__(coordinator, "collection:last_success", "restriction_last_collection")
@@ -577,6 +578,7 @@ class RestrictionLastSuccessSensor(RestrictionsEntity, SensorEntity):
 class RestrictionSourceProblem(RestrictionsEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: RestrictionsCoordinator):
         super().__init__(coordinator, "collection:source_unavailable", "source_unavailable")
@@ -590,6 +592,7 @@ class RestrictionSourceProblem(RestrictionsEntity, BinarySensorEntity):
 class RestrictionStaleProblem(RestrictionsEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: RestrictionsCoordinator):
         super().__init__(coordinator, "collection:stale_data", "stale_data")

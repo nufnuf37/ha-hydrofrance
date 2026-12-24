@@ -25,6 +25,7 @@ from custom_components.hydrofrance.config_flow import HydroFranceConfigFlow
 from custom_components.hydrofrance.const import DOMAIN
 from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
 from custom_components.hydrofrance.restrictions_profile import (
+    DEFAULT_THEMES,
     THEME_CATALOGUE,
     home_fingerprint,
 )
@@ -107,6 +108,17 @@ def _themes(result):
     return [option["value"] for option in result["data_schema"].schema["themes"].config["options"]]
 
 
+def _default(result, name):
+    (key,) = [k for k in result["data_schema"].schema if k == name]
+    return key.default()
+
+
+def test_default_themes_are_household_uses_of_the_catalogue():
+    # #246 lot B: the three most common household uses, all in the catalogue.
+    assert DEFAULT_THEMES == ("Arroser", "Nettoyer", "Remplir ou vidanger")
+    assert set(DEFAULT_THEMES) <= set(THEME_CATALOGUE)
+
+
 def location_entry(code="37261", name="Tours", subentries=()):
     return MockConfigEntry(
         domain=DOMAIN, unique_id=f"location:{code}", title=f"{name}",
@@ -128,9 +140,13 @@ async def test_commune_without_restriction_creates_place_and_profile(hass):
     patches = patched(api)
     with patches[0], patches[1], patches[2], patches[3]:
         result = await _to_profile(hass, "37261")
+        # #246 lot B: tap water and a household profile are pre-selected.
+        assert _default(result, "water_types") == ["aep"]
+        assert _default(result, "profile") == "particulier"
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"profile": "particulier", "water_types": ["aep"]})
         assert result["step_id"] == "restrictions_themes"
+        assert _default(result, "themes") == list(DEFAULT_THEMES)
         assert result["description_placeholders"]["in_force"] == "—"
         assert result["description_placeholders"]["none"] == "AEP"
         assert result["description_placeholders"]["unknown"] == "—"
@@ -365,8 +381,11 @@ async def test_add_second_profile_and_refuse_duplicate(hass):
         result = await hass.config_entries.subentries.async_init(
             (entry.entry_id, "restrictions"), context={"source": config_entries.SOURCE_USER})
         assert result["step_id"] == "restrictions_profile"
+        assert _default(result, "water_types") == ["aep"]
         result = await hass.config_entries.subentries.async_configure(
             result["flow_id"], {"profile": "entreprise", "water_types": ["sou"]})
+        # A new subentry starts from the defaults, not from the existing profile.
+        assert _default(result, "themes") == list(DEFAULT_THEMES)
         result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"themes": ["ICPE"]})
         assert result["type"] is FlowResultType.CREATE_ENTRY
         result = await hass.config_entries.subentries.async_init(
@@ -408,6 +427,8 @@ async def test_reconfigure_profile_keeps_identity(hass):
         by_code.assert_awaited_once()
         # A theme that left every order stays offered, so it is never dropped silently.
         assert "Ancienne thématique" in _themes(result)
+        # The stored choice is pre-checked, never replaced by the defaults (#246 lot B).
+        assert sorted(_default(result, "themes")) == ["Ancienne thématique", "Arroser"]
         result = await hass.config_entries.subentries.async_configure(
             result["flow_id"], {"themes": ["Arroser"]})
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_successful"

@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 0.6.1 — 2026-12-24
+
+### Moins d’entités par défaut (#246, lot B)
+
+- Restrictions d’eau : un nouveau profil coche par défaut l’eau du robinet et les thèmes « Arroser », « Nettoyer » et « Remplir ou vidanger », les plus courants pour un particulier. Une reconfiguration garde les choix enregistrés.
+- Les diagnostics d’état de la collecte (« Source indisponible », « Données obsolètes », « Dernière collecte ») sont désactivés par défaut pour les entités **nouvellement créées** : source indisponible et données obsolètes pour la nappe et la rivière, les trois pour les restrictions et la vigilance. On les réactive dans Paramètres › Entités. Une entité déjà enregistrée garde son état actuel : rien ne change sur une installation existante.
+- La date de mesure, l’altitude du zéro de l’échelle et la ressource en eau restent actives.
+
 ## 0.6.0 — 2026-12-24
 
 ### Vocabulaire (#246, lot A)

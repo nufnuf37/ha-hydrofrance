@@ -6,6 +6,7 @@ Public station codes; observations are simulated around the real values of
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from homeassistant import config_entries
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -477,3 +478,19 @@ async def test_week_reference_is_not_requested_again_after_a_failure(hass):
     coordinator._height_7d_failed_at -= timedelta(minutes=31)
     await coordinator._read_week_reference(newer)
     assert client.reference_at.await_count == 4
+
+
+@pytest.mark.registry_defaults
+async def test_river_collection_diagnostics_are_disabled_by_default(hass):
+    """#246 lot B: source and freshness problems start disabled; dates and zero stay enabled."""
+    client = AsyncMock()
+    client.latest.side_effect = langeais_observation
+    client.station_by_code.return_value = langeais_station()
+    client.reference_at.return_value = None
+    await setup_langeais(hass, client)
+    registry = er.async_get(hass)
+    for key in ("source_unavailable", "stale_data"):
+        found = registry.async_get_entity_id("binary_sensor", DOMAIN, f"hydrometry:{LANGEAIS}:{key}")
+        assert registry.async_get(found).disabled_by is er.RegistryEntryDisabler.INTEGRATION, key
+    for key in ("river_height", "river_last_observation", "river_zero_altitude"):
+        assert registry.async_get(entity_id(hass, LANGEAIS, "sensor", key)).disabled_by is None, key
