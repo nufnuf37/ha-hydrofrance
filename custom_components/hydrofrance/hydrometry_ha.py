@@ -26,7 +26,8 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 
-from .api.hydrometry import HydrometryClient
+from .api.http import ApiError
+from .api.hydrometry import WEEK, HydrometricStation, HydrometryClient
 from .const import (
     CONF_SCAN_INTERVAL_MINUTES,
     CONF_STALE_HOURS,
@@ -44,6 +45,10 @@ RUNTIME_KEY = f"{DOMAIN}_hydrometry"
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 ATTRIBUTION = "Hub’Eau – Service central Vigicrues (PHyC), Licence Ouverte Etalab"
 HYDROPORTAIL_URL = "https://www.hydro.eaufrance.fr/stationhydro/{code}/fiche"
+# Heights are published relative to the gauge zero, not to the river bed (#247).
+HEIGHT_REFERENCE = "gauge_zero"
+STATION_RETRY = timedelta(hours=6)
+WEEK_REFERENCE_RETRY = timedelta(minutes=30)
 
 
 @dataclass
@@ -57,7 +62,8 @@ class HydrometryCoordinator(DataUpdateCoordinator[PollResult[HydrometricObservat
     """Refresh one river station from the shared, rate-limited collector."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry,
-                 polling: SharedPolling[HydrometricObservation]):
+                 polling: SharedPolling[HydrometricObservation],
+                 client: HydrometryClient | None = None):
         super().__init__(
             hass, _LOGGER, config_entry=entry,
             name="HydroFrance hydrometry", update_interval=timedelta(minutes=5),
@@ -65,6 +71,16 @@ class HydrometryCoordinator(DataUpdateCoordinator[PollResult[HydrometricObservat
         self.station = entry.data["code_station"]
         self.polling = polling
         self.collection_result: PollResult[HydrometricObservation] | None = None
+        self.client = client
+        # Gauge zero (station reference), read once and retried on failure.
+        self.zero_altitude_m: float | None = None
+        self.altitude_system_code: int | None = None
+        self._station_read_at: datetime | None = None
+        self._station_known = False
+        # Height closest to 7 days before the latest height, never estimated.
+        self.height_7d: HydrometricReading | None = None
+        self._height_7d_for: datetime | None = None
+        self._height_7d_failed_at: datetime | None = None
         self.apply_options(entry.options)
 
     def apply_options(self, options: Mapping[str, int]) -> None:
@@ -91,7 +107,53 @@ class HydrometryCoordinator(DataUpdateCoordinator[PollResult[HydrometricObservat
         self.collection_result = result
         if result.status not in ("ok", "empty"):
             raise UpdateFailed("River data source temporarily unavailable")
+        await self._read_station()
+        await self._read_week_reference(result.observation)
         return result
+
+    async def _read_station(self) -> None:
+        now = datetime.now(UTC)
+        if self.client is None or self._station_known or (
+            self._station_read_at is not None and now - self._station_read_at < STATION_RETRY
+        ):
+            return
+        self._station_read_at = now
+        try:
+            station = await self.client.station_by_code(self.station)
+        except (ApiError, ValueError) as err:
+            _LOGGER.debug("Station reference of %s not read: %s", self.station, err)
+            return
+        if not isinstance(station, HydrometricStation):
+            return
+        self._station_known = True
+        self.zero_altitude_m = station.zero_altitude_m
+        self.altitude_system_code = station.altitude_system_code
+
+    async def _read_week_reference(self, observation: HydrometricObservation | None) -> None:
+        """One small request per new height; a failure only affects the 7-day change."""
+        height = observation.height if observation else None
+        if height is None:
+            self.height_7d, self._height_7d_for = None, None
+            return
+        if self.client is None:
+            return
+        now = datetime.now(UTC)
+        if self._height_7d_for == height.measured_at and (
+            self._height_7d_failed_at is None or now - self._height_7d_failed_at < WEEK_REFERENCE_RETRY
+        ):
+            # Already read for this height, or failed recently: no request.
+            return
+        if self._height_7d_for != height.measured_at:
+            self.height_7d = None
+        self._height_7d_for = height.measured_at
+        try:
+            reference = await self.client.reference_at(self.station, "H", height.measured_at - WEEK)
+        except (ApiError, ValueError) as err:
+            self._height_7d_failed_at = now
+            _LOGGER.debug("7-day reference of %s not read: %s", self.station, err)
+            return
+        self._height_7d_failed_at = None
+        self.height_7d = reference if isinstance(reference, HydrometricReading) else None
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -122,7 +184,7 @@ async def setup_hydrometry_entry(hass: HomeAssistant, entry: ConfigEntry) -> boo
     runtime.entries.add(entry.entry_id)
     coordinator: HydrometryCoordinator | None = None
     try:
-        coordinator = HydrometryCoordinator(hass, entry, runtime.polling)
+        coordinator = HydrometryCoordinator(hass, entry, runtime.polling, runtime.client)
         entry.runtime_data = coordinator
         await coordinator.async_config_entry_first_refresh()
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -202,12 +264,18 @@ class RiverValueSensor(RiverEntity, SensorEntity):
         reading = self._reading()
         if reading is None:
             return None
-        attributes = {
+        attributes: dict[str, object] = {
             "measured_at": reading.measured_at.isoformat(),
             "qualification": reading.qualification,
             "status": reading.status,
             "method": reading.method,
         }
+        if self._quantity == "height":
+            attributes |= {
+                "height_reference": HEIGHT_REFERENCE,
+                "zero_altitude_m": self.coordinator.zero_altitude_m,
+                "altitude_system_code": self.coordinator.altitude_system_code,
+            }
         return {key: value for key, value in attributes.items() if value is not None}
 
 
@@ -234,7 +302,8 @@ class RiverChangeSensor(RiverValueSensor):
     @property
     def native_value(self):
         pair = self._pair()
-        return pair[0].value - pair[1].value if pair else None
+        # Source resolution is 1 mm and 1 l/s: no binary-float residue (#247).
+        return round(pair[0].value - pair[1].value, 3) if pair else None
 
     @property
     def extra_state_attributes(self):
@@ -246,6 +315,37 @@ class RiverChangeSensor(RiverValueSensor):
             "reference_measured_at": pair[1].measured_at.isoformat(),
             "covered_hours": round((pair[0].measured_at - pair[1].measured_at).total_seconds() / 3600, 2),
         }
+
+
+class RiverWeekChangeSensor(RiverChangeSensor):
+    """Height change against the reading closest to 7 days earlier (#247)."""
+
+    def _pair(self) -> tuple[HydrometricReading, HydrometricReading] | None:
+        observation = self.coordinator.observation
+        latest = observation.height if observation else None
+        reference = self.coordinator.height_7d
+        return (latest, reference) if latest and reference else None
+
+
+class RiverZeroAltitudeSensor(RiverEntity, SensorEntity):
+    """Altitude of the gauge zero, from which heights are measured (#247)."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_native_unit_of_measurement = UnitOfLength.METERS
+    _attr_suggested_display_precision = 3
+
+    @property
+    def available(self):
+        return self.coordinator.zero_altitude_m is not None
+
+    @property
+    def native_value(self):
+        return self.coordinator.zero_altitude_m
+
+    @property
+    def extra_state_attributes(self):
+        code = self.coordinator.altitude_system_code
+        return None if code is None else {"altitude_system_code": code}
 
 
 class RiverObservationDateSensor(RiverEntity, SensorEntity):
@@ -303,6 +403,8 @@ def river_sensors(coordinator: HydrometryCoordinator) -> list[SensorEntity]:
         RiverValueSensor(coordinator, "river_flow", "flow"),
         RiverChangeSensor(coordinator, "river_height_change_24h", "height"),
         RiverChangeSensor(coordinator, "river_flow_change_24h", "flow"),
+        RiverWeekChangeSensor(coordinator, "river_height_change_7d", "height"),
+        RiverZeroAltitudeSensor(coordinator, "river_zero_altitude"),
         RiverObservationDateSensor(coordinator, "river_last_observation"),
     ]
 

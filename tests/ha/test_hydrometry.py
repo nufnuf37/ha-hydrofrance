@@ -320,3 +320,160 @@ async def test_river_and_groundwater_entries_coexist(hass):
         assert await hass.config_entries.async_unload(loire.entry_id)
         assert float(hass.states.get(depth).state) == 24.153
         assert await hass.config_entries.async_unload(piezometer.entry_id)
+
+
+# --- #247: gauge zero, rounded changes, 7-day height change ----------------
+
+LANGEAIS = "K683002001"
+
+
+def langeais_station(altitude=34.509, code=3):
+    from custom_components.hydrofrance.api.hydrometry import HydrometricStation
+    return HydrometricStation(
+        LANGEAIS, LANGEAIS[:8], "La Loire à Langeais", "la Loire", "Langeais", "37123",
+        None, None, True, None, "STD", zero_altitude_m=altitude, altitude_system_code=code,
+    )
+
+
+def langeais_observation(code):
+    # Real values of 23-24 December 2026, heights below the gauge zero.
+    age, day = timedelta(minutes=10), timedelta(hours=24)
+    return HydrometricObservation(
+        code, datetime.now(UTC), reading(-1.227, age), reading(220.0, age),
+        reading(-1.287, age + day), reading(224.0, age + day),
+    )
+
+
+async def setup_langeais(hass, client):
+    langeais = entry(LANGEAIS, "La Loire à Langeais")
+    langeais.add_to_hass(hass)
+    with patch(CLIENT, return_value=client):
+        assert await hass.config_entries.async_setup(langeais.entry_id)
+        await hass.async_block_till_done()
+    return langeais
+
+
+async def test_gauge_zero_week_change_and_rounding(hass):
+    client = AsyncMock()
+    client.latest.side_effect = langeais_observation
+    client.station_by_code.return_value = langeais_station()
+
+    async def reference_at(code, quantity, target):
+        assert (code, quantity) == (LANGEAIS, "H")
+        return HydrometricReading(-1.393, target + timedelta(minutes=5), "Non qualifiée", "Brute", "Mesurée")
+
+    client.reference_at.side_effect = reference_at
+    langeais = await setup_langeais(hass, client)
+
+    def state(platform, key):
+        return hass.states.get(entity_id(hass, LANGEAIS, platform, key))
+
+    height = state("sensor", "river_height")
+    assert float(height.state) == -1.227
+    assert height.attributes["height_reference"] == "gauge_zero"
+    assert height.attributes["zero_altitude_m"] == 34.509
+    assert height.attributes["altitude_system_code"] == 3
+    # No binary-float residue such as 0.0599999999999998 in the state.
+    assert state("sensor", "river_height_change_24h").state == "0.06"
+    assert state("sensor", "river_flow_change_24h").state == "-4.0"
+    assert "height_reference" not in state("sensor", "river_flow").attributes
+    week = state("sensor", "river_height_change_7d")
+    assert week.state == "0.166"
+    assert week.attributes["unit_of_measurement"] == "m"
+    assert week.attributes["covered_hours"] == round(7 * 24 - 5 / 60, 2)
+    zero = state("sensor", "river_zero_altitude")
+    assert float(zero.state) == 34.509 and zero.attributes["altitude_system_code"] == 3
+    assert er.async_get(hass).async_get(zero.entity_id).entity_category == "diagnostic"
+
+    # A coordinator refresh without a new height reads neither reference again.
+    await langeais.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert client.reference_at.await_count == 1
+    assert client.station_by_code.await_count == 1
+
+
+async def test_existing_unique_ids_are_kept(hass):
+    client = AsyncMock()
+    client.latest.side_effect = langeais_observation
+    client.station_by_code.return_value = langeais_station()
+    client.reference_at.return_value = None
+    langeais = await setup_langeais(hass, client)
+    unique_ids = {
+        e.unique_id for e in er.async_entries_for_config_entry(er.async_get(hass), langeais.entry_id)
+    }
+    before = {f"hydrometry:{LANGEAIS}:{key}" for key in (
+        "river_height", "river_flow", "river_height_change_24h", "river_flow_change_24h",
+        "river_last_observation", "source_unavailable", "stale_data",
+    )}
+    added = {f"hydrometry:{LANGEAIS}:{key}" for key in ("river_height_change_7d", "river_zero_altitude")}
+    assert unique_ids == before | added
+
+
+async def test_week_and_station_failures_only_affect_their_entities(hass):
+    client = AsyncMock()
+    client.latest.side_effect = langeais_observation
+    client.station_by_code.side_effect = ApiUnavailable()
+    client.reference_at.side_effect = ApiUnavailable()
+    await setup_langeais(hass, client)
+
+    def state(key):
+        return hass.states.get(entity_id(hass, LANGEAIS, "sensor", key))
+
+    assert float(state("river_height").state) == -1.227
+    assert state("river_height").attributes["height_reference"] == "gauge_zero"
+    assert "zero_altitude_m" not in state("river_height").attributes
+    assert state("river_height_change_24h").state == "0.06"
+    assert state("river_height_change_7d").state == "unavailable"
+    assert state("river_zero_altitude").state == "unavailable"
+    assert hass.states.get(entity_id(hass, LANGEAIS, "binary_sensor", "source_unavailable")).state == "off"
+
+
+async def test_station_without_published_altitude(hass):
+    client = AsyncMock()
+    client.latest.side_effect = langeais_observation
+    client.station_by_code.return_value = langeais_station(altitude=None, code=None)
+    client.reference_at.return_value = None
+    await setup_langeais(hass, client)
+    zero = hass.states.get(entity_id(hass, LANGEAIS, "sensor", "river_zero_altitude"))
+    assert zero.state == "unavailable"
+    # Missing 7-day reference: unavailable, never a guessed change.
+    week = hass.states.get(entity_id(hass, LANGEAIS, "sensor", "river_height_change_7d"))
+    assert week.state == "unavailable"
+
+
+async def test_week_reference_is_not_requested_again_after_a_failure(hass):
+    """One request per new height; after a failure, a new try only after 30 min."""
+    client = AsyncMock()
+    client.latest.side_effect = langeais_observation
+    client.station_by_code.return_value = langeais_station()
+    client.reference_at.side_effect = ApiUnavailable()
+    langeais = await setup_langeais(hass, client)
+    coordinator = langeais.runtime_data
+    assert client.reference_at.await_count == 1
+    for _ in range(3):
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+    assert client.reference_at.await_count == 1
+
+    # A new height is read at once, even right after a failure.
+    newer = langeais_observation(LANGEAIS)
+    newer = HydrometricObservation(
+        LANGEAIS, newer.retrieved_at, reading(-1.220, timedelta(minutes=5)), newer.flow,
+        newer.height_24h, newer.flow_24h,
+    )
+    client.reference_at.side_effect = None
+    client.reference_at.return_value = reading(-1.393, timedelta(days=7, minutes=5))
+    await coordinator._read_week_reference(newer)
+    assert client.reference_at.await_count == 2
+    assert coordinator.height_7d is not None
+
+    # Same height after a failure: retried once the 30-minute delay has passed.
+    client.reference_at.side_effect = ApiUnavailable()
+    coordinator._height_7d_for = None
+    await coordinator._read_week_reference(newer)
+    assert client.reference_at.await_count == 3
+    await coordinator._read_week_reference(newer)
+    assert client.reference_at.await_count == 3
+    coordinator._height_7d_failed_at -= timedelta(minutes=31)
+    await coordinator._read_week_reference(newer)
+    assert client.reference_at.await_count == 4

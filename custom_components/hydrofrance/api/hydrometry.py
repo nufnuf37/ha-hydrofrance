@@ -19,6 +19,9 @@ BASE = "https://hubeau.eaufrance.fr/api/v2/hydrometrie"
 LATEST_WINDOW = timedelta(hours=26)
 LATEST_MAX_ROWS = 1000
 VARIATION_TOLERANCE = timedelta(minutes=30)
+WEEK = timedelta(days=7)
+# Readings around one past instant: a one-hour span, even at a 1-minute step.
+REFERENCE_MAX_ROWS = 150
 # Source units: H in millimetres, Q in litres per second.
 _SI_FACTOR = {"H": 0.001, "Q": 0.001}
 STATION_CODE = re.compile(r"^[A-Z0-9]{10}$")
@@ -38,6 +41,10 @@ class HydrometricStation:
     closed_at: str | None
     station_type: str | None
     distance_km: float | None = None
+    # Heights are measured from the gauge zero; its altitude, when published.
+    zero_altitude_m: float | None = None
+    # Raw Hub'Eau code of the altitude system; its Sandre labels are not qualified.
+    altitude_system_code: int | None = None
 
 
 def normalize_station_code(value: str) -> str:
@@ -49,6 +56,17 @@ def normalize_station_code(value: str) -> str:
 
 def _text(value: Any) -> str | None:
     return (value.strip() or None) if isinstance(value, str) else None
+
+
+def _altitude(value: Any) -> float | None:
+    """Gauge-zero altitude in metres; an absent or invalid value stays unknown."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return None
+    return float(value)
+
+
+def _system_code(value: Any) -> int | None:
+    return value if type(value) is int and value >= 0 else None
 
 
 def station_reference(row: dict[str, Any]) -> HydrometricStation:
@@ -76,6 +94,9 @@ def station_reference(row: dict[str, Any]) -> HydrometricStation:
         in_service=in_service if isinstance(in_service, bool) else None,
         closed_at=_text(row.get("date_fermeture_station")),
         station_type=_text(row.get("type_station")),
+        zero_altitude_m=(altitude := _altitude(row.get("altitude_ref_alti_station"))),
+        altitude_system_code=_system_code(row.get("code_systeme_alti_site"))
+        if altitude is not None else None,
     )
 
 
@@ -104,13 +125,21 @@ def parse_reading(row: dict[str, Any]) -> tuple[str, str, HydrometricReading] | 
         raise ApiResponseError("Invalid hydrometric observation") from exc
 
 
+def reference_near(
+    readings: list[HydrometricReading], target: datetime,
+) -> HydrometricReading | None:
+    """Pick the reading closest to target, within tolerance; never estimated."""
+    if not readings:
+        return None
+    best = min(readings, key=lambda r: (abs(r.measured_at - target), r.measured_at))
+    return best if abs(best.measured_at - target) <= VARIATION_TOLERANCE else None
+
+
 def reference_24h(readings: list[HydrometricReading]) -> HydrometricReading | None:
     """Pick the reading closest to 24 h before the latest, within tolerance."""
     if not readings:
         return None
-    target = readings[0].measured_at - timedelta(hours=24)
-    best = min(readings, key=lambda r: (abs(r.measured_at - target), r.measured_at))
-    return best if abs(best.measured_at - target) <= VARIATION_TOLERANCE else None
+    return reference_near(readings, readings[0].measured_at - timedelta(hours=24))
 
 
 def _label_rank(reading: HydrometricReading) -> tuple[bool, str, str, str]:
@@ -194,6 +223,48 @@ class HydrometryClient:
             height_24h=None if truncated else reference_24h(ordered["H"]),
             flow_24h=None if truncated else reference_24h(ordered["Q"]),
         )
+
+    async def reference_at(
+        self, code: str, quantity: str, target: datetime,
+    ) -> HydrometricReading | None:
+        """Read the value closest to one past instant (7-day change, #247).
+
+        One small request: only the readings within the tolerance around target.
+        """
+        code = normalize_station_code(code)
+        if quantity not in _SI_FACTOR:
+            raise ValueError("Invalid quantity")
+        if target.utcoffset() is None:
+            raise ValueError("Timestamp must be timezone aware")
+        target = target.astimezone(UTC)
+        payload = await self._http.get(BASE + "/observations_tr", {
+            "code_entite": code, "grandeur_hydro": quantity,
+            "date_debut_obs": (target - VARIATION_TOLERANCE).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "date_fin_obs": (target + VARIATION_TOLERANCE).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "sort": "desc", "size": REFERENCE_MAX_ROWS, "format": "json",
+        })
+        records = rows(payload)
+        count = payload.get("count")
+        if payload.get("next") or (type(count) is int and count > len(records)):
+            # A truncated span may miss the closest reading.
+            return None
+        readings: dict[datetime, HydrometricReading] = {}
+        for raw in records:
+            if raw.get("code_station") != code:
+                raise ApiResponseError("Upstream returned another station")
+            parsed = parse_reading(raw)
+            if parsed is None or parsed[1] != quantity:
+                continue
+            reading = parsed[2]
+            previous = readings.get(reading.measured_at)
+            if previous is not None:
+                # Same rule as the latest observation: a conflict is an error,
+                # the same value with other labels keeps the reviewed status.
+                if previous.value != reading.value:
+                    raise ApiResponseError("Conflicting observations at the same instant")
+                reading = max(previous, reading, key=_label_rank)
+            readings[reading.measured_at] = reading
+        return reference_near(list(readings.values()), target)
 
     async def discover(
         self, lat: float, lon: float, radius_km: float = 20, *,

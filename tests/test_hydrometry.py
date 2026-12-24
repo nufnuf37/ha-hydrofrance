@@ -229,6 +229,33 @@ class StationTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(station.in_service)
         self.assertEqual(session.calls[0][1]["code_station"], "K490003010")
 
+    async def test_real_gauge_zero_altitude_and_its_absence(self):
+        """#247: heights are relative to the gauge zero; its altitude when published."""
+        data = fixture("stations_langeais.json")["data"]
+        loire = next(r for r in data if r["code_station"] == "K683002001")
+        roumer = next(r for r in data if r["code_station"] == "K681000201")
+        api, _ = client(envelope([loire]))
+        station = await api.station_by_code("K683002001")
+        self.assertEqual(station.zero_altitude_m, 34.509)
+        self.assertEqual(station.altitude_system_code, 3)
+        api, _ = client(envelope([roumer]))
+        station = await api.station_by_code("K681000201")
+        self.assertIsNone(station.zero_altitude_m)
+        self.assertIsNone(station.altitude_system_code)
+
+    async def test_synthetic_invalid_altitude_stays_unknown(self):
+        base = {"code_station": "K683002001", "code_site": "K6830020"}
+        for altitude, code in ((True, 3), ("34.5", 3), (float("nan"), 3), (34.5, "3"), (34.5, -1)):
+            api, _ = client(envelope([{**base, "altitude_ref_alti_station": altitude,
+                                       "code_systeme_alti_site": code}]))
+            station = await api.station_by_code("K683002001")
+            if isinstance(altitude, float) and altitude == altitude:
+                self.assertEqual(station.zero_altitude_m, 34.5)
+                self.assertIsNone(station.altitude_system_code)
+            else:
+                self.assertIsNone(station.zero_altitude_m)
+                self.assertIsNone(station.altitude_system_code)
+
     async def test_unknown_and_ambiguous_station(self):
         api, _ = client(envelope([]))
         self.assertIsNone(await api.station_by_code("Z999999999"))
@@ -284,6 +311,65 @@ class PollingIdentityTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await polling.get("K490003010")).status, "unavailable")
         finally:
             await polling.close()
+
+
+
+class WeekReferenceTests(unittest.IsolatedAsyncioTestCase):
+    """#247: the height closest to 7 days earlier, read in one small request."""
+
+    TARGET = datetime(2026, 12, 17, tzinfo=UTC)
+
+    async def test_real_window_gives_the_closest_height(self):
+        api, session = client(Response(200, fixture("observations_tr_langeais_7d_window.json")))
+        reference = await api.reference_at("K683002001", "H", self.TARGET)
+        self.assertAlmostEqual(reference.value, -1.386)
+        self.assertEqual(reference.measured_at, self.TARGET)
+        url, params = session.calls[0]
+        self.assertEqual(url, "https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr")
+        self.assertEqual(params["grandeur_hydro"], "H")
+        self.assertEqual(params["date_debut_obs"], "2026-12-16T23:30:00Z")
+        self.assertEqual(params["date_fin_obs"], "2026-12-17T00:30:00Z")
+        self.assertLessEqual(params["size"], 150)
+
+    async def test_synthetic_outside_tolerance_or_empty_is_none(self):
+        target = NOW - timedelta(days=7)
+        api, _ = client(envelope([row("H", 7 * 24 * 60 + 31, -1393.0)]))
+        self.assertIsNone(await api.reference_at("K490003010", "H", target))
+        api, _ = client(envelope([]))
+        self.assertIsNone(await api.reference_at("K490003010", "H", target))
+
+    async def test_synthetic_truncated_window_is_none(self):
+        target = NOW - timedelta(days=7)
+        data = [row("H", 7 * 24 * 60, -1393.0)]
+        # Either signal alone is enough: a next page, or a larger count.
+        for payload in ({"count": 1, "next": "https://hubeau.eaufrance.fr/next", "data": data},
+                        {"count": 400, "next": None, "data": data}):
+            api, _ = client(Response(200, payload))
+            self.assertIsNone(await api.reference_at("K490003010", "H", target))
+
+    async def test_synthetic_same_instant_labels_and_conflicts(self):
+        target = NOW - timedelta(days=7)
+        raw = row("H", 7 * 24 * 60, -1393.0)
+        reviewed = {**raw, "libelle_statut": "Pré-validée"}
+        for rows_ in ([raw, reviewed], [reviewed, raw]):
+            api, _ = client(envelope(rows_))
+            self.assertEqual((await api.reference_at("K490003010", "H", target)).status, "Pré-validée")
+        api, _ = client(envelope([raw, {**raw, "resultat_obs": -1390.0}]))
+        with self.assertRaises(ApiResponseError):
+            await api.reference_at("K490003010", "H", target)
+
+    async def test_synthetic_other_station_and_quantity(self):
+        target = NOW - timedelta(days=7)
+        api, _ = client(envelope([row("H", 7 * 24 * 60, -1393.0, station="K671091001")]))
+        with self.assertRaises(ApiResponseError):
+            await api.reference_at("K490003010", "H", target)
+        api, _ = client(envelope([row("Q", 7 * 24 * 60, 200000.0)]))
+        self.assertIsNone(await api.reference_at("K490003010", "H", target))
+        api, _ = client()
+        with self.assertRaises(ValueError):
+            await api.reference_at("K490003010", "X", target)
+        with self.assertRaises(ValueError):
+            await api.reference_at("K490003010", "H", target.replace(tzinfo=None))
 
 
 if __name__ == "__main__":
