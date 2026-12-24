@@ -6,7 +6,15 @@ French public water data in Home Assistant: groundwater levels, rivers, drinking
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nufnuf37&repository=ha-hydrofrance&category=integration)
 
-<!-- Screenshots (docs/images/) will be added here. -->
+| River station | Groundwater |
+|---|---|
+| ![River station: height, flow, 24 h and 7-day variations, diagnostics](docs/images/river.png) | ![Piezometer: water table depth and altitude, diagnostics](docs/images/groundwater.png) |
+
+| Drought restrictions | Setup menu | Water use profile |
+|---|---|---|
+| <img src="docs/images/restrictions.png" alt="Restrictions per theme and water type" width="300"> | <img src="docs/images/setup_menu.png" alt="Setup menu: home, coordinates, municipality, BSS code, drinking water, river, place" width="300"> | <img src="docs/images/setup_restrictions.png" alt="Water use profile: individual, business, community, farm; tap, surface or ground water" width="300"> |
+
+*Screenshots from a French-language Home Assistant; station names are hidden.*
 
 ## What you get
 
