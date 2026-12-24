@@ -401,7 +401,7 @@ async def test_bss_declaration_confirmation_refused(hass):
 
 async def test_several_candidates_on_one_station_are_ambiguous(hass):
     flow_id, result = await _declare(
-        hass, "37018", "local_aquifer", "BSS999TEST", _piezometry(_real_station),
+        hass, "99018", "local_aquifer", "BSS999TEST", _piezometry(_real_station),
     )
     assert result["step_id"] == "resource_aquifers_ambiguous"
     assert result["description_placeholders"]["candidate_count"] == "4"

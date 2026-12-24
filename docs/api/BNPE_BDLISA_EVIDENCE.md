@@ -16,7 +16,7 @@ Le parcours UDI applique cette comparaison aux identifiants BSS modernes déclar
 |---|---|---|---|
 | BSS001HMAP | 04862X0003/FAEP | 123AE05 | un candidat, accepté ou refusé |
 | BSS000HYEN | 01194X0149/FEA7 | 139AC02 | avec BSS001HMAP : deux fiches, cas ambigu |
-| BSS999TEST | BSS999TEST/X | 121AB01, 121AB06, 121AB08, 121AB30 | une fiche, quatre candidats, cas ambigu |
+| BSS999TEST ([pseudonyme](../PRIVACY.md#stations-pseudonymisées--pseudonymised-stations)) | BSS999TEST/X | 121AB01, 121AB06, 121AB08, 121AB30 | une fiche, quatre candidats, cas ambigu |
 
 `BSS000ZZZZ` renvoie `count: 0` ([contrat API](../API_CONTRACTS.md)). Les tests HA simulent les appels avec ces réponses. Ils ne constituent pas une recette HA DEV. La confirmation reste une déclaration de l’utilisateur et ne prouve ni l’exploitation d’un ouvrage ni l’origine de l’eau distribuée.
 

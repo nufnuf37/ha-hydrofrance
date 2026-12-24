@@ -126,7 +126,7 @@ Trois niveaux de preuve sont distingués :
   - **Options** : 60 min / 12 h ont été relues dans le diagnostic, puis le retour à 30 min / 6 h a été vérifié. Les identifiants n’ont pas changé.
   - **Statistiques horaires** : relues le 16 décembre à 22 h 35 UTC par l’API WebSocket de Home Assistant (`recorder/statistics_during_period`), en lecture seule. Une statistique horaire existe pour la période de 15 h à 16 h UTC sur la hauteur (1,149 m), le débit (197 m³/s) et les deux variations (+0,149 m, +38 m³/s), avec moyenne, minimum et maximum égaux à ces valeurs. La date de dernière mesure n’en a pas, ce qui est normal pour un horodatage.
   - **Cartes natives** : le 16 décembre, le mainteneur a collé les trois cartes de ce guide (`entities`, `history-graph`, `statistics-graph`) dans un tableau de bord DEV. Il a confirmé qu’elles s’affichent correctement, avec les valeurs et unités attendues.
-  - **Redémarrage du conteneur DEV** : les 28 identifiants d’entités HydroFrance (rivière, deux piézomètres dont BSS999TEST, deux entrées UDI dont Paris) et les premiers points Recorder des 17 capteurs existants ont été retrouvés à l’identique. Les capteurs de rivière ont repris des valeurs numériques.
+  - **Redémarrage du conteneur DEV** : les 28 identifiants d’entités HydroFrance (rivière, deux piézomètres dont BSS999TEST ([pseudonyme](PRIVACY.md#stations-pseudonymisées--pseudonymised-stations)), deux entrées UDI dont Paris) et les premiers points Recorder des 17 capteurs existants ont été retrouvés à l’identique. Les capteurs de rivière ont repris des valeurs numériques.
 - **Non vérifié en réel** :
   - panne réelle de Hub’Eau : seule la panne simulée en CI est couverte ;
   - hauteur négative réelle ;

@@ -62,7 +62,7 @@ The [allocation profile](https://github.com/nufnuf37/ha-hydrofrance/actions/runs
 
 ### Français
 
-Sur HA DEV, utiliser BSS001HMAP (Bourgueil) comme station de test distincte de BSS999TEST. Importer du **4 novembre 2025 inclus au 9 décembre 2025 exclu**, en UTC. Utiliser une entrée de test dont la série externe ne contient pas de données plus récentes. Après confirmation du résultat d’import, ouvrir **Tendances de profondeur ADES** dans les options, puis activer les capteurs. Ce réglage recharge la station de test. Vérifier les trois entités sur la page de l’appareil.
+Sur HA DEV, utiliser BSS001HMAP (Bourgueil) comme station de test distincte de BSS999TEST ([pseudonyme](PRIVACY.md#stations-pseudonymisées--pseudonymised-stations)). Importer du **4 novembre 2025 inclus au 9 décembre 2025 exclu**, en UTC. Utiliser une entrée de test dont la série externe ne contient pas de données plus récentes. Après confirmation du résultat d’import, ouvrir **Tendances de profondeur ADES** dans les options, puis activer les capteurs. Ce réglage recharge la station de test. Vérifier les trois entités sur la page de l’appareil.
 
 Les cinq lots de sept jours interrogés le 4 décembre 2026 contiennent 35 observations admissibles, chacune dans une heure distincte. Un appel au lot du 18 au 25 novembre a expiré après 25 s avec `code_bss`, puis la lecture avec `bss_id` a abouti. Le minuit du 9 décembre est hors de la période. Les valeurs ci-dessous sont calculées à partir des réponses Hub’Eau. Le rendu dans Home Assistant reste à vérifier.
 

@@ -233,12 +233,12 @@ class StationTests(unittest.IsolatedAsyncioTestCase):
         """#247: heights are relative to the gauge zero; its altitude when published."""
         data = fixture("stations_example.json")["data"]
         loire = next(r for r in data if r["code_station"] == "Z990000001")
-        roumer = next(r for r in data if r["code_station"] == "Z990000101")
+        brook = next(r for r in data if r["code_station"] == "Z990000101")
         api, _ = client(envelope([loire]))
         station = await api.station_by_code("Z990000001")
         self.assertEqual(station.zero_altitude_m, 34.509)
         self.assertEqual(station.altitude_system_code, 3)
-        api, _ = client(envelope([roumer]))
+        api, _ = client(envelope([brook]))
         station = await api.station_by_code("Z990000101")
         self.assertIsNone(station.zero_altitude_m)
         self.assertIsNone(station.altitude_system_code)
