@@ -8,7 +8,7 @@ blueprint:
     explicitement « autorisé » juste après un état restreint connu. Aucune commande
     automatique (arrosage, pompe…) : à vous de décider. Opt-in (#60).
   domain: automation
-  source_url: https://gitea.nufnuf.net/jeremy/ha-hydrofrance/src/branch/main/blueprints/automation/hydrofrance/restrictions_usage.yaml
+  source_url: https://github.com/nufnuf37/ha-hydrofrance/blob/main/blueprints/automation/hydrofrance/restrictions_usage.yaml
   input:
     permission_entity:
       name: Entité d'usage

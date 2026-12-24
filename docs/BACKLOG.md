@@ -30,4 +30,4 @@ Contrats de source vérifiés si applicables, périmètre et dépendances explic
 ## Definition of Done
 Tests exécutés et résultats documentés, lint et CI selon configuration, prise en compte des erreurs et de la confidentialité, documentation et traductions pertinentes, revue avant fusion. Les limites non résolues doivent rester visibles. Une issue Epic n'est terminée que lorsque ses tickets nécessaires et sa recette sont validés.
 
-Les liens entre issues sont des références textuelles, non des sous-issues natives. Voir [les tickets](https://gitea.nufnuf.net/jeremy/ha-hydrofrance/issues) (importés de GitHub le 18 décembre 2026, numéros conservés).
+Les liens entre issues sont des références textuelles, non des sous-issues natives. Voir [les tickets de travail](https://gitea.nufnuf.net/jeremy/ha-hydrofrance/issues) (Gitea, réseau du mainteneur ; tickets publics sur [GitHub](https://github.com/nufnuf37/ha-hydrofrance/issues)) (importés de GitHub le 18 décembre 2026, numéros conservés).

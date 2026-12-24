@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security issue / Faille de sécurité
+    url: https://github.com/nufnuf37/ha-hydrofrance/security/advisories/new
+    about: Report privately, not in a public issue. / Signalement privé, pas dans un ticket public.

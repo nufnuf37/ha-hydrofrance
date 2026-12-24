@@ -1,4 +1,54 @@
-# ha-hydrofrance
-HydroFrance — The French water cycle observatory for Home Assistant. Groundwater, rivers, drinking water quality, drought restrictions and more.
+# HydroFrance for Home Assistant
 
-[Guide de contribution / Contributing](CONTRIBUTING.md) · [Feuille de route / Roadmap](docs/ROADMAP.md) · [Licence / License](LICENSE)
+French public water data in Home Assistant: groundwater levels, rivers, drinking water quality, drought restrictions and flood vigilance. Everything comes from official open data ([Hub'Eau](https://hubeau.eaufrance.fr), [Vigicrues](https://www.vigicrues.gouv.fr), [VigiEau](https://vigieau.gouv.fr)); no account, no API key, no cloud of ours.
+
+*Les données publiques de l'eau en France dans Home Assistant : nappes, rivières, qualité de l'eau du robinet, restrictions sécheresse et vigilance crues. Voir [le résumé en français](#en-français).*
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nufnuf37&repository=ha-hydrofrance&category=integration)
+
+<!-- Screenshots (docs/images/) will be added here. -->
+
+## What you get
+
+| Source | Entities |
+|---|---|
+| Groundwater (ADES piezometers) | Water table depth and altitude (NGF), 24 h / 7 d / 30 d trends, long-term statistics for history graphs |
+| Rivers (Hub'Eau hydrometry) | Water height and flow, 24 h and 7-day variations, gauge zero altitude |
+| Drinking water (SISE-Eaux) | Official ARS conclusion of the latest sanitary checks, microbiological and physico-chemical compliance of your distribution network |
+| Drought restrictions (VigiEau) | Whether watering, washing, filling a pool… is allowed, and the restriction level, for tap, surface and ground water |
+| Flood vigilance (Vigicrues) | Official vigilance level (green to red) of followed river sections |
+
+All setup is done in the UI (Settings › Devices & services › Add integration › HydroFrance): pick a municipality, a station or a network. Sensors never invent a value: when a source is down or stale, the entity becomes unavailable and a diagnostic tells why.
+
+## Installation
+
+**HACS (recommended).** HACS › ⋮ › Custom repositories › add `https://github.com/nufnuf37/ha-hydrofrance` with category *Integration*, or use the button above. Install *HydroFrance*, then restart Home Assistant.
+
+**Manual.** Copy `custom_components/hydrofrance` into your `config/custom_components/` folder and restart.
+
+Requires Home Assistant 2026.10.3 or newer.
+
+## Blueprints
+
+Opt-in notification blueprints; nothing is sent unless you create an automation from them. Transitions through *unknown* or *unavailable* never notify.
+
+| Blueprint | Import |
+|---|---|
+| Flood vigilance change | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnufnuf37%2Fha-hydrofrance%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhydrofrance%2Fvigilance_crues.yaml) |
+| Drought restriction change | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnufnuf37%2Fha-hydrofrance%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhydrofrance%2Frestrictions_usage.yaml) |
+
+## Documentation
+
+[Entity catalogue](docs/ENTITY_CATALOG.md) · [Configuration flow](docs/CONFIG_FLOW.md) · [Restrictions](docs/RESTRICTIONS.md) · [Flood vigilance](docs/VIGILANCE.md) · [Privacy](docs/PRIVACY.md) · [Changelog](CHANGELOG.md)
+
+## Contributing and support
+
+Issues and pull requests are welcome here; see [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [report privately](https://github.com/nufnuf37/ha-hydrofrance/security/advisories/new).
+
+Licensed under [Apache 2.0](LICENSE). Not affiliated with OFB, BRGM, SCHAPI or the French ministries publishing these data.
+
+## En français
+
+HydroFrance affiche dans Home Assistant les données publiques de l'eau : profondeur des nappes et tendances, hauteur et débit des rivières, contrôles sanitaires de l'eau du robinet, restrictions sécheresse (arroser, laver, remplir une piscine…) et vigilance crues. Tout se règle depuis l'interface, à partir d'une commune, d'une station ou d'un réseau. Aucune valeur n'est inventée : si une source est en panne ou périmée, l'entité passe indisponible.
+
+Installation par HACS (dépôt personnalisé `https://github.com/nufnuf37/ha-hydrofrance`, catégorie *Intégration*) ou par copie de `custom_components/hydrofrance`. Home Assistant 2026.10.3 minimum. Tickets et PR bienvenus ici, voir [CONTRIBUTING.md](CONTRIBUTING.md).

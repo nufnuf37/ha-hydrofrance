@@ -21,7 +21,7 @@ Le dépôt HydroFrance est privé et se distribue par copie d’une version tagu
 
 | Environnement | Preuve et portée |
 |---|---|
-| Home Assistant Core 2026.10.3 et 2026.10.4, Python 3.14 | Tests natifs de la CI [Gitea Actions](https://gitea.nufnuf.net/jeremy/ha-hydrofrance/actions) sur les deux versions (API simulées) et recette de déploiement sur HA DEV. |
+| Home Assistant Core 2026.10.3 et 2026.10.4, Python 3.14 | Tests natifs de la CI Gitea Actions (instance du mainteneur) sur les deux versions (API simulées) et recette de déploiement sur HA DEV. |
 | Python 3.14 (sans HA) | Les contrôles hors ligne ne chargent pas Home Assistant. |
 | Autres versions Home Assistant / modes d’installation | Non établis. |
 

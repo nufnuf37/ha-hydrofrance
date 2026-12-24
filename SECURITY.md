@@ -1,8 +1,8 @@
 # Signalement de sécurité / Security reporting
 
-Contacter le mainteneur par un canal privé déjà établi. Indiquer le commit, la version Home Assistant, le comportement observé et des étapes de reproduction avec des données synthétiques ou publiques. Expurger les secrets, coordonnées privées, URL internes et diagnostics bruts. Attendre la réponse du mainteneur avant toute diffusion. Voir la [politique de confidentialité](docs/PRIVACY.md).
+Signaler en privé par [GitHub](https://github.com/nufnuf37/ha-hydrofrance/security/advisories/new) (« Report a vulnerability »), jamais dans un ticket public. Indiquer le commit, la version Home Assistant, le comportement observé et des étapes de reproduction avec des données synthétiques ou publiques. Expurger les secrets, coordonnées privées, URL internes et diagnostics bruts. Attendre la réponse du mainteneur avant toute diffusion. Voir la [politique de confidentialité](docs/PRIVACY.md).
 
-Use an established private channel to contact the maintainer. Include the commit, Home Assistant version, observed behaviour and reproduction steps using synthetic or public data. Remove secrets, private coordinates, internal URLs and raw diagnostics. Wait for the maintainer’s response before sharing the report. See the [privacy policy](docs/PRIVACY.md).
+Report privately through [GitHub](https://github.com/nufnuf37/ha-hydrofrance/security/advisories/new) (“Report a vulnerability”), never in a public issue. Include the commit, Home Assistant version, observed behaviour and reproduction steps using synthetic or public data. Remove secrets, private coordinates, internal URLs and raw diagnostics. Wait for the maintainer’s response before sharing the report. See the [privacy policy](docs/PRIVACY.md).
 
 ## Mesures en place et risques résiduels / Measures and residual risks
 
@@ -15,9 +15,9 @@ Mesures en place :
 
 Risques résiduels :
 - L’image `hassfest` n’est pas figée par empreinte.
-- Dépôt privé : validation HACS officielle impossible (contrôle local à la place) et pas de protection de branche (#93).
+- Miroir GitHub public sans CI : la validation HACS officielle se lance à la main à chaque publication (contrôle local en CI) ; la protection de branche est sur Gitea seulement, le miroir devant pouvoir écraser GitHub (#93).
 - Mémoire DIS mesurée sur un poste DEV, pas sur Raspberry Pi ni HA Green ; le démarrage de plusieurs entrées DIS est sérialisé, donc plus lent.
 - Les causes chaînées d’une erreur restent citées par `repr()` et peuvent contenir du texte amont non nettoyé.
 - Pas encore de recherche de secrets (gitleaks) en CI ; règles `ruff S` prévues à #202 ; analyse complète avant la v1.0.0 (#204).
 
-In short: HTTPS with per-client host allowlists, bounded responses, vetted upstream links, sanitised upstream error text, serialised DIS collection and pinned CI actions. Residual risks: unpinned hassfest image, no official HACS check or branch protection while private, memory measured on a DEV host only, no secret scanning in CI yet.
+In short: HTTPS with per-client host allowlists, bounded responses, vetted upstream links, sanitised upstream error text, serialised DIS collection and pinned CI actions. Residual risks: unpinned hassfest image, official HACS check run by hand on the public mirror, memory measured on a DEV host only, no secret scanning in CI yet.

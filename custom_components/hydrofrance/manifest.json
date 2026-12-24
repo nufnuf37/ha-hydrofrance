@@ -3,13 +3,13 @@
   "name": "HydroFrance",
   "after_dependencies": ["recorder"],
   "codeowners": [
-    "@jeremy"
+    "@nufnuf37"
   ],
   "config_flow": true,
-  "documentation": "https://gitea.nufnuf.net/jeremy/ha-hydrofrance",
+  "documentation": "https://github.com/nufnuf37/ha-hydrofrance",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://gitea.nufnuf.net/jeremy/ha-hydrofrance/issues",
+  "issue_tracker": "https://github.com/nufnuf37/ha-hydrofrance/issues",
   "requirements": [],
   "version": "0.6.0"
 }
