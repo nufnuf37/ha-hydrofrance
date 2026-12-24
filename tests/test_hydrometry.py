@@ -313,9 +313,6 @@ class PollingIdentityTests(unittest.IsolatedAsyncioTestCase):
             await polling.close()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class WeekReferenceTests(unittest.IsolatedAsyncioTestCase):
     """#247: the height closest to 7 days earlier, read in one small request."""
@@ -343,10 +340,23 @@ class WeekReferenceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_synthetic_truncated_window_is_none(self):
         target = NOW - timedelta(days=7)
-        payload = {"count": 400, "next": "https://hubeau.eaufrance.fr/next", "data": [
-            row("H", 7 * 24 * 60, -1393.0)]}
-        api, _ = client(Response(200, payload))
-        self.assertIsNone(await api.reference_at("K490003010", "H", target))
+        data = [row("H", 7 * 24 * 60, -1393.0)]
+        # Either signal alone is enough: a next page, or a larger count.
+        for payload in ({"count": 1, "next": "https://hubeau.eaufrance.fr/next", "data": data},
+                        {"count": 400, "next": None, "data": data}):
+            api, _ = client(Response(200, payload))
+            self.assertIsNone(await api.reference_at("K490003010", "H", target))
+
+    async def test_synthetic_same_instant_labels_and_conflicts(self):
+        target = NOW - timedelta(days=7)
+        raw = row("H", 7 * 24 * 60, -1393.0)
+        reviewed = {**raw, "libelle_statut": "Pré-validée"}
+        for rows_ in ([raw, reviewed], [reviewed, raw]):
+            api, _ = client(envelope(rows_))
+            self.assertEqual((await api.reference_at("K490003010", "H", target)).status, "Pré-validée")
+        api, _ = client(envelope([raw, {**raw, "resultat_obs": -1390.0}]))
+        with self.assertRaises(ApiResponseError):
+            await api.reference_at("K490003010", "H", target)
 
     async def test_synthetic_other_station_and_quantity(self):
         target = NOW - timedelta(days=7)
@@ -360,3 +370,7 @@ class WeekReferenceTests(unittest.IsolatedAsyncioTestCase):
             await api.reference_at("K490003010", "X", target)
         with self.assertRaises(ValueError):
             await api.reference_at("K490003010", "H", target.replace(tzinfo=None))
+
+
+if __name__ == "__main__":
+    unittest.main()

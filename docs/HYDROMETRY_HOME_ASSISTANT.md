@@ -42,10 +42,10 @@ Comportement :
 - Hauteur et débit gardent chacun leur horodatage et leur fraîcheur. Une grandeur trop ancienne devient indisponible sans masquer l’autre.
 - La fraîcheur est réévaluée toutes les 5 minutes, même pendant une panne longue de la source.
 - Une variation est indisponible s’il n’existe pas de mesure à environ 24 h (ou 7 jours), sans estimation.
-- La mesure de 7 jours plus tôt est lue par une petite requête à chaque nouvelle hauteur, l’altitude du zéro une fois au démarrage (nouvel essai toutes les 6 h en cas d’échec). Un échec de ces lectures ne rend indisponibles que la variation sur 7 jours ou l’altitude.
+- La mesure de 7 jours plus tôt est lue par une petite requête à chaque nouvelle hauteur, l’altitude du zéro une fois au démarrage (nouvel essai toutes les 6 h en cas d’échec ; 30 min pour la mesure de 7 jours plus tôt). Un échec de ces lectures ne rend indisponibles que la variation sur 7 jours ou l’altitude.
 
 Une hauteur négative n’est pas une erreur : l’échelle est posée au-dessus du fond, et son zéro peut être au-dessus de l’eau en étiage ou en eaux moyennes. Exemple du 24 décembre 2026 : la Loire à Langeais (K683002001) à −1,223 m, zéro de l’échelle à 34,509 m, en hausse de 0,17 m sur 7 jours. Pour suivre une crue, regarder les variations plutôt que le signe.
-- Hauteur, débit et variations sur 24 h ont la classe d’état `measurement` : Recorder compile des statistiques horaires (moyenne, minimum, maximum).
+- Hauteur, débit, variations sur 24 h et variation sur 7 jours ont la classe d’état `measurement` : Recorder compile des statistiques horaires (moyenne, minimum, maximum).
 
 Le diagnostic téléchargeable de l’entrée contient le code de la station, le code du site, la rivière, les options, l’état de collecte et, pour chaque grandeur, sa disponibilité, sa date et sa fraîcheur. Il ne contient aucune coordonnée.
 

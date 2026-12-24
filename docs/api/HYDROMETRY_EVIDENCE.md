@@ -53,7 +53,7 @@ Toutes les réponses JSON utilisent l’enveloppe `count`, `first`, `prev`, `nex
 ## Décision pour l’adaptateur / Adapter decision
 
 - Dernière observation : une requête par station, `grandeur_hydro=H,Q`, `sort=desc`, fenêtre `date_debut_obs` de 26 h, `size` borné (≤ 1000). Elle sert aussi à la variation sur 24 h, sans second appel. Environ 600 lignes à 5 min, sous la limite de 2 Mo du transport.
-- Cadence par défaut proposée : 30 min (bornes 15–1 440 min) ; la source se met à jour toutes les 5 min, le coût par station reste un appel.
+- Cadence par défaut proposée : 30 min (bornes 15–1 440 min) ; la source se met à jour toutes les 5 min, la collecte principale coûte un appel par station, plus une petite requête pour la variation sur 7 jours à chaque nouvelle hauteur (#247).
 - Les points d’une même grandeur gardent leur propre horodatage : H et Q ne sont pas supposés simultanés.
 - Variation sur 7 jours (#247) : une seconde requête bornée, `grandeur_hydro=H`, `date_debut_obs` et `date_fin_obs` à ± 30 min de l’instant visé, `size` ≤ 150. Vérifié le 24/12/2026 : 13 lignes à 5 min. Une fenêtre tronquée (`next` ou `count` supérieur) ne donne aucune référence. La fenêtre temps réel d’environ un mois couvre ces 7 jours.
 - `obs_elab` et l’historique au-delà d’un mois relèvent de la phase 7 et ne sont pas utilisés par la collecte temps réel.

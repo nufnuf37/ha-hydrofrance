@@ -48,6 +48,7 @@ HYDROPORTAIL_URL = "https://www.hydro.eaufrance.fr/stationhydro/{code}/fiche"
 # Heights are published relative to the gauge zero, not to the river bed (#247).
 HEIGHT_REFERENCE = "gauge_zero"
 STATION_RETRY = timedelta(hours=6)
+WEEK_REFERENCE_RETRY = timedelta(minutes=30)
 
 
 @dataclass
@@ -79,6 +80,7 @@ class HydrometryCoordinator(DataUpdateCoordinator[PollResult[HydrometricObservat
         # Height closest to 7 days before the latest height, never estimated.
         self.height_7d: HydrometricReading | None = None
         self._height_7d_for: datetime | None = None
+        self._height_7d_failed_at: datetime | None = None
         self.apply_options(entry.options)
 
     def apply_options(self, options: Mapping[str, int]) -> None:
@@ -133,16 +135,25 @@ class HydrometryCoordinator(DataUpdateCoordinator[PollResult[HydrometricObservat
         if height is None:
             self.height_7d, self._height_7d_for = None, None
             return
-        if self.client is None or self._height_7d_for == height.measured_at:
+        if self.client is None:
             return
-        self.height_7d = None
+        now = datetime.now(UTC)
+        if self._height_7d_for == height.measured_at and (
+            self._height_7d_failed_at is None or now - self._height_7d_failed_at < WEEK_REFERENCE_RETRY
+        ):
+            # Already read for this height, or failed recently: no request.
+            return
+        if self._height_7d_for != height.measured_at:
+            self.height_7d = None
+        self._height_7d_for = height.measured_at
         try:
             reference = await self.client.reference_at(self.station, "H", height.measured_at - WEEK)
         except (ApiError, ValueError) as err:
+            self._height_7d_failed_at = now
             _LOGGER.debug("7-day reference of %s not read: %s", self.station, err)
             return
+        self._height_7d_failed_at = None
         self.height_7d = reference if isinstance(reference, HydrometricReading) else None
-        self._height_7d_for = height.measured_at
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:

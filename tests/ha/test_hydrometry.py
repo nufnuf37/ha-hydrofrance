@@ -439,3 +439,41 @@ async def test_station_without_published_altitude(hass):
     # Missing 7-day reference: unavailable, never a guessed change.
     week = hass.states.get(entity_id(hass, LANGEAIS, "sensor", "river_height_change_7d"))
     assert week.state == "unavailable"
+
+
+async def test_week_reference_is_not_requested_again_after_a_failure(hass):
+    """One request per new height; after a failure, a new try only after 30 min."""
+    client = AsyncMock()
+    client.latest.side_effect = langeais_observation
+    client.station_by_code.return_value = langeais_station()
+    client.reference_at.side_effect = ApiUnavailable()
+    langeais = await setup_langeais(hass, client)
+    coordinator = langeais.runtime_data
+    assert client.reference_at.await_count == 1
+    for _ in range(3):
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+    assert client.reference_at.await_count == 1
+
+    # A new height is read at once, even right after a failure.
+    newer = langeais_observation(LANGEAIS)
+    newer = HydrometricObservation(
+        LANGEAIS, newer.retrieved_at, reading(-1.220, timedelta(minutes=5)), newer.flow,
+        newer.height_24h, newer.flow_24h,
+    )
+    client.reference_at.side_effect = None
+    client.reference_at.return_value = reading(-1.393, timedelta(days=7, minutes=5))
+    await coordinator._read_week_reference(newer)
+    assert client.reference_at.await_count == 2
+    assert coordinator.height_7d is not None
+
+    # Same height after a failure: retried once the 30-minute delay has passed.
+    client.reference_at.side_effect = ApiUnavailable()
+    coordinator._height_7d_for = None
+    await coordinator._read_week_reference(newer)
+    assert client.reference_at.await_count == 3
+    await coordinator._read_week_reference(newer)
+    assert client.reference_at.await_count == 3
+    coordinator._height_7d_failed_at -= timedelta(minutes=31)
+    await coordinator._read_week_reference(newer)
+    assert client.reference_at.await_count == 4
