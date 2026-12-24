@@ -428,7 +428,7 @@ async def test_reconfigure_profile_keeps_identity(hass):
         # A theme that left every order stays offered, so it is never dropped silently.
         assert "Ancienne thématique" in _themes(result)
         # The stored choice is pre-checked, never replaced by the defaults (#246 lot B).
-        assert set(_default(result, "themes")) == {"Arroser", "Ancienne thématique"}
+        assert sorted(_default(result, "themes")) == ["Ancienne thématique", "Arroser"]
         result = await hass.config_entries.subentries.async_configure(
             result["flow_id"], {"themes": ["Arroser"]})
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_successful"

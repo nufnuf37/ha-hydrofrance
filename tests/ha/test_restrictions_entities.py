@@ -589,13 +589,20 @@ async def test_collection_diagnostics_are_disabled_for_new_entities_only(hass, f
     """#246 lot B: new diagnostics start disabled; an existing one stays enabled."""
     api = FakeVigiEau({RENNES: "zones_v2_rennes_particulier_full.json"})
     rennes = place(RENNES, "Rennes", profile(themes=("Arroser",)))
+    rennes.add_to_hass(hass)
     s = sid(rennes)
     registry = er.async_get(hass)
     # Registered before 0.6.1 (the Langeais case): the default never applies again.
-    kept = registry.async_get_or_create("binary_sensor", DOMAIN, f"{s}:collection:source_unavailable")
-    await setup(hass, rennes, api)
+    kept = registry.async_get_or_create(
+        "binary_sensor", DOMAIN, f"{s}:collection:source_unavailable",
+        config_entry=rennes, config_subentry_id=s)
+    with patch(f"{FLOW}.create_vigieau_client", return_value=VigiEauClient(api)), \
+            patch(POLLING, side_effect=wall_clock_polling):
+        assert await hass.config_entries.async_setup(rennes.entry_id)
+        await hass.async_block_till_done()
 
-    assert registry.async_get(kept.entity_id).disabled_by is None
+    after = registry.async_get(kept.entity_id)
+    assert after.id == kept.id and after.disabled_by is None
     assert hass.states.get(kept.entity_id).state == "off"
     for platform, key in (("binary_sensor", "stale_data"), ("sensor", "last_success")):
         new = registry.async_get(entity(hass, platform, f"{s}:collection:{key}"))
@@ -621,7 +628,8 @@ async def test_unchecking_types_and_themes_removes_the_listed_entities(hass, fro
         assert await hass.config_entries.async_setup(rennes.entry_id)
         await hass.async_block_till_done()
         s = sid(rennes)
-        before = {e.unique_id for e in er.async_entries_for_config_entry(registry, rennes.entry_id)}
+        entries = {e.unique_id: e for e in er.async_entries_for_config_entry(registry, rennes.entry_id)}
+        before = set(entries)
         assert len(before) == 14 * 3 + 3 + 3  # themes x types, levels, diagnostics: 48 as in Langeais
 
         subentry = rennes.subentries[s]
@@ -634,3 +642,6 @@ async def test_unchecking_types_and_themes_removes_the_listed_entities(hass, fro
         f"{s}:collection:source_unavailable", f"{s}:collection:stale_data", f"{s}:collection:last_success",
     }
     assert len(before - after) == 41
+    # Same registry entries and enabled state: nothing was removed then recreated.
+    for kept in er.async_entries_for_config_entry(registry, rennes.entry_id):
+        assert (kept.id, kept.disabled_by) == (entries[kept.unique_id].id, entries[kept.unique_id].disabled_by)

@@ -1,7 +1,20 @@
 """Enable local custom integrations in the isolated HA test runtime."""
-from unittest.mock import PropertyMock, patch
+from contextlib import ExitStack
+from unittest.mock import patch
 
 import pytest
+
+# Collection diagnostics disabled by default since #246 lot B (module, class).
+DISABLED_BY_DEFAULT = (
+    ("binary_sensor", "SourceProblem"),
+    ("hydrometry_ha", "RiverSourceProblem"),
+    ("restrictions_ha", "RestrictionLastSuccessSensor"),
+    ("restrictions_ha", "RestrictionSourceProblem"),
+    ("restrictions_ha", "RestrictionStaleProblem"),
+    ("vigilance_ha", "VigilanceLastSuccessSensor"),
+    ("vigilance_ha", "VigilanceSourceProblem"),
+    ("vigilance_ha", "VigilanceStaleProblem"),
+)
 
 
 @pytest.fixture(autouse=True)
@@ -11,14 +24,19 @@ def auto_enable_custom_integrations(enable_custom_integrations):
 
 @pytest.fixture(autouse=True)
 def diagnostics_enabled_by_default(request):
-    """Create every entity enabled, so tests can read diagnostic states.
+    """Create the collection diagnostics enabled, so tests can read their states.
 
-    Collection diagnostics are disabled by default since #246 lot B. Tests
-    marked ``registry_defaults`` keep the real defaults to check that choice.
+    Only the HydroFrance classes listed above are patched; every other entity
+    keeps its own default. Tests marked ``registry_defaults`` keep the real
+    defaults to check that choice.
     """
     if request.node.get_closest_marker("registry_defaults"):
         yield
         return
-    with patch("homeassistant.helpers.entity.Entity.entity_registry_enabled_default",
-               new_callable=PropertyMock, return_value=True):
+    import importlib
+
+    with ExitStack() as stack:
+        for module, name in DISABLED_BY_DEFAULT:
+            cls = getattr(importlib.import_module(f"custom_components.hydrofrance.{module}"), name)
+            stack.enter_context(patch.object(cls, "_attr_entity_registry_enabled_default", True))
         yield
