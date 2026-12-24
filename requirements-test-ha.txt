@@ -1,1 +1,4 @@
 pytest-homeassistant-custom-component==0.13.375
+# HA 2026.10 (composant bluetooth) exige habluetooth==7.1.2 ; la 10.0.0 du 20/12/2026
+# n'a plus util.recover_adapter, que la fixture de pytest-HACC patche.
+habluetooth==7.1.2
