@@ -1,5 +1,21 @@
 # Journal des changements
 
+## 0.6.8 — 2026-12-25
+
+### Nouveauté
+
+- Nouveau premier choix du menu, « Mon domicile (recommandé) » : il configure en un seul parcours la nappe proche, la station de rivière proche, l'eau du robinet, les restrictions d'eau et la vigilance crues du domicile Home Assistant (#246, lot D). On coche les modules, une étape d'attente lance les recherches en parallèle, puis un seul récapitulatif propose les résultats de chaque module.
+  - La station de nappe et la station de rivière les plus proches, pas encore configurées, sont présélectionnées, sauf si une station proche du même module est déjà suivie : relancer le parcours n'ajoute rien de lui-même.
+  - Un réseau d'eau potable n'est présélectionné que s'il est le seul de la commune.
+  - Aucun tronçon de vigilance n'est présélectionné : le plus proche n'est pas forcément celui qui peut inonder le domicile.
+- Les entrées et sous-entrées créées sont exactement celles des choix détaillés, qui restent au menu. Ce qui existe déjà n'est pas recréé. Aucune entité existante ne change, et il n'y a pas de migration.
+- La position du domicile part seulement vers Hub'Eau (stations proches) et API Géo (commune du domicile). Elle n'est ni enregistrée ni journalisée. VigiEau, le fichier DIS et le Sandre ne reçoivent que la commune ou son centre public, sauf si l'utilisateur choisit le domicile quand la commune est couverte par plusieurs zones d'alerte, comme dans le parcours détaillé.
+
+### Interne
+
+- Les recherches de nappes, de stations de rivière, de tronçons de vigilance et de réseaux d'eau potable sont sorties des étapes de configuration (`home_discovery.py`, `udi_flow.py`). Les choix détaillés les appellent et gardent leur comportement : mêmes candidats, mêmes libellés, mêmes messages et mêmes budgets de temps.
+- Une étape `import`, réservée au parcours « Mon domicile », crée les entrées nappe, rivière et eau du robinet à l'identique (même titre, même unique_id, mêmes données). Elle refuse toute autre donnée.
+
 ## 0.6.7 — 2026-12-25
 
 ### Corrections

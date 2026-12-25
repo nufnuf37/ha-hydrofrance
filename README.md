@@ -26,7 +26,7 @@ French public water data in Home Assistant: groundwater levels, rivers, drinking
 | Drought restrictions (VigiEau) | Whether watering, washing, filling a pool… is allowed, and the restriction level, for tap, surface and ground water |
 | Flood vigilance (Vigicrues) | Official vigilance level (green to red) of followed river sections |
 
-All setup is done in the UI (Settings › Devices & services › Add integration › HydroFrance): pick a municipality, a station or a network. Values are those published by the sources, rounded to their resolution, never estimated. Diagnostic entities (*Source unavailable*, *Stale data*, last collection) show when a source fails or stops updating.
+All setup is done in the UI (Settings › Devices & services › Add integration › HydroFrance). The first choice, *My home (recommended)*, sets up the usual modules around the Home Assistant home in one go: tick the modules, check one summary, and the same entries are created as with the detailed choices (pick a municipality, a station or a network), which stay available. Values are those published by the sources, rounded to their resolution, never estimated. Diagnostic entities (*Source unavailable*, *Stale data*, last collection) show when a source fails or stops updating.
 
 ## Installation
 
@@ -58,6 +58,6 @@ Licensed under [Apache 2.0](LICENSE). Not affiliated with OFB, BRGM, SCHAPI or t
 
 ## En français
 
-HydroFrance affiche dans Home Assistant les données publiques de l'eau : profondeur des nappes et tendances, hauteur et débit des rivières, contrôles sanitaires de l'eau du robinet, restrictions sécheresse (arroser, laver, remplir une piscine…) et vigilance crues. Tout se règle depuis l'interface, à partir d'une commune, d'une station ou d'un réseau. Les valeurs sont celles des sources, jamais estimées ; des diagnostics signalent une source en panne ou des données qui ne se mettent plus à jour.
+HydroFrance affiche dans Home Assistant les données publiques de l'eau : profondeur des nappes et tendances, hauteur et débit des rivières, contrôles sanitaires de l'eau du robinet, restrictions sécheresse (arroser, laver, remplir une piscine…) et vigilance crues. Tout se règle depuis l'interface. Le premier choix, « Mon domicile (recommandé) », configure les modules habituels autour du domicile Home Assistant en un seul parcours : on coche les modules, on vérifie un récapitulatif, et les entrées créées sont les mêmes qu'avec les choix détaillés (commune, station ou réseau), toujours disponibles. Les valeurs sont celles des sources, jamais estimées ; des diagnostics signalent une source en panne ou des données qui ne se mettent plus à jour.
 
 Installation par HACS (dépôt personnalisé `https://github.com/nufnuf37/ha-hydrofrance`, catégorie *Intégration*) ou par copie de `custom_components/hydrofrance`. Home Assistant 2026.10.3 minimum. Tickets et PR bienvenus ici, voir [CONTRIBUTING.md](CONTRIBUTING.md).
