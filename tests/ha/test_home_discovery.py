@@ -18,7 +18,10 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hydrofrance.api.geo import CommuneCentre
 from custom_components.hydrofrance.api.http import ApiUnavailable, RateLimited
-from custom_components.hydrofrance.api.hydrometry import LATEST_WINDOW, HydrometricStation
+from custom_components.hydrofrance.api.hydrometry import (
+    LATEST_WINDOW,
+    HydrometricStation,
+)
 from custom_components.hydrofrance.api.piezometry import Station
 from custom_components.hydrofrance.api.sandre_vic import WFS_URL, SandreVicClient
 from custom_components.hydrofrance.api.udi import UDI_URL, NetworkLink
@@ -299,7 +302,10 @@ async def test_vigilance_failures():
     assert (await find_vigilance_sections({"LC195": "x"}, sandre, TOURS)).error == "section_search_unavailable"
 
     slow = MagicMock()
-    slow.sections_in_box = AsyncMock(side_effect=lambda *box: asyncio.sleep(1))
+    async def never_answers(*box):
+        await asyncio.sleep(1)
+
+    slow.sections_in_box = never_answers
     late = await find_vigilance_sections({"LC195": "x"}, slow, TOURS, deadline=deadline_in(0.1))
     assert late.error == "section_search_unavailable"
 

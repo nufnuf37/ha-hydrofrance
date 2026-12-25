@@ -29,7 +29,11 @@ from .api.hydrometry import LATEST_WINDOW, HydrometricStation
 from .api.piezometry import Station, StationReference
 from .api.sandre_vic import SandreVicClient
 from .api.vigicrues import VigicruesClient
-from .const import DEFAULT_GROUNDWATER_STALE_HOURS, DEFAULT_HYDROMETRY_STALE_HOURS, HYDROMETRY_ENTRY_TYPE
+from .const import (
+    DEFAULT_GROUNDWATER_STALE_HOURS,
+    DEFAULT_HYDROMETRY_STALE_HOURS,
+    HYDROMETRY_ENTRY_TYPE,
+)
 from .models import GroundwaterObservation, HydrometricObservation, HydrometricReading
 from .vigilance_sections import Candidate, rank_candidates, search_box
 

@@ -35,7 +35,11 @@ from .api.sandre_vic import SandreVicClient
 from .api.vigicrues import HOST as VIGICRUES_HOST
 from .api.vigicrues import VigicruesClient
 from .const import VIGILANCE_SUBENTRY_TYPE
-from .home_discovery import deadline_in, find_vigilance_sections, load_vigicrues_referential
+from .home_discovery import (
+    deadline_in,
+    find_vigilance_sections,
+    load_vigicrues_referential,
+)
 from .vigilance_sections import (
     MAX_SECTIONS,
     ORIGIN_MANUAL,
