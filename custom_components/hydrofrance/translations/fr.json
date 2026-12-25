@@ -64,9 +64,35 @@
           "themes": "Thématiques"
         }
       },
+      "my_home": {
+        "title": "Mon domicile",
+        "description": "Cochez ce que vous voulez suivre pour votre domicile. Selon les modules cochés, la position du domicile Home Assistant est envoyée à Hub’Eau (hubeau.eaufrance.fr, nappes et stations de rivière autour du domicile) et à API Géo (commune du domicile). VigiEau, le fichier des contrôles sanitaires des réseaux d’eau potable (DIS, data.gouv.fr) et Sandre ne reçoivent que la commune ou son centre public (VigiEau ne reçoit la position du domicile que si vous la choisissez, quand la commune s’étend sur plusieurs zones d’alerte ; API Géo vérifie alors qu’elle est dans la commune). La position n’est pas enregistrée. Vous choisirez ce qui est créé dans le récapitulatif, après la recherche ; chaque module se modifie ensuite comme s’il avait été ajouté à part.",
+        "data": {
+          "groundwater": "Nappe proche",
+          "river": "Station de rivière proche (hauteur et débit)",
+          "udi": "Eau du robinet : réseaux d’eau potable de la commune",
+          "restrictions": "Restrictions d’eau (VigiEau)",
+          "vigilance": "Vigilance crues (Vigicrues)"
+        }
+      },
+      "my_home_search": {
+        "title": "Recherche en cours"
+      },
+      "my_home_summary": {
+        "title": "Choisir ce qui est ajouté",
+        "description": "Commune : {town}. Stations à moins de {radius} km : parmi celles qui ont une mesure récente, la plus proche pas encore configurée est présélectionnée. Un réseau d’eau potable n’est présélectionné que s’il est le seul de la commune. Aucun tronçon de vigilance crues n’est présélectionné : le plus proche n’est pas forcément celui qui peut inonder le domicile ; cochez-en jusqu’à {max}. Les restrictions utilisent le profil particulier, l’eau du robinet et les thèmes habituels (arroser, nettoyer, remplir ou vidanger). Ce qui est déjà configuré n’est pas recréé.",
+        "data": {
+          "groundwater": "Piézomètre (nappe)",
+          "river": "Station de rivière",
+          "udi": "Réseaux d’eau potable",
+          "restrictions": "Restrictions d’eau",
+          "vigilance": "Tronçons de vigilance crues"
+        }
+      },
       "user": {
         "title": "Localisation",
         "menu_options": {
+          "my_home": "Mon domicile (recommandé) : configurer les modules habituels en une fois",
           "home": "Utiliser le domicile Home Assistant",
           "coordinates": "Saisir des coordonnées",
           "commune": "Rechercher une commune ou un code postal",
@@ -261,7 +287,19 @@
           }
         }
     },
+    "progress": {
+      "my_home_search": "Recherche des modules cochés. Cela prend en général moins de 2 minutes."
+    },
+    "create_entry": {
+      "my_home_partial": "{failed} des entrées choisies n’ont pas pu être créées. Ajoutez-les depuis le menu de configuration."
+    },
     "error": {
+      "my_home_already_configured": "Déjà configuré : ne sera pas recréé.",
+      "my_home_no_module": "Cochez au moins un module.",
+      "my_home_several_towns": "La position du domicile tombe sur plusieurs communes : ajoutez ce module depuis le menu de configuration, où la commune peut être choisie.",
+      "my_home_search_failed": "Recherche impossible pour l’instant (service indisponible ou trop lent). Les autres modules peuvent être ajoutés ; ajoutez celui-ci plus tard depuis le menu de configuration.",
+      "my_home_nothing_found": "Rien d’exploitable trouvé pour ce module. Vous pourrez l’ajouter plus tard depuis le menu de configuration (autre rayon ou saisie d’un code).",
+      "my_home_place_exists": "Cette commune est déjà configurée : ajoutez ce module depuis son entrée.",
       "vigicrues_unavailable": "Le référentiel Vigicrues est illisible (service en panne ou en maintenance). Rien ne peut être enregistré tant qu’il ne répond pas : réessayez plus tard.",
       "section_search_unavailable": "La recherche des tronçons autour de la commune a échoué. Vous pouvez toujours saisir des codes.",
       "no_section_nearby": "Aucun tronçon n’a pu être proposé autour de cette commune (aucun dans le rayon, ou non confirmé par le référentiel). Vous pouvez saisir un code si un tronçon concerne votre lieu.",
@@ -305,6 +343,8 @@
       "hydrometry_stale_station": "La dernière mesure date de plus de 6 heures. Choisissez une autre station."
     },
     "abort": {
+      "my_home_nothing_new": "Aucune nouvelle entrée à créer : les modules sont déjà configurés, indisponibles ou non sélectionnés.",
+      "my_home_search_failed": "La recherche s’est arrêtée de façon inattendue. Réessayez.",
       "vigilance_already_configured": "La vigilance crues est déjà suivie pour ce lieu : modifiez plutôt ses tronçons.",
       "location_identity_fixed": "La commune d’un lieu ne peut pas changer. Ajoutez un nouveau lieu.",
       "location_already_configured": "Cette commune est déjà configurée. Ajoutez les restrictions ou la vigilance crues depuis son entrée.",
@@ -707,6 +747,12 @@
     }
   },
   "selector": {
+    "my_home_choice": {
+      "options": {
+        "add": "Ajouter (particulier, eau du robinet, thèmes habituels)",
+        "skip": "Ne pas ajouter"
+      }
+    },
     "vigieau_profile": {
       "options": {
         "particulier": "Particulier",
