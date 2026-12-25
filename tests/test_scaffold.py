@@ -59,6 +59,16 @@ class ScaffoldTests(unittest.TestCase):
         for path in (COMPONENT / "manifest.json", *blueprints):
             self.assertNotIn("nufnuf.net", path.read_text(encoding="utf-8"), path.name)
 
+    def test_readme_images_exist(self):
+        """Every image of the README is in the repository (HACS renders the README)."""
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        images = re.findall(r"!\[[^\]]*\]\(([^)]+)\)|<img src=\"([^\"]+)\"", readme)
+        paths = [a or b for a, b in images if not (a or b).startswith("https://")]
+        self.assertTrue(paths)
+        for path in paths:
+            self.assertTrue((ROOT / path).is_file(), path)
+            self.assertLess((ROOT / path).stat().st_size, 500_000, path)
+
     def test_hacs_metadata(self):
         metadata = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
         self.assertEqual(metadata["name"], "HydroFrance")
