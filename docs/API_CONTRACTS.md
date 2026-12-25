@@ -54,6 +54,8 @@ Les noms de champs et opérations ci-dessus sont des candidats de qualification 
 
 ## Politique de collecte
 Session HTTP HA partagée, délai proposé 30 s à ajuster, limite de taille/pagination explicite, backoff borné et Retry-After ; pas de boucle agressive. Cadences proposées dans CONFIG_FLOW, sous réserve des limites. Pas d'API appelée pour module désactivé. Les erreurs d'authentification, limites, absence de données et erreurs de schéma restent distinctes.
+
+Identification (#239) : chaque requête porte l'en-tête `User-Agent: HydroFrance/<version> (+https://github.com/nufnuf37/ha-hydrofrance)`. La version est lue dans `manifest.json`. La chaîne ne contient ni adresse, ni nom d'hôte, ni e-mail, et ne dépend pas de l'installation. Elle remplace, pour ces requêtes seulement, le User-Agent générique de la session HA partagée (`api/user_agent.py`, `JsonClient`).
 ## Fiche de preuve (à créer par source)
 - Fournisseur / opération / statut de qualification
 - Documentation et date de consultation ; licence et attribution
