@@ -189,6 +189,9 @@ class TranslationTests(unittest.TestCase):
             if isinstance(tree, dict):
                 for key, value in tree.items():
                     yield from texts(value, f"{path}.{key}")
+            elif isinstance(tree, list):
+                for index, value in enumerate(tree):
+                    yield from texts(value, f"{path}[{index}]")
             elif isinstance(tree, str):
                 yield path, tree
         for name in ("strings.json", "translations/en.json", "translations/fr.json"):
@@ -197,9 +200,11 @@ class TranslationTests(unittest.TestCase):
 
     def test_vigilance_step_describes_the_entities_it_creates(self):
         """The step no longer announces entities "in a later version": they exist since 0.5.0."""
-        for name, entity, blueprint in (
-            ("strings.json", "Flood vigilance", "HydroFrance — vigilance crues"),
-            ("translations/fr.json", "Vigilance crues", "HydroFrance — vigilance crues"),
+        for name, phrases in (
+            ("strings.json", ("Each followed section creates a \u201cFlood vigilance\u201d entity",
+                              "\u201cHighest flood vigilance\u201d", "\u201cHydroFrance \u2014 vigilance crues\u201d blueprint")),
+            ("translations/fr.json", ("Chaque tronçon suivi crée une entité « Vigilance crues »",
+                                      "« Vigilance crues maximale »", "blueprint « HydroFrance \u2014 vigilance crues »")),
         ):
             data = self.load(name)
             for step in (data["config"]["step"]["vigilance_sections"],
@@ -207,8 +212,8 @@ class TranslationTests(unittest.TestCase):
                 text = step["description"]
                 self.assertNotIn("later version", text, name)
                 self.assertNotIn("version ultérieure", text, name)
-                self.assertIn(entity, text, name)
-                self.assertIn(blueprint, text, name)
+                for phrase in phrases:
+                    self.assertIn(phrase, text, name)
 
     def test_restriction_names_spell_the_water_type_in_plain_words(self):
         """#246: one key per VigiEau water type, the code never appears in the name."""
