@@ -310,6 +310,7 @@
       "location_already_configured": "This town is already configured. Add restrictions or flood vigilance from its entry.",
       "profile_already_configured": "This profile is already configured for this place.",
       "already_configured": "This station is already configured.",
+      "not_supported": "Not supported: HydroFrance entries are created from the setup menu.",
       "reconfigure_successful": "Networks updated.",
       "reconfigure_station_options": "Use the groundwater station options."
     }

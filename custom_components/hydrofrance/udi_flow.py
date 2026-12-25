@@ -18,6 +18,7 @@ from .abstraction_aquifers import find_aquifer_candidates, is_modern_bss, merge_
 from .api.http import ApiError, JsonClient
 from .api.piezometry import PiezometryClient
 from .api.udi import UDI_HOST, UDI_URL, NetworkLink, discover_networks
+from .home_discovery import EntrySpec
 from .resource_evidence import (
     BRGM_URL,
     EAU_DE_PARIS_URL,
@@ -43,6 +44,48 @@ def _create_piezometry_client(hass) -> PiezometryClient:
         async_get_clientsession(hass), allowed_hosts=frozenset({PIEZOMETRY_HOST}),
         timeout=8, attempts=1, transport_errors=(aiohttp.ClientError,),
     ))
+
+
+async def find_udi_networks(hass, commune: str, year: int) -> dict[str, list[NetworkLink]]:
+    """Networks published for a commune, by network code (several links per code)."""
+    grouped: dict[str, list[NetworkLink]] = {}
+    for link in await discover_networks(_create_dis_client(hass), commune, year):
+        grouped.setdefault(link.network_code, []).append(link)
+    return grouped
+
+
+def udi_network_label(code: str, links: list[NetworkLink]) -> str:
+    return " / ".join(sorted({
+        f"{link.network_name} · {link.commune_name} · {code} · "
+        f"{link.supply_started_on or '—'}" for link in links
+    }))
+
+
+def udi_networks_data(links_by_code: dict[str, list[NetworkLink]], selected) -> dict:
+    """What an entry stores for each chosen network, in the order chosen."""
+    return {
+        code: {
+            "name": " / ".join(sorted({link.network_name for link in links_by_code[code]})),
+            "starts": sorted({
+                link.supply_started_on.isoformat() for link in links_by_code[code]
+                if link.supply_started_on is not None
+            }),
+            "source": UDI_URL,
+        }
+        for code in selected
+    }
+
+
+def udi_entry(commune: str, year: int, networks: dict, resource: dict | None = None) -> EntrySpec:
+    data = {
+        "entry_type": UDI_ENTRY_TYPE,
+        "commune_code": commune,
+        "edition_year": year,
+        "networks": networks,
+    }
+    if resource is not None:
+        data["resource"] = resource
+    return EntrySpec(unique_id=f"udi:{commune}", title=f"UDI · {commune}", data=data)
 
 
 def _sample_date(value: str) -> date:
@@ -80,14 +123,11 @@ class DistributionNetworkFlow:
                 self._udi_configure_resources = user_input.get("configure_resources", False)
                 if user_input["manual"]:
                     return await self.async_step_udi_manual()
-                client = _create_dis_client(self.hass)
                 try:
-                    links = await discover_networks(client, commune, year)
+                    self._udi_links = await find_udi_networks(self.hass, commune, year)
                 except ApiError:
                     errors["base"] = "udi_unavailable"
                 else:
-                    for link in links:
-                        self._udi_links.setdefault(link.network_code, []).append(link)
                     if self._udi_links:
                         return await self.async_step_udi_selection()
                     errors["base"] = "udi_no_networks"
@@ -103,27 +143,12 @@ class DistributionNetworkFlow:
         return self.async_show_form(step_id="udi", data_schema=schema, errors=errors)
 
     async def async_step_udi_selection(self, user_input=None):
-        options = {
-            code: " / ".join(sorted({
-                f"{link.network_name} · {link.commune_name} · {code} · "
-                f"{link.supply_started_on or '—'}" for link in links
-            })) for code, links in self._udi_links.items()
-        }
+        options = {code: udi_network_label(code, links) for code, links in self._udi_links.items()}
         errors = {}
         if user_input is not None:
             selected = list(dict.fromkeys(user_input["networks"]))
             if selected and all(code in options for code in selected):
-                return await self._async_confirm_udi({
-                    code: {
-                        "name": " / ".join(sorted({link.network_name for link in self._udi_links[code]})),
-                        "starts": sorted({
-                            link.supply_started_on.isoformat() for link in self._udi_links[code]
-                            if link.supply_started_on is not None
-                        }),
-                        "source": UDI_URL,
-                    }
-                    for code in selected
-                })
+                return await self._async_confirm_udi(udi_networks_data(self._udi_links, selected))
             errors["networks"] = "udi_choose_networks"
         return self.async_show_form(
             step_id="udi_selection",
@@ -353,10 +378,9 @@ class DistributionNetworkFlow:
             if resource is not None:
                 data["resource"] = resource
             return self.async_update_reload_and_abort(entry, data=data)
-        if resource is not None:
-            data["resource"] = resource
+        spec = udi_entry(self._udi_commune, self._udi_year, networks, resource)
         self._abort_if_unique_id_configured()
-        return self.async_create_entry(title=f"UDI · {self._udi_commune}", data=data)
+        return self.async_create_entry(title=spec.title, data=spec.data)
 
 
 class DistributionNetworkOptionsFlow(config_entries.OptionsFlow):

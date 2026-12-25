@@ -310,6 +310,7 @@
       "location_already_configured": "Cette commune est déjà configurée. Ajoutez les restrictions ou la vigilance crues depuis son entrée.",
       "profile_already_configured": "Ce profil est déjà configuré pour ce lieu.",
       "already_configured": "Cette station est déjà configurée.",
+      "not_supported": "Non pris en charge : les entrées HydroFrance se créent depuis le menu de configuration.",
       "reconfigure_successful": "Réseaux mis à jour.",
       "reconfigure_station_options": "Utilisez les options du piézomètre."
     }
