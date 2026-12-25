@@ -6,6 +6,16 @@
 
 - Les requêtes vers Hub'Eau, VigiEau, Vigicrues, le Sandre, l'API Géo et le BRGM portent un User-Agent dédié, `HydroFrance/<version> (+https://github.com/nufnuf37/ha-hydrofrance)`, au lieu de celui, générique, de Home Assistant. Les fournisseurs peuvent ainsi reconnaître le trafic de l'intégration et savoir où signaler un problème. La version est lue dans le manifeste, et la chaîne ne contient aucune donnée de l'installation (#239).
 
+## 0.6.5 — 2026-12-25
+
+### Nouveauté
+
+- Nouveau blueprint « HydroFrance — me prévenir pour ce lieu » (`me_prevenir_lieu.yaml`) : une seule automatisation pour plusieurs entités d'un lieu (usages de l'eau, niveau de restriction, vigilance crues, rivière, nappe) au lieu d'une par entité (#246, lot C).
+  - Usages et niveau de restriction : on est prévenu d'un changement entre deux états connus. Vigilance crues : mêmes règles et même niveau minimal que le blueprint de vigilance.
+  - Rivière et nappe : seuils facultatifs « au-dessus de » et « en dessous de ». On est prévenu au franchissement, puis au retour. Sans seuil, une valeur ne prévient jamais.
+  - Comme les autres blueprints, il ne notifie jamais depuis ou vers « inconnu » ou « indisponible ». Notification par défaut en français dans Home Assistant.
+- Les deux blueprints existants ne changent pas. Aucune entité ne change.
+
 ## 0.6.4 — 2026-12-25
 
 ### Corrections
