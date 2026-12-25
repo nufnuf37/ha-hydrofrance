@@ -38,7 +38,6 @@ from .historical_import import ImportRange
 from .history_ha import HistoryJobs
 from .home_discovery import (
     DISCOVERY_TIMEOUT,
-    EntrySpec,
     canonical_import,
     deadline_in,
     find_groundwater_stations,
@@ -46,7 +45,8 @@ from .home_discovery import (
     nearest_groundwater,
 )
 from .hydrometry_flow import HydrometryOptionsFlow, RiverStationFlow
-from .location_flow import LocationFlow, RestrictionsSubentryFlow
+from .location_flow import RestrictionsSubentryFlow
+from .my_home_flow import HOME_BUNDLE, MyHomeFlow
 from .runtime import create_bdlisa_client, create_client, create_geo_client
 from .udi_flow import (
     UDI_ENTRY_TYPE,
@@ -56,12 +56,10 @@ from .udi_flow import (
 from .vigilance_flow import VigilanceSubentryFlow
 
 _LOGGER = logging.getLogger(__name__)
-# Marks the entries the "my home" flow hands to ``async_step_import``.
-HOME_BUNDLE = "home_bundle"
 
 
 class HydroFranceConfigFlow(
-    RiverStationFlow, DistributionNetworkFlow, LocationFlow, config_entries.ConfigFlow, domain=DOMAIN
+    RiverStationFlow, DistributionNetworkFlow, MyHomeFlow, config_entries.ConfigFlow, domain=DOMAIN
 ):
     VERSION = 1
 
@@ -97,7 +95,7 @@ class HydroFranceConfigFlow(
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
             step_id="user",
-            menu_options=["home", "coordinates", "commune", "bss", "udi", "hydrometry", "location"],
+            menu_options=["my_home", "home", "coordinates", "commune", "bss", "udi", "hydrometry", "location"],
         )
 
     async def async_step_import(self, import_data):
@@ -112,11 +110,6 @@ class HydroFranceConfigFlow(
         if spec is None:
             return self.async_abort(reason="not_supported")
         return await self._async_create_spec(spec)
-
-    async def _async_create_spec(self, spec: EntrySpec):
-        await self.async_set_unique_id(spec.unique_id)
-        self._abort_if_unique_id_configured()
-        return self.async_create_entry(title=spec.title, data=dict(spec.data))
 
     async def async_step_reconfigure(self, user_input=None):
         entry_type = self._get_reconfigure_entry().data.get("entry_type")

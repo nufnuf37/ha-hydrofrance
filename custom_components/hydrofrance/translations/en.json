@@ -64,9 +64,35 @@
           "themes": "Themes"
         }
       },
+      "my_home": {
+        "title": "My home",
+        "description": "Tick what to follow for your home. Depending on the modules ticked, the Home Assistant home location is sent to Hub'Eau (hubeau.eaufrance.fr, groundwater and river stations around the home) and to API Géo (town of the home). VigiEau, the health check file of drinking water networks (DIS, data.gouv.fr) and Sandre only receive the town or its public centre (VigiEau receives the home location only if you choose it, when the town spans several alert zones; API Géo then checks that it lies in the town). The location is not stored. You choose what is created in the summary, after the search; each module can then be changed like one added on its own.",
+        "data": {
+          "groundwater": "Groundwater level nearby",
+          "river": "River station nearby (height and discharge)",
+          "udi": "Tap water: drinking water networks of the town",
+          "restrictions": "Water restrictions (VigiEau)",
+          "vigilance": "Flood vigilance (Vigicrues)"
+        }
+      },
+      "my_home_search": {
+        "title": "Searching"
+      },
+      "my_home_summary": {
+        "title": "Choose what to add",
+        "description": "Town: {town}. Stations within {radius} km: among those with a recent measurement, the nearest one not configured yet is preselected. A drinking water network is preselected only when it is the only one of the town. No flood vigilance section is preselected: the nearest one is not necessarily the one that can flood the home; tick up to {max}. Restrictions use the individual profile, tap water and the usual themes (watering, cleaning, filling or emptying). Anything already configured is not created again.",
+        "data": {
+          "groundwater": "Piezometer (groundwater)",
+          "river": "River station",
+          "udi": "Drinking water networks",
+          "restrictions": "Water restrictions",
+          "vigilance": "Flood vigilance sections"
+        }
+      },
       "user": {
         "title": "Location",
         "menu_options": {
+          "my_home": "My home (recommended): set up the usual modules in one go",
           "home": "Use the Home Assistant home location",
           "coordinates": "Enter coordinates",
           "commune": "Search by town or postal code",
@@ -261,7 +287,19 @@
           }
         }
     },
+    "progress": {
+      "my_home_search": "Searching for the modules ticked. This usually takes less than 2 minutes."
+    },
+    "create_entry": {
+      "my_home_partial": "{failed} of the selected entries could not be created. Add them from the setup menu."
+    },
     "error": {
+      "my_home_already_configured": "Already configured: it will not be created again.",
+      "my_home_no_module": "Tick at least one module.",
+      "my_home_several_towns": "The home location lies on several towns: add this module from the setup menu, where the town can be chosen.",
+      "my_home_search_failed": "Search not possible right now (service unavailable or too slow). The other modules can still be added; add this one later from the setup menu.",
+      "my_home_nothing_found": "Nothing usable found for this module. You can add it later from the setup menu (another radius, or a code).",
+      "my_home_place_exists": "This town is already configured: add this module from its entry.",
       "vigicrues_unavailable": "The Vigicrues reference list could not be read (service down or under maintenance). Nothing can be saved until it answers: try again later.",
       "section_search_unavailable": "The section search near the town failed. You can still type section codes.",
       "no_section_nearby": "No section could be proposed around this town (none found within the radius, or not confirmed by the reference list). You can still type a section code if one concerns your place.",
@@ -305,6 +343,8 @@
       "hydrometry_stale_station": "The latest measurement is older than 6 hours. Choose another station."
     },
     "abort": {
+      "my_home_nothing_new": "No new entry to create: the modules are already configured, unavailable or not selected.",
+      "my_home_search_failed": "The search stopped unexpectedly. Try again.",
       "vigilance_already_configured": "Flood vigilance is already followed for this place: change its sections instead.",
       "location_identity_fixed": "The town of a place cannot change. Add a new place instead.",
       "location_already_configured": "This town is already configured. Add restrictions or flood vigilance from its entry.",
@@ -707,6 +747,12 @@
     }
   },
   "selector": {
+    "my_home_choice": {
+      "options": {
+        "add": "Add (individual, tap water, usual themes)",
+        "skip": "Do not add"
+      }
+    },
     "vigieau_profile": {
       "options": {
         "particulier": "Individual",

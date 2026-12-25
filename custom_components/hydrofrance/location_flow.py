@@ -76,6 +76,26 @@ def subentry_title(profile: str) -> str:
     return f"Restrictions · {profile}"
 
 
+def restrictions_subentry(data: dict[str, Any]) -> dict[str, Any]:
+    """A profile as a subentry of a new place."""
+    return {
+        "subentry_type": RESTRICTIONS_SUBENTRY_TYPE,
+        "title": subentry_title(data["profile"]),
+        "data": data,
+        "unique_id": data["profile"],
+    }
+
+
+def vigilance_subentry(data: dict[str, Any]) -> dict[str, Any]:
+    """Flood-vigilance sections as a subentry of a new place."""
+    return {
+        "subentry_type": VIGILANCE_SUBENTRY_TYPE,
+        "title": VIGILANCE_TITLE,
+        "data": data,
+        "unique_id": VIGILANCE_UNIQUE_ID,
+    }
+
+
 class RestrictionSteps:
     """Profile, water types, point and themes; shared by the entry and subentry flows.
 
@@ -333,22 +353,12 @@ class LocationFlow(RestrictionSteps, VigilanceSteps):
             step_id="location_module", menu_options=["restrictions_profile", "vigilance_sections"])
 
     async def _finish_restrictions(self, data: dict[str, Any]):
-        return self._create_place({
-            "subentry_type": RESTRICTIONS_SUBENTRY_TYPE,
-            "title": subentry_title(data["profile"]),
-            "data": data,
-            "unique_id": data["profile"],
-        })
+        return self._create_place(restrictions_subentry(data))
 
     async def _finish_vigilance(self, data: dict[str, Any]):
-        return self._create_place({
-            "subentry_type": VIGILANCE_SUBENTRY_TYPE,
-            "title": VIGILANCE_TITLE,
-            "data": data,
-            "unique_id": VIGILANCE_UNIQUE_ID,
-        })
+        return self._create_place(vigilance_subentry(data))
 
-    def _create_place(self, subentry: dict[str, Any]):
+    def _create_place(self, *subentries: dict[str, Any], **result: Any):
         place = self._place
         if place is None:
             raise RuntimeError("place step reached without a place")
@@ -360,7 +370,8 @@ class LocationFlow(RestrictionSteps, VigilanceSteps):
                 "name": place.name,
                 "department": place.department,
             },
-            subentries=[subentry],
+            subentries=list(subentries),
+            **result,
         )
 
 
