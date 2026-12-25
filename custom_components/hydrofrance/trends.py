@@ -25,6 +25,14 @@ class GroundwaterTrend:
     sample_count: int
 
 
+def rounded_change(value: float) -> float:
+    """A difference at the finest published resolution, 1 mm (#247, #255).
+
+    Removes binary-float residue (0.0100000000000016) and never returns -0.0.
+    """
+    return round(value, 3) + 0.0
+
+
 def groundwater_trends(
     observations: Iterable[GroundwaterObservation],
     *,
@@ -78,7 +86,7 @@ def trends_from_samples(
         change = latest_value - previous_value
         trends[window] = GroundwaterTrend(
             window, previous_at, latest_at,
-            -change if positive_on_decrease else change,
+            rounded_change(-change if positive_on_decrease else change),
             1 + sum(instant >= previous_at for instant, _ in previous_samples),
         )
     return trends

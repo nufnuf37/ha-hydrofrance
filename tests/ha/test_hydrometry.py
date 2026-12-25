@@ -494,3 +494,17 @@ async def test_river_collection_diagnostics_are_disabled_by_default(hass):
         assert registry.async_get(found).disabled_by is er.RegistryEntryDisabler.INTEGRATION, key
     for key in ("river_height", "river_last_observation", "river_zero_altitude"):
         assert registry.async_get(entity_id(hass, RIVER, "sensor", key)).disabled_by is None, key
+
+
+async def test_unchanged_height_and_flow_show_a_positive_zero(hass):
+    """#255: a 24-hour change of exactly zero reads 0.0, never -0.0."""
+    client = AsyncMock()
+    # The 24-hour references of observation() are 1.0 m and 180.0 m³/s.
+    client.latest.side_effect = lambda code: observation(code, height=1.0, flow=180.0)
+    loire = entry("K490003010", "La Loire à Tours - Pont Mirabeau")
+    loire.add_to_hass(hass)
+    with patch(CLIENT, return_value=client):
+        assert await hass.config_entries.async_setup(loire.entry_id)
+        await hass.async_block_till_done()
+    for key in ("river_height_change_24h", "river_flow_change_24h"):
+        assert hass.states.get(entity_id(hass, "K490003010", "sensor", key)).state == "0.0", key
