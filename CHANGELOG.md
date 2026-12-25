@@ -7,6 +7,16 @@
 - L'intégration a maintenant son icône et son logo : une goutte bleue traversée de deux vagues, dans `custom_components/hydrofrance/brand/`. Home Assistant 2026.3 et plus les affiche au lieu de « icon not available » sur la page de l'intégration et sur les appareils. Il faut redémarrer Home Assistant après la mise à jour, et parfois vider le cache du navigateur (#259).
 - Le dessin est original. Il est produit par `scripts/make_brand_icons.py`, qui n'utilise que la bibliothèque standard de Python, sous la licence du dépôt. Aucune entité ne change.
 
+## 0.6.5 — 2026-12-25
+
+### Nouveauté
+
+- Nouveau blueprint « HydroFrance — me prévenir pour ce lieu » (`me_prevenir_lieu.yaml`) : une seule automatisation pour plusieurs entités d'un lieu (usages de l'eau, niveau de restriction, vigilance crues, rivière, nappe) au lieu d'une par entité (#246, lot C).
+  - Usages et niveau de restriction : on est prévenu d'un changement entre deux états connus. Vigilance crues : mêmes règles et même niveau minimal que le blueprint de vigilance.
+  - Rivière et nappe : seuils facultatifs « au-dessus de » et « en dessous de ». On est prévenu au franchissement, puis au retour. Sans seuil, une valeur ne prévient jamais.
+  - Comme les autres blueprints, il ne notifie jamais depuis ou vers « inconnu » ou « indisponible ». Notification par défaut en français dans Home Assistant.
+- Les deux blueprints existants ne changent pas. Aucune entité ne change.
+
 ## 0.6.4 — 2026-12-25
 
 ### Corrections

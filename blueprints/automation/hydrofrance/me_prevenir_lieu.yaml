@@ -1,0 +1,151 @@
+blueprint:
+  name: HydroFrance — me prévenir pour ce lieu
+  description: >-
+    Une seule automatisation pour plusieurs entités HydroFrance d'un lieu :
+    usages de l'eau et niveau de restriction (VigiEau), vigilance crues
+    (Vigicrues), rivière et nappe. Seuls les changements réels entre deux états
+    connus notifient : un passage par « inconnu » ou « indisponible » (panne,
+    arrêté expiré, bulletin périmé) ne notifie jamais. Pour une rivière ou une
+    nappe, rien n'est envoyé tant qu'aucun seuil n'est saisi. Aucune commande
+    automatique (arrosage, pompe…) : à vous de décider. Opt-in : rien n'est créé
+    tant que vous n'utilisez pas ce blueprint.
+  domain: automation
+  source_url: https://github.com/nufnuf37/ha-hydrofrance/blob/main/blueprints/automation/hydrofrance/me_prevenir_lieu.yaml
+  input:
+    entities:
+      name: Entités à suivre
+      description: >-
+        Usages de l'eau, niveau de restriction, vigilance crues, hauteur ou
+        débit de la rivière, nappe… Plusieurs choix possibles.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: hydrofrance
+              domain: sensor
+    minimum_level:
+      name: Vigilance crues · niveau minimal
+      description: Ne notifie un changement de vigilance que si l'ancien ou le nouveau niveau atteint ce seuil.
+      default: yellow
+      selector:
+        select:
+          options:
+            - label: Vert (tout changement)
+              value: green
+            - label: Jaune
+              value: yellow
+            - label: Orange
+              value: orange
+            - label: Rouge
+              value: red
+    above:
+      name: Rivière ou nappe · prévenir au-dessus de
+      description: >-
+        Facultatif. Notifie quand la valeur passe au-dessus de ce seuil, puis
+        quand elle repasse en dessous. Même unité que l'entité (m, m³/s). Le
+        seuil vaut pour toutes les entités numériques choisies : faites une
+        automatisation par cours d'eau ou par nappe. Laissez ce champ vide pour
+        désactiver ce seuil.
+      default:
+      selector:
+        number:
+          mode: box
+          step: any
+    below:
+      name: Rivière ou nappe · prévenir en dessous de
+      description: >-
+        Facultatif. Notifie quand la valeur passe en dessous de ce seuil, puis
+        quand elle repasse au-dessus. Laissez ce champ vide pour désactiver ce
+        seuil.
+      default:
+      selector:
+        number:
+          mode: box
+          step: any
+    notify_action:
+      name: Action de notification
+      description: >-
+        Par défaut, une notification dans Home Assistant (cloche), remplacée à
+        chaque changement de la même entité. Remplacez-la par votre téléphone si
+        vous le souhaitez ; les variables kind (vigilance, state ou number),
+        value, previous_value, name, unit, url et crossing sont disponibles dans
+        les modèles.
+      default:
+        - action: persistent_notification.create
+          data:
+            notification_id: "hydrofrance_{{ trigger.entity_id }}"
+            title: "HydroFrance : {{ name }}"
+            message: >-
+              {% set fr = {'allowed': 'autorisé', 'prohibited': 'interdit', 'conditional': 'sous conditions',
+                           'none': 'aucune restriction', 'vigilance': 'vigilance', 'alerte': 'alerte',
+                           'alerte_renforcee': 'alerte renforcée', 'crise': 'crise',
+                           'green': 'vert', 'yellow': 'jaune', 'orange': 'orange', 'red': 'rouge'} %}
+              {% if kind == 'number' %}{{ value | string | replace('.', ',') }} {{ unit }} (avant : {{ previous_value | string | replace('.', ',') }} {{ unit }}) : {{ crossing }}.
+              {% else %}{{ fr.get(value, value) | capitalize }} (avant : {{ fr.get(previous_value, previous_value) }}).
+              {% endif %}Changement constaté le {{ now().strftime('%d/%m à %H:%M') }}.{% if url %} Source officielle : {{ url }}{% endif %}
+      selector:
+        action: {}
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: state
+    entity_id: !input entities
+
+variables:
+  vigilance_levels: [green, yellow, orange, red]
+  minimum: !input minimum_level
+  above_threshold: !input above
+  below_threshold: !input below
+  value: "{{ trigger.to_state.state if trigger.to_state else 'unknown' }}"
+  previous_value: "{{ trigger.from_state.state if trigger.from_state else 'unknown' }}"
+  name: "{{ trigger.to_state.name if trigger.to_state else '' }}"
+  # An enum sensor lists its states in "options": the vigilance levels, or the
+  # states of a use or of the zone level. Without "options", a measured value.
+  kind: >-
+    {%- set options = (trigger.to_state.attributes.get('options') if trigger.to_state else none) or [] -%}
+    {%- if options | list | sort == vigilance_levels | sort -%}vigilance{%- elif options -%}state{%- else -%}number{%- endif -%}
+  unit: "{{ trigger.to_state.attributes.get('unit_of_measurement') or '' if trigger.to_state else '' }}"
+  url: >-
+    {%- set attributes = trigger.to_state.attributes if trigger.to_state else {} -%}
+    {%- if kind == 'vigilance' -%}{{ attributes.get('official_url') or 'https://www.vigicrues.gouv.fr/' }}
+    {%- elif kind == 'state' -%}{{ attributes.get('document_url') or 'https://vigieau.gouv.fr' }}
+    {%- else -%}{{ attributes.get('official_url') or '' }}{%- endif -%}
+  # Thresholds are crossed between two numbers, in either direction, so the
+  # return to normal is announced too; unknown or unavailable never counts.
+  crossing: >-
+    {%- set a = above_threshold | float(none) if above_threshold not in [none, ''] else none -%}
+    {%- set b = below_threshold | float(none) if below_threshold not in [none, ''] else none -%}
+    {%- set o = previous_value | float(none) -%}
+    {%- set n = value | float(none) -%}
+    {%- set ns = namespace(parts=[]) -%}
+    {%- set ta = (a | string | replace('.', ',')) ~ ' ' ~ unit -%}
+    {%- set tb = (b | string | replace('.', ',')) ~ ' ' ~ unit -%}
+    {%- if kind == 'number' and o is not none and n is not none -%}
+      {%- if a is not none and o <= a and n > a -%}{%- set ns.parts = ns.parts + ['passe au-dessus de ' ~ ta] -%}
+      {%- elif a is not none and o > a and n <= a -%}
+        {%- set ns.parts = ns.parts + [('revient au seuil de ' if n == a else 'repasse en dessous de ') ~ ta] -%}{%- endif -%}
+      {%- if b is not none and o >= b and n < b -%}{%- set ns.parts = ns.parts + ['passe en dessous de ' ~ tb] -%}
+      {%- elif b is not none and o < b and n >= b -%}
+        {%- set ns.parts = ns.parts + [('revient au seuil de ' if n == b else 'repasse au-dessus de ') ~ tb] -%}{%- endif -%}
+    {%- endif -%}
+    {{- ns.parts | map('trim') | join(' ; ') -}}
+
+conditions:
+  # Both sides known and different: no notification from or to unknown or
+  # unavailable, and no "end of restriction" or "return to green" invented.
+  - condition: template
+    value_template: >-
+      {%- if kind == 'vigilance' -%}
+        {{- previous_value in vigilance_levels and value in vigilance_levels and previous_value != value
+            and [vigilance_levels.index(value), vigilance_levels.index(previous_value)] | max
+                >= vigilance_levels.index(minimum) -}}
+      {%- elif kind == 'state' -%}
+        {%- set known = trigger.to_state.attributes.get('options') | list -%}
+        {{- previous_value in known and value in known and previous_value != value -}}
+      {%- else -%}
+        {{- crossing | trim != '' -}}
+      {%- endif -%}
+
+actions: !input notify_action
