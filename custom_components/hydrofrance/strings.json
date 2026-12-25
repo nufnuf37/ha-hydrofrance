@@ -80,7 +80,7 @@
       },
       "my_home_summary": {
         "title": "Choose what to add",
-        "description": "Town: {town}. Stations within {radius} km: among those with a recent measurement, the nearest one not configured yet is preselected. A drinking water network is preselected only when it is the only one of the town. No flood vigilance section is preselected: the nearest one is not necessarily the one that can flood the home; tick up to {max}. Restrictions use the individual profile, tap water and the usual themes (watering, cleaning, filling or emptying). Anything already configured is not created again.",
+        "description": "Town: {town}. Stations within {radius} km: among those with a recent measurement, the nearest one not configured yet is preselected, unless a station of this module is already followed. A drinking water network is preselected only when it is the only one of the town. No flood vigilance section is preselected: the nearest one is not necessarily the one that can flood the home; tick up to {max}. Restrictions use the individual profile, tap water and the usual themes (watering, cleaning, filling or emptying). Anything already configured is not created again.",
         "data": {
           "groundwater": "Piezometer (groundwater)",
           "river": "River station",

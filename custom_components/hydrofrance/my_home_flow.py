@@ -146,10 +146,16 @@ def _codes(value: Any) -> list[str]:
     return []
 
 
-def _kept(values: dict[str, Any], module: str, offered: list[str]) -> str:
-    """The value sent before an error if still offered, else the first offer."""
+def _kept(values: dict[str, Any], module: str, offered: list[str], followed: bool = False) -> str:
+    """The value sent before an error if still offered, else the default.
+
+    The default is the first offer, or "skip" when a nearby station of the
+    module is already followed: running the flow again adds nothing by itself.
+    """
     value = values.get(module)
-    return value if value == SKIP or value in offered else offered[0]
+    if value == SKIP or value in offered:
+        return value
+    return SKIP if followed else offered[0]
 
 
 def _single(options: list[SelectOptionDict]) -> SelectSelector:
@@ -416,6 +422,13 @@ class MyHomeFlow(LocationFlow):
             return "my_home_search_failed"
         return None
 
+    def _followed(self, module: str) -> bool:
+        """Whether a station found for this module is already set up."""
+        search = self._home_found()
+        if module == "groundwater":
+            return any(self._configured(groundwater_entry(s).unique_id) for s in search.groundwater.items.values())
+        return any(self._configured(river_entry(s).unique_id) for s in search.rivers.items.values())
+
     def _groundwater_offer(self) -> list[Station]:
         """The nearest stations not set up yet."""
         stations = nearest_groundwater(self._home_found().groundwater.items.values())
@@ -443,12 +456,14 @@ class MyHomeFlow(LocationFlow):
                 shown.setdefault(module, status)
             elif module == "groundwater":
                 stations = self._groundwater_offer()
-                fields[vol.Required(module, default=_kept(values, module, [s.bss_id for s in stations]))] = _single([
+                fields[vol.Required(module, default=_kept(
+                    values, module, [s.bss_id for s in stations], self._followed(module)))] = _single([
                     SelectOptionDict(value=s.bss_id, label=search.groundwater.labels[s.bss_id]) for s in stations
                 ])
             elif module == "river":
                 rivers = self._river_offer()
-                fields[vol.Required(module, default=_kept(values, module, [s.code_station for s in rivers]))] = _single([
+                fields[vol.Required(module, default=_kept(
+                    values, module, [s.code_station for s in rivers], self._followed(module)))] = _single([
                     SelectOptionDict(value=s.code_station, label=search.rivers.labels[s.code_station])
                     for s in rivers
                 ])

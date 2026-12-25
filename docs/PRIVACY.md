@@ -29,13 +29,13 @@ Relevé dans le code le 18 décembre 2026 (listes `allowed_hosts` des clients HT
 
 | Hôte | Fonction | Moment | Données envoyées |
 |---|---|---|---|
-| `hubeau.eaufrance.fr` | piézométrie, hydrométrie | configuration ; collecte toutes les 5 minutes par entrée ; import historique sur demande | à la configuration, boîte autour du centre de la commune ou de la position du domicile HA si l’étape « domicile » est choisie ; à la collecte, code BSS ou code de station ; à l’import, code BSS et dates. Une boîte centrée sur le domicile permet d’en déduire la position approchée |
-| `geo.api.gouv.fr` | recherche de commune, commune contenant un point | configuration seulement | nom ou code postal saisi ; position du domicile HA, une fois par action, si elle est choisie (#54) |
+| `hubeau.eaufrance.fr` | piézométrie, hydrométrie | configuration ; collecte toutes les 5 minutes par entrée ; import historique sur demande | à la configuration, boîte autour du centre de la commune ou de la position du domicile HA si l’étape « domicile » ou le parcours « Mon domicile » (#246) est choisi ; à la collecte, code BSS ou code de station ; à l’import, code BSS et dates. Une boîte centrée sur le domicile permet d’en déduire la position approchée |
+| `geo.api.gouv.fr` | recherche de commune, commune contenant un point | configuration seulement | nom ou code postal saisi ; position du domicile HA, une fois par action, si elle est choisie (#54), dont la commune du domicile du parcours « Mon domicile » (#246) |
 | `reseau.eaufrance.fr` | aquifère BDLISA (WPS) | configuration piézométrie, si l’option est cochée | centre public de la commune |
 | `api.vigieau.gouv.fr` | restrictions d’eau | configuration ; collecte toutes les 5 minutes | code INSEE et profil ; après un 409, au choix, centre de la commune ou position du domicile (#54, #55) |
 | `www.vigicrues.gouv.fr` | référentiel des tronçons | configuration (#58) | aucun paramètre |
 | `services.sandre.eaufrance.fr` | tronçons proches (WFS) | configuration (#58) | boîte de 10 km autour du centre de la commune |
-| `tabular-api.data.gouv.fr` | réseaux d’une commune, prélèvements récents | configuration de l’eau potable | code INSEE, code de réseau |
+| `tabular-api.data.gouv.fr` | réseaux d’une commune, prélèvements récents | configuration de l’eau potable, y compris « Mon domicile » | code INSEE, code de réseau |
 | `www.data.gouv.fr` | catalogue des archives qualité (DIS) | collecte qualité (toutes les 24 heures par défaut) | aucune coordonnée ni code de lieu |
 | `static.data.gouv.fr` | archives départementales DIS, lues par plages d’octets | collecte qualité | aucune coordonnée ; le fichier lu indique le département |
 
@@ -66,6 +66,17 @@ Les journaux ne contiennent que des types d’exception et des issues (`usable`,
 | Liste des tronçons | aucune requête : le référentiel Vigicrues est lu en entier, sans paramètre | oui : code, nom et origine des tronçons choisis |
 
 Aucune position du domicile n’est utilisée. Les journaux ne contiennent que des types d’exception et des compteurs ; le diagnostic donne le nombre de tronçons, pas leurs codes, qui situent le lieu le long d’une rivière (test natif `test_vigilance_flow.py`).
+
+## Mon domicile (#246)
+
+| Donnée | Envoyée à | Enregistrée |
+|---|---|---|
+| Position du domicile HA | Hub’Eau (boîte de recherche des nappes et des rivières) et API Géo (commune du domicile), une fois par parcours, seulement pour les modules cochés | non |
+| Code INSEE de la commune du domicile | fichier DIS (tabular-api.data.gouv.fr), VigiEau | oui, comme les parcours détaillés |
+| Centre public de la commune | WFS du Sandre (boîte de 10 km) | non |
+| Position du domicile, après un 409 et si l’utilisateur la choisit | API Géo puis VigiEau, comme le parcours détaillé | non, empreinte seule |
+
+Les entrées créées sont celles des parcours détaillés : aucune coordonnée du domicile, ni distance, ni libellé de recherche. Les journaux ne contiennent que des types d’exception, des issues VigiEau et des comptes, jamais un code ni une position (test natif `test_my_home_flow.py`).
 
 ## Stations pseudonymisées / Pseudonymised stations
 

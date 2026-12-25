@@ -45,6 +45,15 @@ Pour une recette qui touche aux rivières :
 
 La qualification réelle de l’API reste distincte de la recette DEV : voir les [preuves Hub’Eau Hydrométrie](api/HYDROMETRY_EVIDENCE.md). La piézométrie ne réévalue pas encore sa fraîcheur pendant une panne longue.
 
+## Mon domicile (#246, lot D)
+
+Le parcours part de la position du domicile de l’instance. **Avant la recette, vérifier que le domicile de HA DEV est un point public** (par exemple le centre d’une commune publique), jamais un domicile réel. Sinon, demander au mainteneur avant d’agir.
+1. Relever l’état d’avant (`snapshot`) : entrées, identifiants d’entités, appareils, réparations et premiers points Recorder.
+2. Lancer « Mon domicile » par le vrai flux, tous modules cochés. Vérifier l’étape d’attente, puis le récapitulatif : libellés traduits « Ajouter » et « Ne pas ajouter » à côté des libellés de stations, nappe et rivière présélectionnées, aucun tronçon coché, réseau coché seulement s’il est seul.
+3. Valider, puis contrôler les entrées, sous-entrées, entités et données. Les données doivent être identiques à celles des parcours détaillés, sans coordonnée. Lire les journaux.
+4. Relancer le parcours : tout ce qui vient d’être créé doit apparaître « déjà configuré ».
+5. Supprimer les entrées créées avec l’accord du mainteneur, puis vérifier le retour exact à l’état d’avant (mêmes identifiants d’entités et premiers points).
+
 ## Phase 5 — restrictions d’eau
 
 Les restrictions VigiEau passent par une entrée « lieu » (`location:<INSEE>`) et une subentry par profil ([ADR-0007](adr/0007-location-subentries.md), [CONFIG_FLOW.md](CONFIG_FLOW.md#restrictions-deau--water-restrictions)). Après la recette du 17 décembre 2026 (#55), DEV ne garde aucun lieu.

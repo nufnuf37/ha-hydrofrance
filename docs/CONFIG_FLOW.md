@@ -1,5 +1,27 @@
 # Parcours de configuration
-Statut : spécification UX ; implémentation #23 #24 #36 #44 #51 #54 #58. [Documentation développeur HA](https://developers.home-assistant.io/docs/config_entries_config_flow_handler/).
+Statut : spécification UX ; implémentation #23 #24 #36 #44 #51 #54 #58 #246. [Documentation développeur HA](https://developers.home-assistant.io/docs/config_entries_config_flow_handler/).
+
+## Mon domicile (recommandé) / My home (recommended)
+
+Premier choix du menu depuis #246 (lot D). Il équipe le domicile Home Assistant en un seul parcours et crée **les mêmes entrées et sous-entrées** que les choix détaillés, qui restent au menu. Il n’y a ni nouveau type d’entrée ni migration.
+
+1. **Modules** : nappe proche, station de rivière proche, eau du robinet, restrictions d’eau (VigiEau) et vigilance crues (Vigicrues). Tous sont cochés par défaut. Un module décoché n’est pas interrogé.
+2. **Recherche** : une étape d’attente (`async_show_progress`) lance en parallèle les recherches des modules cochés. Chacune garde le budget de temps de son parcours détaillé : 90 s pour les nappes et les rivières, 30 s pour la commune, 60 s pour les deux éditions DIS, 30 s pour le référentiel Vigicrues puis 30 s pour la recherche Sandre. Rayon : 20 km. Un module en échec, même sur une erreur inattendue, n’arrête pas les autres.
+   - La commune du domicile vient d’API Géo. Si la position tombe sur plusieurs communes, rien n’est deviné : les modules liés à la commune renvoient vers le menu détaillé (`my_home_several_towns`).
+   - Eau du robinet : réseaux de la commune dans l’édition DIS de l’année, puis dans l’édition précédente si la première est vide ou illisible.
+   - Restrictions : VigiEau est interrogé avec le code INSEE seul, pour le profil `particulier` et l’eau du robinet (AEP).
+3. **Récapitulatif** (`my_home_summary`) : un seul formulaire, avec une liste par module.
+   - Nappe et rivière : les 5 stations les plus proches qui ont une mesure récente et ne sont pas encore configurées ; la première est présélectionnée. Si une station trouvée pour ce module est déjà suivie, les autres restent proposées mais « Ne pas ajouter » est présélectionné : relancer le parcours n’ajoute rien de lui-même.
+   - Eau du robinet : un réseau n’est coché que s’il est le seul de la commune, car la position ne dit pas quel réseau dessert le domicile.
+   - Restrictions : « Ajouter » crée le profil `particulier`, eau du robinet, avec les thématiques par défaut du lot B.
+   - Vigilance crues : les tronçons proches sont proposés, **aucun n’est coché** (décision du 25 décembre 2026) : le plus proche n’est pas forcément celui qui peut inonder le domicile. De 1 à 10 tronçons.
+   - Un module sans proposition affiche pourquoi : déjà configuré (`my_home_already_configured`), lieu déjà créé sans ce module, à ajouter depuis son entrée (`my_home_place_exists`), recherche impossible (`my_home_search_failed`) ou rien trouvé (`my_home_nothing_found`).
+4. **Commune ambiguë (409)** : si les restrictions sont gardées, la question du parcours détaillé est posée (centre public de la commune ou domicile), puis l’étape des thématiques. Le reste du récapitulatif est conservé.
+5. **Création** : le parcours crée lui-même le lieu avec ses sous-entrées, ou sinon la première autre entrée. Il réserve son `unique_id` avant de passer les autres entrées à l’étape `import`. Cette étape n’accepte que les données exactes d’une nappe, d’une rivière ou de réseaux d’eau potable, recalcule l’identifiant et le titre, et abandonne si l’entrée existe déjà. Si un import échoue, les autres entrées restent, et l’écran final indique combien n’ont pas pu être créées (`my_home_partial`). Si rien n’est nouveau, le parcours s’arrête sans rien créer (`my_home_nothing_new`).
+
+Confidentialité : la position du domicile part vers Hub’Eau (nappes et rivières) et API Géo (commune). VigiEau, le fichier DIS et le Sandre ne reçoivent que la commune ou son centre public, sauf si l’utilisateur choisit le domicile après un 409. Rien de la position n’est enregistré ni journalisé (tests natifs `test_my_home_flow.py`). Voir [PRIVACY.md](PRIVACY.md).
+
+The first menu choice since #246 sets up the Home Assistant home in one flow and creates exactly the entries and subentries of the detailed choices, which stay in the menu. Ticked modules are searched in parallel behind a progress step, each with the time budget of its detailed flow. One summary lists the results. The nearest groundwater and river stations not yet configured are preselected, unless a station of the same module is already followed. A drinking water network is preselected only when it is the only one of the town, and no flood-vigilance section ever is. Anything already set up is skipped. A town ambiguous for VigiEau asks the usual point question. The flow creates the place (or the first other entry) itself and hands the rest to the strict `import` step. The home location goes only to Hub’Eau and API Géo, and is never stored or logged.
 
 ## Piézométrie — choix du point de recherche
 

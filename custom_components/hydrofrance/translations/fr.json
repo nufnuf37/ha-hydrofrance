@@ -80,7 +80,7 @@
       },
       "my_home_summary": {
         "title": "Choisir ce qui est ajouté",
-        "description": "Commune : {town}. Stations à moins de {radius} km : parmi celles qui ont une mesure récente, la plus proche pas encore configurée est présélectionnée. Un réseau d’eau potable n’est présélectionné que s’il est le seul de la commune. Aucun tronçon de vigilance crues n’est présélectionné : le plus proche n’est pas forcément celui qui peut inonder le domicile ; cochez-en jusqu’à {max}. Les restrictions utilisent le profil particulier, l’eau du robinet et les thèmes habituels (arroser, nettoyer, remplir ou vidanger). Ce qui est déjà configuré n’est pas recréé.",
+        "description": "Commune : {town}. Stations à moins de {radius} km : parmi celles qui ont une mesure récente, la plus proche pas encore configurée est présélectionnée, sauf si une station de ce module est déjà suivie. Un réseau d’eau potable n’est présélectionné que s’il est le seul de la commune. Aucun tronçon de vigilance crues n’est présélectionné : le plus proche n’est pas forcément celui qui peut inonder le domicile ; cochez-en jusqu’à {max}. Les restrictions utilisent le profil particulier, l’eau du robinet et les thèmes habituels (arroser, nettoyer, remplir ou vidanger). Ce qui est déjà configuré n’est pas recréé.",
         "data": {
           "groundwater": "Piézomètre (nappe)",
           "river": "Station de rivière",

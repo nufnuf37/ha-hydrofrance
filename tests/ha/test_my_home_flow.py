@@ -258,10 +258,12 @@ PROFILE = ConfigSubentryData(
 async def test_a_configured_station_is_left_out(hass):
     _add(hass, groundwater_entry(NEAR))
     with Searches():
-        result = await _summary(hass, modules=("groundwater",))
+        result = await _summary(hass, modules=("groundwater", "river"))
         assert result["errors"] == {}
         assert _options(result, "groundwater") == [FAR.bss_id, "skip"]
-        assert _default(result, "groundwater") == FAR.bss_id
+        # A station of the module is followed already: nothing added by default.
+        assert _default(result, "groundwater") == "skip"
+        assert _default(result, "river") == LOIRE.code_station
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {"groundwater": FAR.bss_id})
     assert result["result"].unique_id == FAR.bss_id
 
