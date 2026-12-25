@@ -35,6 +35,7 @@ from .api.sandre_vic import SandreVicClient
 from .api.vigicrues import HOST as VIGICRUES_HOST
 from .api.vigicrues import VigicruesClient
 from .const import VIGILANCE_SUBENTRY_TYPE
+from .home_discovery import deadline_in, find_vigilance_sections, load_vigicrues_referential
 from .vigilance_sections import (
     MAX_SECTIONS,
     ORIGIN_MANUAL,
@@ -44,8 +45,6 @@ from .vigilance_sections import (
     SectionChoice,
     candidate_label,
     parse_manual_codes,
-    rank_candidates,
-    search_box,
     stored_sections,
     vigilance_data,
 )
@@ -95,12 +94,9 @@ class VigilanceSteps:
         raise NotImplementedError
 
     async def _load_referential(self) -> None:
-        try:
-            async with asyncio.timeout(LOOKUP_TIMEOUT):
-                self._referential = await create_vigicrues_client(self.hass).sections()
-        except (ApiError, TimeoutError, ValueError) as exc:
-            _LOGGER.debug("Vigicrues reference list failed: %s", type(exc).__name__)
-            self._referential = None
+        self._referential = await load_vigicrues_referential(
+            create_vigicrues_client(self.hass), deadline=deadline_in(LOOKUP_TIMEOUT),
+        )
 
     async def _centre(self) -> CommuneCentre | None:
         if self._place is not None and self._place.code == self._place_code():
@@ -116,24 +112,22 @@ class VigilanceSteps:
         if self._referential is None:
             self._search_error = "vigicrues_unavailable"
             return
+        # One budget for the commune centre and the Sandre search, as before.
+        deadline = deadline_in(LOOKUP_TIMEOUT)
         try:
-            async with asyncio.timeout(LOOKUP_TIMEOUT):
+            async with asyncio.timeout_at(deadline):
                 centre = await self._centre()
-                if centre is None:
-                    self._search_error = "section_search_unavailable"
-                    return
-                box = search_box(centre.latitude, centre.longitude)
-                traces = await create_sandre_client(self.hass).sections_in_box(*box)
         except (ApiError, TimeoutError, ValueError) as exc:
             _LOGGER.debug("Section search failed: %s", type(exc).__name__)
             self._search_error = "section_search_unavailable"
             return
-        ranking = rank_candidates(traces.sections, centre.latitude, centre.longitude, self._referential)
-        _LOGGER.debug("Section search: %d candidates, %d outside, %d unreferenced, %d dropped",
-                      len(ranking.candidates), ranking.outside, ranking.unreferenced, traces.dropped)
-        self._candidates = {c.code: c for c in ranking.candidates}
-        if not self._candidates:
-            self._search_error = "no_section_nearby"
+        if centre is None:
+            self._search_error = "section_search_unavailable"
+            return
+        search = await find_vigilance_sections(
+            self._referential, create_sandre_client(self.hass), centre, deadline=deadline,
+        )
+        self._candidates, self._search_error = search.candidates, search.error
 
     def _choices(self, user_input: dict[str, Any], errors: dict[str, str]) -> list[SectionChoice]:
         referential = self._referential or {}

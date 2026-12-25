@@ -16,6 +16,7 @@ files = [
   "custom_components/hydrofrance/polling.py",
   "custom_components/hydrofrance/historical_import.py",
   "custom_components/hydrofrance/historical_statistics.py",
+  "custom_components/hydrofrance/home_discovery.py",
   "custom_components/hydrofrance/trends.py",
   "custom_components/hydrofrance/restrictions.py",
   "custom_components/hydrofrance/restrictions_profile.py",

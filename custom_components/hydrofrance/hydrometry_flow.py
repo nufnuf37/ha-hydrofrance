@@ -15,7 +15,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api.geo import CommuneCentre, search_communes
-from .api.http import ApiError, JsonClient, RateLimited
+from .api.http import ApiError, JsonClient
 from .api.hydrometry import (
     LATEST_WINDOW,
     HydrometricStation,
@@ -27,18 +27,21 @@ from .const import (
     CONF_STALE_HOURS,
     DEFAULT_HYDROMETRY_SCAN_INTERVAL_MINUTES,
     DEFAULT_HYDROMETRY_STALE_HOURS,
-    HYDROMETRY_ENTRY_TYPE,
     MAX_HYDROMETRY_SCAN_INTERVAL_MINUTES,
     MAX_HYDROMETRY_STALE_HOURS,
     MIN_HYDROMETRY_SCAN_INTERVAL_MINUTES,
     MIN_HYDROMETRY_STALE_HOURS,
 )
+from .home_discovery import (
+    HYDROMETRY_DISCOVERY_TIMEOUT,
+    PROBE_ROWS,
+    deadline_in,
+    find_river_stations,
+    nearest_rivers,
+    river_entry,
+)
 
 _LOGGER = logging.getLogger(__name__)
-MAX_HYDROMETRY_PROBES = 24
-HYDROMETRY_DISCOVERY_TIMEOUT = 90
-# The latest rows of a 26-hour window: enough to tell stale from empty.
-PROBE_ROWS = 4
 _DEFAULT_FRESHNESS = timedelta(hours=DEFAULT_HYDROMETRY_STALE_HOURS)
 
 
@@ -69,17 +72,6 @@ def matches_river(station: HydrometricStation, query: str | None) -> bool:
     # The station name only counts when the river is unknown: "Le Cher à
     # Montlouis-sur-Loire" is not a Loire station.
     return _fold(query) in _fold(station.river or station.name)
-
-
-def _probe_label(station: HydrometricStation, height, flow, age_hours: float) -> str:
-    values = []
-    if height is not None:
-        values.append(f"H {height.value:.2f} m")
-    if flow is not None:
-        values.append(f"Q {flow.value:.1f} m³/s")
-    distance = f" · {station.distance_km:.1f} km" if station.distance_km is not None else ""
-    return (f"{station.name}{distance} · {station.code_station} · "
-            f"{' / '.join(values)} · {age_hours:.1f} h")
 
 
 class RiverStationFlow:
@@ -169,44 +161,14 @@ class RiverStationFlow:
 
         Returns the error key to show when no station is usable.
         """
-        client = create_hydrometry_client(self.hass)
-        stations: list[HydrometricStation] = []
-        failed = False
-        try:
-            async with asyncio.timeout(HYDROMETRY_DISCOVERY_TIMEOUT):
-                stations = [
-                    station for station in await client.discover(latitude, longitude, radius_km)
-                    if matches_river(station, river)
-                ]
-                for station in stations[:MAX_HYDROMETRY_PROBES]:
-                    try:
-                        observation = await client.latest(
-                            station.code_station, window=LATEST_WINDOW, max_rows=PROBE_ROWS,
-                        )
-                    except RateLimited:
-                        failed = True
-                        break
-                    except ApiError as exc:
-                        _LOGGER.debug("River station probe failed: %s", type(exc).__name__)
-                        failed = True
-                        continue
-                    now = datetime.now(UTC)
-                    if observation is None or observation.freshness(now, _DEFAULT_FRESHNESS) != "fresh":
-                        continue
-                    age = (now - observation.measured_at).total_seconds() / 3600
-                    self._hydro_stations[station.code_station] = station
-                    self._hydro_labels[station.code_station] = _probe_label(
-                        station, observation.height, observation.flow, age,
-                    )
-        except TimeoutError:
-            _LOGGER.debug("River discovery time budget expired; usable: %d", len(self._hydro_stations))
-            return "cannot_connect"
-        except (ApiError, ValueError) as exc:
-            _LOGGER.debug("River discovery failed: %s", type(exc).__name__)
-            return "cannot_connect"
-        if failed and not self._hydro_stations:
-            return "cannot_connect"
-        return "no_stations" if not stations else "no_recent_stations"
+        found = await find_river_stations(
+            create_hydrometry_client(self.hass), latitude, longitude, radius_km,
+            keep=lambda station: matches_river(station, river),
+            deadline=deadline_in(HYDROMETRY_DISCOVERY_TIMEOUT),
+        )
+        self._hydro_stations.update(found.items)
+        self._hydro_labels.update(found.labels)
+        return found.error or ""
 
     async def async_step_hydrometry_code(self, user_input=None):
         errors = {}
@@ -256,19 +218,11 @@ class RiverStationFlow:
                     elif observation.freshness(datetime.now(UTC), _DEFAULT_FRESHNESS) != "fresh":
                         errors["base"] = "hydrometry_stale_station"
                     else:
-                        await self.async_set_unique_id(f"{HYDROMETRY_ENTRY_TYPE}:{station.code_station}")
+                        spec = river_entry(station)
+                        await self.async_set_unique_id(spec.unique_id)
                         self._abort_if_unique_id_configured()
-                        return self.async_create_entry(title=station.name, data={
-                            "entry_type": HYDROMETRY_ENTRY_TYPE,
-                            "code_station": station.code_station,
-                            "code_site": station.code_site,
-                            "name": station.name,
-                            "river": station.river,
-                        })
-        nearby = sorted(
-            self._hydro_stations.values(),
-            key=lambda station: (station.distance_km or 0, station.code_station),
-        )
+                        return self.async_create_entry(title=spec.title, data=spec.data)
+        nearby = nearest_rivers(self._hydro_stations.values())
         choices = {station.code_station: self._hydro_labels[station.code_station] for station in nearby}
         return self.async_show_form(
             step_id="hydrometry_station",
