@@ -497,10 +497,10 @@ async def test_river_collection_diagnostics_are_disabled_by_default(hass):
 
 
 async def test_unchanged_height_and_flow_show_a_positive_zero(hass):
-    """#255: a 24-hour change of exactly zero reads 0.0, never -0.0."""
+    """#255: a change rounding to zero reads 0.0; before, round(-0.0004, 3) showed -0.0."""
     client = AsyncMock()
     # The 24-hour references of observation() are 1.0 m and 180.0 m³/s.
-    client.latest.side_effect = lambda code: observation(code, height=1.0, flow=180.0)
+    client.latest.side_effect = lambda code: observation(code, height=0.9996, flow=179.9996)
     loire = entry("K490003010", "La Loire à Tours - Pont Mirabeau")
     loire.add_to_hass(hass)
     with patch(CLIENT, return_value=client):

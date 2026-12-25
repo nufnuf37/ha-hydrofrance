@@ -26,9 +26,11 @@ class GroundwaterTrend:
 
 
 def rounded_change(value: float) -> float:
-    """A difference at the finest published resolution, 1 mm (#247, #255).
+    """A difference at the finest published resolution: 1 mm, or 1 l/s (#247, #255).
 
     Removes binary-float residue (0.0100000000000016) and never returns -0.0.
+    ADES trends compare hourly means of millimetre readings: a gap below
+    0.5 mm between two means is not a measured change, so it reads 0.0.
     """
     return round(value, 3) + 0.0
 
