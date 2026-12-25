@@ -169,7 +169,6 @@ class MyHomeFlow(LocationFlow):
 
     if TYPE_CHECKING:  # Provided by the Home Assistant config flow mixed in.
         async def async_set_unique_id(self, unique_id: str | None = None, **kwargs: Any) -> Any: ...
-        def _abort_if_unique_id_configured(self, **kwargs: Any) -> None: ...
         def async_abort(self, **kwargs: Any) -> Any: ...
         def async_show_progress(self, **kwargs: Any) -> Any: ...
         def async_show_progress_done(self, **kwargs: Any) -> Any: ...
@@ -179,7 +178,7 @@ class MyHomeFlow(LocationFlow):
     _home_search: HomeSearch | None = None
     _home_plan: HomePlan | None = None
 
-    async def _async_create_spec(self, spec: EntrySpec, **result: Any):
+    async def _async_create_spec(self, spec, **result):
         await self.async_set_unique_id(spec.unique_id)
         self._abort_if_unique_id_configured()
         return self.async_create_entry(title=spec.title, data=dict(spec.data), **result)
@@ -228,7 +227,7 @@ class MyHomeFlow(LocationFlow):
                 self._home_plan = plan
                 if plan.ask_point:
                     # Same question as the expert flow, then its themes step.
-                    self._place = self._search().place
+                    self._place = self._home_found().place
                     self._defaults = {}
                     self._profile, self._water_types = HOME_PROFILE, list(HOME_WATER_TYPES)
                     return await self.async_step_restrictions_point()
@@ -243,7 +242,7 @@ class MyHomeFlow(LocationFlow):
 
     # --- Searches ----------------------------------------------------------------
 
-    def _search(self) -> HomeSearch:
+    def _home_found(self) -> HomeSearch:
         if self._home_search is None:
             raise RuntimeError("summary reached without a search")
         return self._home_search
@@ -382,7 +381,7 @@ class MyHomeFlow(LocationFlow):
     # --- Summary -----------------------------------------------------------------
 
     def _place_entry(self) -> config_entries.ConfigEntry | None:
-        place = self._search().place
+        place = self._home_found().place
         if place is None:
             return None
         return self.hass.config_entries.async_entry_for_domain_unique_id(
@@ -390,7 +389,7 @@ class MyHomeFlow(LocationFlow):
 
     def _home_status(self, module: str) -> str | None:
         """Why a module offers nothing: already set up, or its search error."""
-        search = self._search()
+        search = self._home_found()
         place = search.place
         if module in ("groundwater", "river"):
             found: dict[str, Any] = dict(search.groundwater.items if module == "groundwater" else search.rivers.items)
@@ -419,19 +418,19 @@ class MyHomeFlow(LocationFlow):
 
     def _groundwater_offer(self) -> list[Station]:
         """The nearest stations not set up yet."""
-        stations = nearest_groundwater(self._search().groundwater.items.values())
+        stations = nearest_groundwater(self._home_found().groundwater.items.values())
         return [s for s in stations if not self._configured(groundwater_entry(s).unique_id)][:HOME_CHOICES]
 
     def _river_offer(self) -> list[HydrometricStation]:
         """The nearest stations not set up yet; an unknown distance comes last."""
         stations = sorted(
-            self._search().rivers.items.values(),
+            self._home_found().rivers.items.values(),
             key=lambda s: (s.distance_km is None, s.distance_km or 0, s.code_station),
         )
         return [s for s in stations if not self._configured(river_entry(s).unique_id)][:HOME_CHOICES]
 
     def _home_summary_form(self, user_input, errors: dict[str, str]):
-        search = self._search()
+        search = self._home_found()
         values = user_input or {}
         shown = dict(errors)
         fields: dict[Any, Any] = {}
@@ -482,7 +481,7 @@ class MyHomeFlow(LocationFlow):
         )
 
     def _home_selection(self, user_input: dict[str, Any], errors: dict[str, str]) -> HomePlan:
-        search = self._search()
+        search = self._home_found()
         plan = HomePlan()
         offered = {
             module for module in MODULES
@@ -539,7 +538,7 @@ class MyHomeFlow(LocationFlow):
 
     async def _home_create(self):
         """Create what is new: the place itself when it has a subentry, the rest by import."""
-        plan, place = self._home_plan, self._search().place
+        plan, place = self._home_plan, self._home_found().place
         if plan is None:
             raise RuntimeError("creation reached without a plan")
         entries = [spec for spec in plan.entries if not self._configured(spec.unique_id)]
