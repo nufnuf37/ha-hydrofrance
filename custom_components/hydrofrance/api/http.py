@@ -10,6 +10,8 @@ from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.parse import urlsplit
 
+from .user_agent import USER_AGENT
+
 MAX_LINK_LENGTH = 2048
 MAX_ERROR_TEXT = 200
 MAX_COMBINING_RUN = 2
@@ -129,12 +131,20 @@ def approved_link(value: Any, allowed_hosts: frozenset[str]) -> str | None:
 
 
 class JsonClient:
-    """Never owns or closes the supplied shared HTTP session."""
+    """Never owns or closes the supplied shared HTTP session.
+
+    Every request names HydroFrance in its User-Agent (#239), so providers can
+    recognise and contact the integration. The header is set per request and
+    replaces the shared session's generic one for these requests only; no caller
+    passes headers of its own. ``user_agent`` exists for tests: production code
+    keeps the default, a public constant without any installation data.
+    """
 
     def __init__(self, session: Any, *, allowed_hosts: frozenset[str],
                  timeout: float = 25.0, max_bytes: int = 2_000_000,
                  attempts: int = 3, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
-                 transport_errors: tuple[type[Exception], ...] = ()) -> None:
+                 transport_errors: tuple[type[Exception], ...] = (),
+                 user_agent: str = USER_AGENT) -> None:
         if not (0 < timeout <= 120 and 0 < max_bytes <= 10_000_000 and 1 <= attempts <= 3):
             raise ValueError("Invalid transport bounds")
         self._session = session
@@ -144,6 +154,7 @@ class JsonClient:
         self._attempts = attempts
         self._sleep = sleep
         self._transport_errors: tuple[type[Exception], ...] = transport_errors
+        self._user_agent = user_agent
 
     def _validate_url(self, url: str) -> None:
         if not _approved_url(url, self._hosts):
@@ -173,8 +184,9 @@ class JsonClient:
         for attempt in range(self._attempts):
             try:
                 async with asyncio.timeout(self._timeout):
+                    headers = {"Accept": ", ".join(accepted), "User-Agent": self._user_agent}
                     async with self._session.get(url, params=params, allow_redirects=False,
-                                                 headers={"Accept": ", ".join(accepted)}) as response:
+                                                 headers=headers) as response:
                         if response.status == 429:
                             raise RateLimited(retry_delay(response.headers.get("Retry-After")))
                         if response.status >= 500 or response.status == 408:

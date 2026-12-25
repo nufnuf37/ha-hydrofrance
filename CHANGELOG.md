@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 0.6.6 — 2026-12-25
+
+### Nouveauté
+
+- Les requêtes vers Hub'Eau, VigiEau, Vigicrues, le Sandre, l'API Géo et le BRGM portent un User-Agent dédié, `HydroFrance/<version> (+https://github.com/nufnuf37/ha-hydrofrance)`, au lieu de celui, générique, de Home Assistant. Les fournisseurs peuvent ainsi reconnaître le trafic de l'intégration et savoir où signaler un problème. La version est lue dans le manifeste, et la chaîne ne contient aucune donnée de l'installation (#239).
+
 ## 0.6.5 — 2026-12-25
 
 ### Nouveauté

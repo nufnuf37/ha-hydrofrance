@@ -22,6 +22,12 @@ from custom_components.hydrofrance.api.piezometry import (
     PiezometryClient,
     parse_observation,
 )
+from custom_components.hydrofrance.api.user_agent import (
+    MANIFEST,
+    PROJECT_URL,
+    USER_AGENT,
+    build_user_agent,
+)
 
 
 class Response:
@@ -68,7 +74,8 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         headers = {"Content-Type": "application/xml; charset=utf-8"}
         session = Session(Response(raw=xml, headers=headers))
         self.assertEqual(await self.client(session).get_xml("https://example.org"), xml)
-        self.assertEqual(session.calls[0][1]["headers"], {"Accept": "application/xml, text/xml"})
+        self.assertEqual(session.calls[0][1]["headers"],
+                         {"Accept": "application/xml, text/xml", "User-Agent": USER_AGENT})
         self.assertFalse(session.calls[0][1]["allow_redirects"])
         with self.assertRaises(ApiResponseError):
             await self.client(Session(Response(raw=xml, headers=headers)), max_bytes=8).get_xml(
@@ -77,11 +84,26 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ApiResponseError):
             await self.client(Session(Response())).get_xml("https://example.org")
 
+    async def test_user_agent_on_every_request(self):
+        """#239: JSON and XML requests name HydroFrance, not the shared session."""
+        xml = Response(raw=b"<a/>", headers={"Content-Type": "text/xml"})
+        session = Session(Response(data={}), xml)
+        client = self.client(session)
+        await client.get("https://example.org/json")
+        await client.get_xml("https://example.org/xml")
+        self.assertEqual([call[1]["headers"]["User-Agent"] for call in session.calls],
+                         [USER_AGENT, USER_AGENT])
+        custom = Session(Response(data={}))
+        await self.client(custom, user_agent="Test/1").get("https://example.org")
+        self.assertEqual(custom.calls[0][1]["headers"]["User-Agent"], "Test/1")
+
     async def test_retry(self):
         sleep = AsyncMock()
         session = Session(Response(503), TimeoutError(), Response(200, []))
         self.assertEqual(await self.client(session, sleep=sleep).get("https://example.org"), [])
         self.assertEqual(sleep.await_count, 2)
+        self.assertEqual([call[1]["headers"]["User-Agent"] for call in session.calls],
+                         [USER_AGENT] * 3)
 
     async def test_rate_limit(self):
         session = Session(Response(429, headers={"Retry-After": "120"}))
@@ -301,3 +323,28 @@ class StationLookupTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(metadata.name, row["libelle_pe"])
                 self.assertEqual(metadata.commune_insee, "99018")
                 self.assertEqual(metadata.investigation_depth_m, expected)
+
+
+class UserAgentTests(unittest.TestCase):
+    def test_version_from_manifest(self):
+        version = json.loads(MANIFEST.read_text(encoding="utf-8"))["version"]
+        self.assertEqual(USER_AGENT, f"HydroFrance/{version} (+{PROJECT_URL})")
+        self.assertEqual(PROJECT_URL, "https://github.com/nufnuf37/ha-hydrofrance")
+
+    def test_unreadable_manifest_drops_version(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            missing = Path(folder) / "manifest.json"
+            fallback = f"HydroFrance (+{PROJECT_URL})"
+            self.assertEqual(build_user_agent(missing), fallback)
+            for content in ("{", "[]", "{}", "null", '{"version": 1}', '{"version": ""}',
+                            '{"version": "1.0 x"}', '{"version": "1.0\\r\\nX: y"}',
+                            '{"version": "1.\u00e9"}', '{"version": "localhost"}',
+                            '{"version": "1.' + "1" * 80 + '"}', "[" * 100_000):
+                missing.write_text(content, encoding="utf-8")
+                self.assertEqual(build_user_agent(missing), fallback, content[:40])
+            missing.write_bytes(b'{"version": "\xff"}')
+            self.assertEqual(build_user_agent(missing), fallback)
+            missing.write_text('{"version": "1.0.0b1"}', encoding="utf-8")
+            self.assertEqual(build_user_agent(missing), f"HydroFrance/1.0.0b1 (+{PROJECT_URL})")
