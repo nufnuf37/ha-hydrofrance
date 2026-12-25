@@ -14,7 +14,7 @@ class ScaffoldTests(unittest.TestCase):
     def test_manifest(self):
         manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["domain"], COMPONENT.name)
-        self.assertEqual(manifest["version"], "0.6.3")
+        self.assertEqual(manifest["version"], "0.6.4")
         for key in ("documentation", "issue_tracker", "name", "codeowners"):
             self.assertTrue(manifest[key])
         self.assertEqual(manifest["iot_class"], "cloud_polling")
@@ -192,6 +192,38 @@ class TranslationTests(unittest.TestCase):
         strings = self.load("strings.json")
         self.assertEqual(strings, self.load("translations/en.json"))
         self.assertEqual(_keys(strings), _keys(self.load("translations/fr.json")))
+
+    def test_interface_texts_never_cite_a_ticket(self):
+        """A ticket number means nothing to a user and goes stale (#260)."""
+        def texts(tree, path=""):
+            if isinstance(tree, dict):
+                for key, value in tree.items():
+                    yield from texts(value, f"{path}.{key}")
+            elif isinstance(tree, list):
+                for index, value in enumerate(tree):
+                    yield from texts(value, f"{path}[{index}]")
+            elif isinstance(tree, str):
+                yield path, tree
+        for name in ("strings.json", "translations/en.json", "translations/fr.json"):
+            for path, text in texts(self.load(name)):
+                self.assertNotRegex(text, r"#\d", f"{name}{path}")
+
+    def test_vigilance_step_describes_the_entities_it_creates(self):
+        """The step no longer announces entities "in a later version": they exist since 0.5.0."""
+        for name, phrases in (
+            ("strings.json", ("Each followed section creates a \u201cFlood vigilance\u201d entity",
+                              "\u201cHighest flood vigilance\u201d", "\u201cHydroFrance \u2014 vigilance crues\u201d blueprint")),
+            ("translations/fr.json", ("Chaque tronçon suivi crée une entité « Vigilance crues »",
+                                      "« Vigilance crues maximale »", "blueprint « HydroFrance \u2014 vigilance crues »")),
+        ):
+            data = self.load(name)
+            for step in (data["config"]["step"]["vigilance_sections"],
+                         data["config_subentries"]["vigilance"]["step"]["vigilance_sections"]):
+                text = step["description"]
+                self.assertNotIn("later version", text, name)
+                self.assertNotIn("version ultérieure", text, name)
+                for phrase in phrases:
+                    self.assertIn(phrase, text, name)
 
     def test_restriction_names_spell_the_water_type_in_plain_words(self):
         """#246: one key per VigiEau water type, the code never appears in the name."""

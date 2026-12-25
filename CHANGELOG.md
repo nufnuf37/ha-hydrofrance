@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 0.6.4 — 2026-12-25
+
+### Corrections
+
+- Étape « Tronçons de vigilance crues » : elle annonçait encore des entités « dans une version ultérieure ». Elle décrit maintenant ce qui est créé (une entité « Vigilance crues » par tronçon, la « Vigilance crues maximale » du lieu) et renvoie au blueprint de notification (#260).
+- Les textes de l’interface ne citent plus de numéro de ticket (un test le vérifie).
+- Le README montre des captures d’écran (#261).
+
 ## 0.6.3 — 2026-12-25
 
 ### Corrections
