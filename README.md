@@ -43,6 +43,7 @@ Opt-in notification blueprints; nothing is sent unless you create an automation 
 | Blueprint | Import |
 |---|---|
 | Flood vigilance change | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnufnuf37%2Fha-hydrofrance%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhydrofrance%2Fvigilance_crues.yaml) |
+| Notify me for this place (several entities, thresholds for rivers and groundwater) | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnufnuf37%2Fha-hydrofrance%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhydrofrance%2Fme_prevenir_lieu.yaml) |
 | Drought restriction change | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnufnuf37%2Fha-hydrofrance%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhydrofrance%2Frestrictions_usage.yaml) |
 
 ## Documentation

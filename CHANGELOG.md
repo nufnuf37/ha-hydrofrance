@@ -1,5 +1,15 @@
 # Journal des changements
 
+## 0.6.5 — 2026-12-25
+
+### Nouveauté
+
+- Nouveau blueprint « HydroFrance — me prévenir pour ce lieu » (`me_prevenir_lieu.yaml`) : une seule automatisation pour plusieurs entités d'un lieu (usages de l'eau, niveau de restriction, vigilance crues, rivière, nappe) au lieu d'une par entité (#246, lot C).
+  - Usages et niveau de restriction : on est prévenu d'un changement entre deux états connus. Vigilance crues : mêmes règles et même niveau minimal que le blueprint de vigilance.
+  - Rivière et nappe : seuils facultatifs « au-dessus de » et « en dessous de ». On est prévenu au franchissement, puis au retour. Sans seuil, une valeur ne prévient jamais.
+  - Comme les autres blueprints, il ne notifie jamais depuis ou vers « inconnu » ou « indisponible ». Notification par défaut en français dans Home Assistant.
+- Les deux blueprints existants ne changent pas. Aucune entité ne change.
+
 ## 0.6.4 — 2026-12-25
 
 ### Corrections
