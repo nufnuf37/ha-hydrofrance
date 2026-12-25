@@ -36,7 +36,7 @@
       },
       "vigilance_sections": {
         "title": "Flood vigilance sections",
-        "description": "Proposed: the {count} Vigicrues sections whose official trace passes within {radius} km of the public town centre, nearest first. Nearness does not tell which section concerns your place: check the map on vigicrues.gouv.fr. Nothing is selected for you. You can also type section codes (for example LC195), separated by commas; every code is checked against the Vigicrues reference list. At most {max} sections. The public town centre is sent to the Sandre (services.sandre.eaufrance.fr) and never stored; only the code, name and origin of each section are saved. Vigilance levels and entities come in a later version (#59).",
+        "description": "Proposed: the {count} Vigicrues sections whose official trace passes within {radius} km of the public town centre, nearest first. Nearness does not tell which section concerns your place: check the map on vigicrues.gouv.fr. Nothing is selected for you. You can also type section codes (for example LC195), separated by commas; every code is checked against the Vigicrues reference list. At most {max} sections. The public town centre is sent to the Sandre (services.sandre.eaufrance.fr) and never stored; only the code, name and origin of each section are saved. Each followed section creates a “Flood vigilance” entity, and the place gets its “Highest flood vigilance”. To be notified, use the “HydroFrance — vigilance crues” blueprint.",
         "data": {
           "sections": "Proposed sections",
           "manual_codes": "Section codes typed by hand"
@@ -59,7 +59,7 @@
       },
       "restrictions_themes": {
         "title": "Uses to follow",
-        "description": "VigiEau answer for the chosen water: no restriction confirmed: {none}; restricted zone: {restricted}; unknown, to be checked again at collection: {unknown}. Themes returned by VigiEau here: {in_force}. Order dates are checked at collection (#55). If a followed theme is missing from a later order, its state is unknown, never allowed.",
+        "description": "VigiEau answer for the chosen water: no restriction confirmed: {none}; restricted zone: {restricted}; unknown, to be checked again at collection: {unknown}. Themes returned by VigiEau here: {in_force}. Order dates are checked at collection. If a followed theme is missing from a later order, its state is unknown, never allowed.",
         "data": {
           "themes": "Themes"
         }
@@ -324,7 +324,7 @@
       "step": {
         "vigilance_sections": {
           "title": "Flood vigilance sections",
-          "description": "Proposed: the {count} Vigicrues sections whose official trace passes within {radius} km of the public town centre, nearest first. Nearness does not tell which section concerns your place: check the map on vigicrues.gouv.fr. No new section is selected for you; sections already followed stay selected. You can also type section codes (for example LC195), separated by commas; every code is checked against the Vigicrues reference list. At most {max} sections. The public town centre is sent to the Sandre (services.sandre.eaufrance.fr) and never stored; only the code, name and origin of each section are saved. Vigilance levels and entities come in a later version (#59).",
+          "description": "Proposed: the {count} Vigicrues sections whose official trace passes within {radius} km of the public town centre, nearest first. Nearness does not tell which section concerns your place: check the map on vigicrues.gouv.fr. No new section is selected for you; sections already followed stay selected. You can also type section codes (for example LC195), separated by commas; every code is checked against the Vigicrues reference list. At most {max} sections. The public town centre is sent to the Sandre (services.sandre.eaufrance.fr) and never stored; only the code, name and origin of each section are saved. Each followed section creates a “Flood vigilance” entity, and the place gets its “Highest flood vigilance”. To be notified, use the “HydroFrance — vigilance crues” blueprint.",
           "data": {
             "sections": "Proposed or followed sections",
             "manual_codes": "Section codes typed by hand"
@@ -368,7 +368,7 @@
         },
         "restrictions_themes": {
           "title": "Uses to follow",
-          "description": "VigiEau answer for the chosen water: no restriction confirmed: {none}; restricted zone: {restricted}; unknown, to be checked again at collection: {unknown}. Themes returned by VigiEau here: {in_force}. Order dates are checked at collection (#55). If a followed theme is missing from a later order, its state is unknown, never allowed.",
+          "description": "VigiEau answer for the chosen water: no restriction confirmed: {none}; restricted zone: {restricted}; unknown, to be checked again at collection: {unknown}. Themes returned by VigiEau here: {in_force}. Order dates are checked at collection. If a followed theme is missing from a later order, its state is unknown, never allowed.",
           "data": {
             "themes": "Themes"
           }

@@ -36,7 +36,7 @@
       },
       "vigilance_sections": {
         "title": "Tronçons de vigilance crues",
-        "description": "Proposés : les {count} tronçons Vigicrues dont le tracé officiel passe à moins de {radius} km du centre public de la commune, du plus proche au plus éloigné. La proximité ne dit pas quel tronçon concerne votre lieu : vérifiez sur la carte de vigicrues.gouv.fr. Rien n’est coché à votre place. Vous pouvez aussi saisir des codes de tronçon (par exemple LC195), séparés par des virgules ; chaque code est vérifié dans le référentiel Vigicrues. {max} tronçons au plus. Le centre public de la commune est envoyé au Sandre (services.sandre.eaufrance.fr) et n’est jamais enregistré ; seuls le code, le nom et l’origine de chaque tronçon le sont. Les niveaux de vigilance et les entités arrivent dans une version ultérieure (#59).",
+        "description": "Proposés : les {count} tronçons Vigicrues dont le tracé officiel passe à moins de {radius} km du centre public de la commune, du plus proche au plus éloigné. La proximité ne dit pas quel tronçon concerne votre lieu : vérifiez sur la carte de vigicrues.gouv.fr. Rien n’est coché à votre place. Vous pouvez aussi saisir des codes de tronçon (par exemple LC195), séparés par des virgules ; chaque code est vérifié dans le référentiel Vigicrues. {max} tronçons au plus. Le centre public de la commune est envoyé au Sandre (services.sandre.eaufrance.fr) et n’est jamais enregistré ; seuls le code, le nom et l’origine de chaque tronçon le sont. Chaque tronçon suivi crée une entité « Vigilance crues », et le lieu reçoit sa « Vigilance crues maximale ». Pour être prévenu, utilisez le blueprint « HydroFrance — vigilance crues ».",
         "data": {
           "sections": "Tronçons proposés",
           "manual_codes": "Codes de tronçon saisis"
@@ -59,7 +59,7 @@
       },
       "restrictions_themes": {
         "title": "Usages suivis",
-        "description": "Réponse de VigiEau pour l’eau choisie : aucune restriction confirmée : {none} ; zone restreinte : {restricted} ; inconnu, à revérifier lors de la collecte : {unknown}. Thématiques renvoyées par VigiEau ici : {in_force}. Les dates des arrêtés sont vérifiées lors de la collecte (#55). Si une thématique suivie disparaît d’un arrêté ultérieur, son état est inconnu, jamais autorisé.",
+        "description": "Réponse de VigiEau pour l’eau choisie : aucune restriction confirmée : {none} ; zone restreinte : {restricted} ; inconnu, à revérifier lors de la collecte : {unknown}. Thématiques renvoyées par VigiEau ici : {in_force}. Les dates des arrêtés sont vérifiées lors de la collecte. Si une thématique suivie disparaît d’un arrêté ultérieur, son état est inconnu, jamais autorisé.",
         "data": {
           "themes": "Thématiques"
         }
@@ -324,7 +324,7 @@
       "step": {
         "vigilance_sections": {
           "title": "Tronçons de vigilance crues",
-          "description": "Proposés : les {count} tronçons Vigicrues dont le tracé officiel passe à moins de {radius} km du centre public de la commune, du plus proche au plus éloigné. La proximité ne dit pas quel tronçon concerne votre lieu : vérifiez sur la carte de vigicrues.gouv.fr. Aucun nouveau tronçon n’est coché à votre place ; les tronçons déjà suivis restent cochés. Vous pouvez aussi saisir des codes de tronçon (par exemple LC195), séparés par des virgules ; chaque code est vérifié dans le référentiel Vigicrues. {max} tronçons au plus. Le centre public de la commune est envoyé au Sandre (services.sandre.eaufrance.fr) et n’est jamais enregistré ; seuls le code, le nom et l’origine de chaque tronçon le sont. Les niveaux de vigilance et les entités arrivent dans une version ultérieure (#59).",
+          "description": "Proposés : les {count} tronçons Vigicrues dont le tracé officiel passe à moins de {radius} km du centre public de la commune, du plus proche au plus éloigné. La proximité ne dit pas quel tronçon concerne votre lieu : vérifiez sur la carte de vigicrues.gouv.fr. Aucun nouveau tronçon n’est coché à votre place ; les tronçons déjà suivis restent cochés. Vous pouvez aussi saisir des codes de tronçon (par exemple LC195), séparés par des virgules ; chaque code est vérifié dans le référentiel Vigicrues. {max} tronçons au plus. Le centre public de la commune est envoyé au Sandre (services.sandre.eaufrance.fr) et n’est jamais enregistré ; seuls le code, le nom et l’origine de chaque tronçon le sont. Chaque tronçon suivi crée une entité « Vigilance crues », et le lieu reçoit sa « Vigilance crues maximale ». Pour être prévenu, utilisez le blueprint « HydroFrance — vigilance crues ».",
           "data": {
             "sections": "Tronçons proposés ou suivis",
             "manual_codes": "Codes de tronçon saisis"
@@ -368,7 +368,7 @@
         },
         "restrictions_themes": {
           "title": "Usages suivis",
-          "description": "Réponse de VigiEau pour l’eau choisie : aucune restriction confirmée : {none} ; zone restreinte : {restricted} ; inconnu, à revérifier lors de la collecte : {unknown}. Thématiques renvoyées par VigiEau ici : {in_force}. Les dates des arrêtés sont vérifiées lors de la collecte (#55). Si une thématique suivie disparaît d’un arrêté ultérieur, son état est inconnu, jamais autorisé.",
+          "description": "Réponse de VigiEau pour l’eau choisie : aucune restriction confirmée : {none} ; zone restreinte : {restricted} ; inconnu, à revérifier lors de la collecte : {unknown}. Thématiques renvoyées par VigiEau ici : {in_force}. Les dates des arrêtés sont vérifiées lors de la collecte. Si une thématique suivie disparaît d’un arrêté ultérieur, son état est inconnu, jamais autorisé.",
           "data": {
             "themes": "Thématiques"
           }
