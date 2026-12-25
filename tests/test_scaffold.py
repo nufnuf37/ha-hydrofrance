@@ -2,7 +2,9 @@
 
 import json
 import re
+import struct
 import unittest
+import zlib
 from datetime import date
 from pathlib import Path
 
@@ -14,12 +16,44 @@ class ScaffoldTests(unittest.TestCase):
     def test_manifest(self):
         manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["domain"], COMPONENT.name)
-        self.assertEqual(manifest["version"], "0.6.4")
+        self.assertEqual(manifest["version"], "0.6.7")
         for key in ("documentation", "issue_tracker", "name", "codeowners"):
             self.assertTrue(manifest[key])
         self.assertEqual(manifest["iot_class"], "cloud_polling")
         if manifest.get("config_flow"):
             self.assertTrue((COMPONENT / "config_flow.py").is_file())
+
+    def test_brand_images(self):
+        """#259: local brand images (HA 2026.3+, HACS brands check).
+
+        Square 8-bit RGBA PNG, valid chunks and CRC, transparent background and a
+        drawing that touches the top and bottom edges (trimmed).
+        """
+        sizes = {"icon.png": 256, "icon@2x.png": 512, "logo.png": 256, "logo@2x.png": 512}
+        brand = COMPONENT / "brand"
+        for name, size in sizes.items():
+            data = (brand / name).read_bytes()
+            self.assertLess(len(data), 100_000, name)
+            self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", name)
+            chunks, offset = [], 8
+            while offset < len(data):
+                length, kind = struct.unpack(">I4s", data[offset:offset + 8])
+                body = data[offset + 8:offset + 8 + length]
+                crc = struct.unpack(">I", data[offset + 8 + length:offset + 12 + length])[0]
+                self.assertEqual(zlib.crc32(kind + body) & 0xFFFFFFFF, crc, name)
+                chunks.append((kind, body))
+                offset += 12 + length
+            self.assertEqual((chunks[0][0], chunks[-1][0]), (b"IHDR", b"IEND"), name)
+            header = struct.unpack(">IIBBBBB", chunks[0][1])
+            self.assertEqual(header, (size, size, 8, 6, 0, 0, 0), name)
+            raw = zlib.decompress(b"".join(body for kind, body in chunks if kind == b"IDAT"))
+            stride = 1 + 4 * size
+            self.assertEqual(len(raw), size * stride, name)
+            self.assertTrue(all(raw[row * stride] == 0 for row in range(size)), name)  # filter none
+            alpha = [raw[row * stride + 4 + 4 * col] for row in range(size) for col in range(size)]
+            self.assertTrue({0, 255} <= set(alpha), name)  # transparent background, opaque drop
+            visible = [index // size for index, value in enumerate(alpha) if value]
+            self.assertEqual((min(visible), max(visible)), (0, size - 1), name)
 
     def test_changelog_documents_manifest_version(self):
         manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
@@ -80,7 +114,7 @@ class ScaffoldTests(unittest.TestCase):
         Simplified from hacs/integration at commit 79c9f2a (utils/validate.py and
         validate/*.py): hacs.json and integration manifest schemas, information file,
         content_in_root and manifest categories. Not checked here: the license SPDX
-        identifier, brand assets (no local brand/ folder) and the repository checks
+        identifier and the repository checks
         (description, topics, issues, archived, images), which run with hacs/action
         at publication (#93).
         """
@@ -111,6 +145,7 @@ class ScaffoldTests(unittest.TestCase):
         information = {"readme", "readme.md", "info", "info.md"}
         self.assertTrue(any(p.name.lower() in information for p in ROOT.iterdir() if p.is_file()))
         self.assertTrue((ROOT / "LICENSE").is_file())
+        self.assertTrue((COMPONENT / "brand" / "icon.png").is_file())  # HACS "brands" check
 
 
 def _keys(tree, prefix=""):

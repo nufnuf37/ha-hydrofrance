@@ -1,5 +1,12 @@
 # Journal des changements
 
+## 0.6.7 — 2026-12-25
+
+### Corrections
+
+- L'intégration a maintenant son icône et son logo : une goutte bleue traversée de deux vagues, dans `custom_components/hydrofrance/brand/`. Home Assistant 2026.3 et plus les affiche au lieu de « icon not available » sur la page de l'intégration et sur les appareils. Il faut redémarrer Home Assistant après la mise à jour, et parfois vider le cache du navigateur (#259).
+- Le dessin est original. Il est produit par `scripts/make_brand_icons.py`, qui n'utilise que la bibliothèque standard de Python, sous la licence du dépôt. Aucune entité ne change.
+
 ## 0.6.4 — 2026-12-25
 
 ### Corrections
