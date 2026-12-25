@@ -1,9 +1,10 @@
 """Offline checks for groundwater trends on irregular observations."""
+import math
 import unittest
 from datetime import UTC, datetime, timedelta
 
 from custom_components.hydrofrance.models import GroundwaterObservation
-from custom_components.hydrofrance.trends import groundwater_trends
+from custom_components.hydrofrance.trends import groundwater_trends, rounded_change
 
 LATEST = datetime(2026, 12, 3, 10, tzinfo=UTC)
 STATION = "BSS-TEST"
@@ -60,3 +61,42 @@ class GroundwaterTrendTests(unittest.TestCase):
         ):
             with self.subTest(samples=samples), self.assertRaises(ValueError):
                 groundwater_trends(samples, station=STATION, field="depth_m")
+
+
+class RoundingTests(unittest.TestCase):
+    """#255: changes at the 1 mm resolution, never a float residue or -0.0."""
+
+    def assertPositiveZero(self, value):
+        self.assertEqual(value, 0.0)
+        self.assertEqual(math.copysign(1, value), 1.0)
+
+    def test_rounded_change(self):
+        self.assertEqual(rounded_change(0.529999999999999), 0.53)
+        self.assertEqual(rounded_change(0.0100000000000016), 0.01)
+        self.assertEqual(rounded_change(-0.1234), -0.123)
+        for value in (-0.0, 0.0, -0.0004, 0.0004):
+            with self.subTest(value=value):
+                self.assertPositiveZero(rounded_change(value))
+
+    def test_depth_trend_has_no_float_residue(self):
+        # A depth falling from 10.01 m to 10.0 m is a 1 cm rise of the water table.
+        result = groundwater_trends(
+            [observation(DAY, 10.01), observation(timedelta(0), 10.0)], station=STATION, field="depth_m")
+        self.assertNotEqual(10.01 - 10.0, 0.01)  # The residue this rounding removes.
+        self.assertEqual(result[DAY].rise_m, 0.01)
+
+    def test_unchanged_depth_is_a_positive_zero(self):
+        # Negating an unchanged depth gave -0.0 before #255.
+        result = groundwater_trends(
+            [observation(DAY, 5.0), observation(timedelta(0), 5.0)], station=STATION, field="depth_m")
+        self.assertPositiveZero(result[DAY].rise_m)
+
+    def test_sign_follows_the_water_table_for_both_quantities(self):
+        # Deeper water is a fall; a higher NGF level is a rise.
+        depth = groundwater_trends(
+            [observation(DAY, 5.0), observation(timedelta(0), 5.25)], station=STATION, field="depth_m")
+        self.assertEqual(depth[DAY].rise_m, -0.25)
+        level = groundwater_trends(
+            [observation(DAY, None, 60.0), observation(timedelta(0), None, 60.25)],
+            station=STATION, field="elevation_ngf_m")
+        self.assertEqual(level[DAY].rise_m, 0.25)

@@ -1,5 +1,12 @@
 # Journal des changements
 
+## 0.6.3 — 2026-12-25
+
+### Corrections
+
+- Tendances de profondeur ADES (24 h, 7 j, 30 j) arrondies au millimètre, la résolution la plus fine publiée par ADES : l’état ne montre plus de résidu comme `0.0100000000000016` (#255).
+- Tendances et variations de hauteur et de débit des rivières : un écart nul s’affiche `0.0`, jamais `-0.0` (#255).
+
 ## 0.6.2 — 2026-12-24
 
 ### Publication

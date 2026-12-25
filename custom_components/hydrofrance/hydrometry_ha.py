@@ -39,6 +39,7 @@ from .freshness_ha import track_freshness
 from .hydrometry_flow import create_hydrometry_client
 from .models import HydrometricObservation, HydrometricReading
 from .polling import PollResult, SharedPolling
+from .trends import rounded_change
 
 _LOGGER = logging.getLogger(__name__)
 RUNTIME_KEY = f"{DOMAIN}_hydrometry"
@@ -302,8 +303,8 @@ class RiverChangeSensor(RiverValueSensor):
     @property
     def native_value(self):
         pair = self._pair()
-        # Source resolution is 1 mm and 1 l/s: no binary-float residue (#247).
-        return round(pair[0].value - pair[1].value, 3) if pair else None
+        # Source resolution is 1 mm and 1 l/s: no binary-float residue, no -0.0 (#247, #255).
+        return rounded_change(pair[0].value - pair[1].value) if pair else None
 
     @property
     def extra_state_attributes(self):
