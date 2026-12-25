@@ -1,5 +1,7 @@
 # ADR-0006 — Distribution privée et compatibilité
 Statut : proposé. Issues #18 #93 #94 #95 #97 #98.
+
+> Mise à jour du 24 décembre 2026 : avec l’accord du propriétaire, le dépôt est public sur GitHub (miroir poussé depuis Gitea), installable par HACS en dépôt personnalisé, avec des releases GitHub depuis la v0.6.2. Le texte ci-dessous décrit la décision d’origine. Restent ouverts : entrée au catalogue HACS par défaut (#93), audit (#95) et décision de version stable (#98).
 ## Contexte
 Le dépôt est privé pendant le développement. Les règles HACS et HA évoluent ; la licence et la version minimale doivent être confirmées.
 ## Décision proposée

@@ -1,6 +1,16 @@
 # Backlog HydroFrance
 
-Index des issues initiales. Les versions sont des cibles provisoires, pas des jalons natifs. Le dépôt demeure privé.
+Le travail est suivi dans les [jalons Gitea](https://gitea.nufnuf.net/jeremy/ha-hydrofrance/milestones) (réseau du mainteneur) :
+- **J3 — Mon domicile et publication** : allègement de l’expérience (#246) et mise au propre avant l’annonce publique ;
+- **Phase 6** à **Phase 9** : fonctions suivantes, à prioriser d’après les retours des utilisateurs ;
+- **Vers 1.0 — Stabilisation et publication** : EPIC-15 ;
+- l’étiquette `plus-tard` marque les tickets gardés ouverts sans planification (EPIC-13).
+
+Les tickets utilisateurs arrivent sur [GitHub](https://github.com/nufnuf37/ha-hydrofrance/issues).
+
+## Plan initial (historique)
+
+Index des issues créées au départ. Les versions de ce tableau étaient des cibles provisoires : les versions réellement publiées (0.5.0 à 0.6.x) ont suivi les PR, pas ce découpage. Voir le [CHANGELOG](../CHANGELOG.md).
 
 | Version | Epics | Issues techniques | Nombre |
 |---|---|---|---:|

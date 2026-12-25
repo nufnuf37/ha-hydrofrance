@@ -1,5 +1,7 @@
 # État du projet HydroFrance
 
+> **Archive figée au 18 décembre 2026.** Ce document n’est plus mis à jour. L’état courant est suivi dans les jalons et les tickets Gitea (voir [HANDOVER.md](HANDOVER.md)), les versions publiées dans le [CHANGELOG](../CHANGELOG.md). Les mentions de GitHub comme référence ci-dessous datent d’avant la migration vers Gitea : GitHub est aujourd’hui un miroir public.
+
 Dernière mise à jour : 17 décembre 2026. Ce document est un instantané : GitHub (branches, PR, issues, CI) prime sur les statuts ci-dessous.
 
 ## Périmètre et état
@@ -260,4 +262,3 @@ Ce que le lot apporte :
 Prochaine étape : #59 (vigilance crue et entités, deuxième recette DEV).
 
 Phase 5 (restrictions and flood vigilance): the VigiEau and Vigicrues contracts were qualified on live responses on 17 December 2026 (PR #196 and #197). They have tested offline adapters but no entities yet. Unknown or failed data never means "allowed" or "green". Per-use permissions (#56, PR #205) use four states, keep the order text verbatim and ignore the zone severity. The water-use profile (#54, PR #207) adds a place entry per commune with one subentry per VigiEau profile, without coordinates. Collection and entities (#55, PR #209 and #210) poll every 6 hours, expose one permission per water type and theme, a zone level and diagnostics, and passed the first HA DEV acceptance test on 17 December 2026 (Rennes, created, restarted, removed). Flood-vigilance sections (#58, PR #212 and #213) add one `vigilance` subentry per place with 1 to 10 sections, proposed from the official Sandre section lines within 10 km of the commune's public centre or entered by hand and checked against the Vigicrues reference list; nothing is saved when Vigicrues is down. No entities yet; Vigicrues itself was under maintenance on 17 December 2026, so its section names are not yet confirmed live. Next ticket: #59.
-

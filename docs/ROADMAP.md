@@ -1,6 +1,10 @@
 # Roadmap
 
-Versions cibles provisoires, sans dates promises. Le dépôt reste privé.
+Sans dates promises. Le suivi se fait dans les jalons Gitea (voir [BACKLOG.md](BACKLOG.md)).
+
+## Plan initial (historique)
+
+Les numéros de version ci-dessous étaient des cibles de départ. Les versions publiées ont suivi les PR (0.6.x pour l’allègement de l’expérience utilisateur), et les jalons portent désormais le nom de la phase.
 
 | Version | Epics | Livrable |
 |---|---|---|
@@ -14,6 +18,6 @@ Versions cibles provisoires, sans dates promises. Le dépôt reste privé.
 | v0.7.0 | #12 | Historique et statistiques |
 | v0.8.0 | #10 | Qualité environnementale |
 | v0.9.0 | #13, #14 | Consommation et interface |
-| v1.0.0 | #15 | Stabilisation et publication sous réserve d’accord |
+| v1.0.0 | #15 | Stabilisation, entrée au catalogue HACS par défaut, version stable |
 
 Chaque version exige tests, documentation, validation des données et migration si nécessaire. Les travaux de publication et de qualité commencent dès les fondations.
