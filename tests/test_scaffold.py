@@ -103,6 +103,19 @@ class ScaffoldTests(unittest.TestCase):
             self.assertTrue((ROOT / path).is_file(), path)
             self.assertLess((ROOT / path).stat().st_size, 500_000, path)
 
+    def test_text_files_use_lf(self):
+        """Text files are stored with LF, so a copy of a tag matches it byte for byte."""
+        attributes = (ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines()
+        self.assertIn("* text=auto eol=lf", attributes)
+        self.assertIn("*.png binary", attributes)
+        suffixes = {".py", ".json", ".md", ".yaml", ".yml", ".toml", ".ini", ".txt", ".csv"}
+        files = [p for p in ROOT.glob("*") if p.is_file() and p.suffix in suffixes]
+        for folder in ("custom_components", "blueprints", "docs", "scripts", "tests"):
+            files += [p for p in (ROOT / folder).rglob("*") if p.is_file() and p.suffix in suffixes and "__pycache__" not in p.parts]
+        self.assertGreater(len(files), 100)
+        crlf = [str(p.relative_to(ROOT)) for p in files if b"\r\n" in p.read_bytes()]
+        self.assertEqual(crlf, [])
+
     def test_hacs_metadata(self):
         metadata = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
         self.assertEqual(metadata["name"], "HydroFrance")
