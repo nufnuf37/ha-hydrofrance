@@ -12,7 +12,7 @@ French public water data in Home Assistant: groundwater levels, rivers, drinking
 
 | Drought restrictions | Setup menu | Water use profile |
 |---|---|---|
-| <img src="docs/images/restrictions.png" alt="Restrictions per theme and water type" width="300"> | <img src="docs/images/setup_menu.png" alt="Setup menu: home, coordinates, municipality, BSS code, drinking water, river, place" width="300"> | <img src="docs/images/setup_restrictions.png" alt="Water use profile: individual, business, community, farm; tap, surface or ground water" width="300"> |
+| <img src="docs/images/restrictions.png" alt="Restrictions per theme and water type" width="300"> | <img src="docs/images/setup_menu.png" alt="Setup menu: My home (recommended), Home Assistant home, coordinates, municipality, BSS code, drinking water, river, place" width="300"> | <img src="docs/images/setup_restrictions.png" alt="Water use profile: individual, business, community, farm; tap, surface or ground water" width="300"> |
 
 *Screenshots from a French-language Home Assistant; station names are hidden.*
 
