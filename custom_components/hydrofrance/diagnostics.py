@@ -7,10 +7,36 @@ from .const import (
     RESTRICTIONS_SUBENTRY_TYPE,
     VIGILANCE_SUBENTRY_TYPE,
 )
+from .data_sources import data_sources
 from .udi_flow import UDI_ENTRY_TYPE
 
 
 async def async_get_config_entry_diagnostics(hass, entry):
+    return {"data_sources": data_sources(_source_keys(entry)), **_entry_diagnostics(entry)}
+
+
+def _source_keys(entry):
+    """Name the public sources behind an entry, not the values it follows."""
+    entry_type = entry.data.get("entry_type")
+    if entry_type == HYDROMETRY_ENTRY_TYPE:
+        return ["hydrometry"]
+    if entry_type == LOCATION_ENTRY_TYPE:
+        kinds = {subentry.subentry_type for subentry in entry.subentries.values()}
+        return [
+            "communes",
+            *(["restrictions"] if RESTRICTIONS_SUBENTRY_TYPE in kinds else []),
+            *(["vigilance"] if VIGILANCE_SUBENTRY_TYPE in kinds else []),
+        ]
+    if entry_type == UDI_ENTRY_TYPE:
+        confirmed = any(
+            aquifer.get("status") == "user_confirmed"
+            for aquifer in entry.data.get("resource", {}).get("aquifers", ())
+        )
+        return ["dis", *(["piezometry", "bdlisa"] if confirmed else [])]
+    return ["piezometry"]
+
+
+def _entry_diagnostics(entry):
     if entry.data.get("entry_type") == HYDROMETRY_ENTRY_TYPE:
         return _hydrometry_diagnostics(entry)
     if entry.data.get("entry_type") == LOCATION_ENTRY_TYPE:

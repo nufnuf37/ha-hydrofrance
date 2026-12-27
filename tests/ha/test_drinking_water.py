@@ -6,12 +6,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hydrofrance.api.http import RateLimited
 from custom_components.hydrofrance.const import DOMAIN
+from custom_components.hydrofrance.data_sources import DIS_ATTRIBUTION, DIS_PAGE_URL
 
 
 async def test_quality_entities_keep_censoring_and_official_conclusion(hass):
@@ -46,6 +48,13 @@ async def test_quality_entities_keep_censoring_and_official_conclusion(hass):
     assert float(state("CA").state) == 102.0
     assert state("PFOS").state == "unknown"
     assert state("official:conclusion").state == samples[-1]["conclusionprel"]
+    assert state("CA").attributes["attribution"] == DIS_ATTRIBUTION
+    assert state("official:conclusion").attributes["attribution"] == DIS_ATTRIBUTION
+    network = registry.async_get_entity_id("sensor", DOMAIN, "udi:75056:075000221")
+    # The code was typed by the user: the results are credited, not the declaration.
+    assert "attribution" not in hass.states.get(network).attributes
+    device = dr.async_get(hass).async_get(registry.async_get(network).device_id)
+    assert device.configuration_url == DIS_PAGE_URL
     coordinator = entry.runtime_data["075000221"]
     with (
         patch("custom_components.hydrofrance.drinking_water_ha.archive_urls",

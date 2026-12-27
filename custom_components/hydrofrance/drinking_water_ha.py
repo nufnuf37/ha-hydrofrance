@@ -18,6 +18,7 @@ from homeassistant.util import dt as dt_util
 from .api.dis_archive import CATALOG_URL, archive_urls, read_department
 from .api.http import ApiError, JsonClient, RateLimited
 from .const import DOMAIN
+from .data_sources import DIS_ATTRIBUTION, DIS_PAGE_URL
 from .drinking_water import describe_parameter, parse_dis_results
 from .drinking_water_catalog import PARAMETER_GROUPS
 
@@ -86,6 +87,7 @@ class DrinkingWaterCoordinator(DataUpdateCoordinator):
 
 
 class DrinkingWaterSensor(CoordinatorEntity, SensorEntity):
+    _attr_attribution = DIS_ATTRIBUTION
     _attr_has_entity_name = True
 
     def __init__(self, coordinator, data, network, parameter, official_field=None):
@@ -96,6 +98,7 @@ class DrinkingWaterSensor(CoordinatorEntity, SensorEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, identifier)},
             name=data["networks"][network]["name"], entry_type=DeviceEntryType.SERVICE,
+            configuration_url=DIS_PAGE_URL,
         )
         if official_field is None:
             self._attr_unique_id = f"{identifier}:quality:{parameter}"

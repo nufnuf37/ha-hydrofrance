@@ -11,6 +11,12 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 
 from .const import DOMAIN, HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE
+from .data_sources import (
+    AQUIFER_ATTRIBUTION,
+    DIS_ATTRIBUTION,
+    DIS_PAGE_URL,
+    DOCUMENTED_RESOURCE_ATTRIBUTION,
+)
 from .entity import StationEntity
 from .provenance import EvidenceKind
 from .resource_evidence import BRGM_URL, DOCUMENTED_LABELS, EAU_DE_PARIS_URL
@@ -126,7 +132,11 @@ class DistributionNetworkSensor(SensorEntity):
             identifiers={(DOMAIN, self._attr_unique_id)},
             name=network["name"],
             entry_type=DeviceEntryType.SERVICE,
+            configuration_url=DIS_PAGE_URL,
         )
+        # A code typed by the user is not credited to the ministry.
+        if network["source"]:
+            self._attr_attribution = DIS_ATTRIBUTION
         self._attr_extra_state_attributes = {
             "commune_code": commune,
             "edition_year": data["edition_year"],
@@ -186,6 +196,7 @@ class WaterResourceSensor(SensorEntity):
         self._attr_native_value = DOCUMENTED_LABELS.get(code, code) if network else code
         attributes = {"resource_kind": kind}
         if network is not None:
+            self._attr_attribution = DIS_ATTRIBUTION if code is None else DOCUMENTED_RESOURCE_ATTRIBUTION
             attributes.update({
                 "dis_sample_date": data["resource"]["sample_date"],
                 "dis_source": PLV_URL,
@@ -213,5 +224,6 @@ class WaterResourceSensor(SensorEntity):
             )
             attributes["aquifer_status"] = "user_confirmed" if confirmed else "unknown"
             if confirmed:
+                self._attr_attribution = AQUIFER_ATTRIBUTION
                 attributes.update({"aquifer_codes": confirmed, "aquifer_source_station": code})
         self._attr_extra_state_attributes = attributes

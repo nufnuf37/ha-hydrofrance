@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 0.6.9 — 2026-12-27
+
+### Nouveauté
+
+- Les entités de nappe, de réseau d'eau potable, d'analyses de l'eau et de ressource indiquent maintenant l'origine et la licence de leurs données, comme le faisaient déjà les rivières, les restrictions et la vigilance (#180). Une valeur saisie par l'utilisateur n'est attribuée à aucun organisme.
+- L'appareil d'un réseau d'eau potable renvoie vers la page officielle des résultats du contrôle sanitaire sur data.gouv.fr. Il n'existe pas de page publique par réseau.
+- Le diagnostic d'une entrée liste ses sources, leur licence et leur page officielle (`data_sources`). Cette liste ne contient rien de l'installation.
+- Aucun identifiant d'entité ne change, et il n'y a pas de migration.
+
 ## 0.6.8 — 2026-12-25
 
 ### Nouveauté

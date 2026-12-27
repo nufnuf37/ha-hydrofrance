@@ -16,6 +16,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .coordinator import PiezometryCoordinator
+from .data_sources import PIEZOMETRY_ATTRIBUTION
 from .entity import station_device_info
 from .historical_statistics import external_statistic_id
 from .trends import WINDOW_TOLERANCES, GroundwaterTrend, trends_from_samples
@@ -71,6 +72,7 @@ class ADESDepthTrendCoordinator(DataUpdateCoordinator[dict[timedelta, Groundwate
 
 
 class ADESDepthTrendSensor(CoordinatorEntity[ADESDepthTrendCoordinator], SensorEntity):
+    _attr_attribution = PIEZOMETRY_ATTRIBUTION
     _attr_has_entity_name = True
     _attr_native_unit_of_measurement = UnitOfLength.METERS
     _attr_suggested_display_precision = 3
