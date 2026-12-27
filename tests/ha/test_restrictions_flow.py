@@ -23,6 +23,7 @@ from custom_components.hydrofrance.api.http import ApiResponseError, ApiUnavaila
 from custom_components.hydrofrance.api.vigieau import VigiEauClient
 from custom_components.hydrofrance.config_flow import HydroFranceConfigFlow
 from custom_components.hydrofrance.const import DOMAIN
+from custom_components.hydrofrance.data_sources import data_sources
 from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
 from custom_components.hydrofrance.restrictions_profile import (
     DEFAULT_THEMES,
@@ -214,7 +215,7 @@ async def test_ambiguous_commune_uses_the_public_centre(hass, caplog):
     for secret in ("43.66", "0.567", "32013"):
         assert secret not in caplog.text
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
-    assert diagnostics == {"profiles": [{
+    assert diagnostics == {"data_sources": data_sources(("communes", "restrictions")), "profiles": [{
         "profile": "particulier", "water_types": ["AEP", "SUP"], "themes": ["Arroser"],
         "other_theme_count": 0, "point_source": "commune_centre",
     }]}
@@ -465,7 +466,7 @@ async def test_diagnostics_keep_known_values_only(hass):
         themes=["Arroser", "12 rue X 37000 Tours"], point_source="elsewhere", water_types=["AEP", "??"])])
     entry.add_to_hass(hass)
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
-    assert diagnostics == {"profiles": [{
+    assert diagnostics == {"data_sources": data_sources(("communes", "restrictions")), "profiles": [{
         "profile": "particulier", "water_types": ["AEP"], "themes": ["Arroser"],
         "other_theme_count": 1, "point_source": "invalid",
     }]}

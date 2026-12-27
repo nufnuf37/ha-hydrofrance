@@ -56,8 +56,10 @@ Issues and pull requests are welcome here; see [CONTRIBUTING.md](CONTRIBUTING.md
 
 Licensed under [Apache 2.0](LICENSE). Not affiliated with OFB, BRGM, SCHAPI or the French ministries publishing these data.
 
+The data keep their own licences: Licence Ouverte (Etalab) for Hub'Eau, SISE-Eaux, VigiEau and Vigicrues, ODbL for municipality names and centres. Entities show their source in the `attribution` attribute; details in [Data sources](docs/DATA_SOURCES.md).
+
 ## En français
 
-HydroFrance affiche dans Home Assistant les données publiques de l'eau : profondeur des nappes et tendances, hauteur et débit des rivières, contrôles sanitaires de l'eau du robinet, restrictions sécheresse (arroser, laver, remplir une piscine…) et vigilance crues. Tout se règle depuis l'interface. Le premier choix, « Mon domicile (recommandé) », configure les modules habituels autour du domicile Home Assistant en un seul parcours : on coche les modules, on vérifie un récapitulatif, et les entrées créées sont les mêmes qu'avec les choix détaillés (commune, station ou réseau), toujours disponibles. Les valeurs sont celles des sources, jamais estimées ; des diagnostics signalent une source en panne ou des données qui ne se mettent plus à jour.
+HydroFrance affiche dans Home Assistant les données publiques de l'eau : profondeur des nappes et tendances, hauteur et débit des rivières, contrôles sanitaires de l'eau du robinet, restrictions sécheresse (arroser, laver, remplir une piscine…) et vigilance crues. Tout se règle depuis l'interface. Le premier choix, « Mon domicile (recommandé) », configure les modules habituels autour du domicile Home Assistant en un seul parcours : on coche les modules, on vérifie un récapitulatif, et les entrées créées sont les mêmes qu'avec les choix détaillés (commune, station ou réseau), toujours disponibles. Les valeurs sont celles des sources, jamais estimées ; des diagnostics signalent une source en panne ou des données qui ne se mettent plus à jour. Chaque entité issue d'une source publique indique son origine et sa licence (attribut `attribution`).
 
 Installation par HACS (dépôt personnalisé `https://github.com/nufnuf37/ha-hydrofrance`, catégorie *Intégration*) ou par copie de `custom_components/hydrofrance`. Home Assistant 2026.10.3 minimum. Tickets et PR bienvenus ici, voir [CONTRIBUTING.md](CONTRIBUTING.md).

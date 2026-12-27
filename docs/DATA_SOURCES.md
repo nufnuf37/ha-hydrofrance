@@ -26,9 +26,20 @@ Pour chaque source, documenter : version, endpoints, paramètres, pagination, un
 | Données | Provenance à conserver | Conditions documentées |
 |---|---|---|
 | Communes | API Découpage administratif (API Géo) et jeu Contours administratifs, data.gouv.fr | Le [jeu de données utilisé par l’API](https://www.data.gouv.fr/datasets/contours-administratifs) est diffusé sous ODbL. La licence [MIT du logiciel API Géo](https://github.com/datagouv/api-geo) couvre le code. |
-| Entités hydrogéologiques locales | BDLISA v3, BRGM et OFB, diffusion Eaufrance/Sandre | La [notice du référentiel](https://www.brgm.fr/fr/reference-projet-acheve/referentiel-hydrogeologique-francais-bdlisa) renvoie à la licence ouverte applicable aux informations publiques. Indiquer le millésime et la source du résultat WPS. |
+| Entités hydrogéologiques locales | BDLISA v3, BRGM et OFB, diffusion Eaufrance/Sandre | Le [jeu Entités hydrogéologiques](https://www.data.gouv.fr/datasets/entites-hydrogeologiques-metropole-1) est sous Licence Ouverte 2.0 (vérifié le 27/12/2026). La [notice du référentiel](https://www.brgm.fr/fr/reference-projet-acheve/referentiel-hydrogeologique-francais-bdlisa) renvoie à la licence ouverte applicable aux informations publiques. Indiquer le millésime et la source du résultat WPS. |
 | Stations et observations hydrométriques | Hub’Eau Hydrométrie, plateforme PHyC du SCHAPI | [Conditions générales Hub’Eau](https://hubeau.eaufrance.fr/page/conditions-generales) § 5.1.3 : Licence Ouverte Etalab, citation de l’auteur obligatoire. Éditeur de la donnée : Service central Vigicrues (PHyC). Consigner la station, la grandeur et la date de collecte. |
-| Stations et mesures piézométriques | Hub’Eau, banque ADES, Système d’information sur l’eau | Le [BRGM](https://assistance.brgm.fr/fr/aide/HubEau) indique que les données publiques diffusées par ses API relèvent de la licence ouverte interministérielle. Consigner le flux utilisé et la date de collecte. |
+| Stations et mesures piézométriques | Hub’Eau, banque ADES, Système d’information sur l’eau | [Conditions générales Hub’Eau](https://hubeau.eaufrance.fr/page/conditions-generales) § 5.1.3 (relues le 27/12/2026) : Licence Ouverte Etalab, citation de l’auteur obligatoire. Le [BRGM](https://assistance.brgm.fr/fr/aide/HubEau) indique que les données publiques diffusées par ses API relèvent de la licence ouverte interministérielle. Consigner le flux utilisé et la date de collecte. |
+| Réseaux d’eau potable et analyses | Ministère chargé de la santé, SISE-Eaux, export DIS sur data.gouv.fr | Le [jeu du ministère](https://www.data.gouv.fr/datasets/resultats-du-controle-sanitaire-de-leau-distribuee-commune-par-commune) et son [agrégation](https://www.data.gouv.fr/datasets/agregation-des-resultats-du-controle-sanitaire-de-leau-distribuee) sont sous Licence Ouverte 2.0 (vérifié le 27/12/2026). |
+
+### Affichage dans Home Assistant (#180)
+
+- Chaque entité dont la valeur vient d’une source publique porte l’attribut standard `attribution`. Les textes sont dans `data_sources.py`, `hydrometry_ha.py`, `restrictions_ha.py` et `vigilance_state.py`. Home Assistant ne traduit pas cet attribut : il reste en français.
+- Une valeur saisie par l’utilisateur (code de réseau, ressource déclarée) n’a pas d’attribution.
+- La branche documentée Voulzie–Champigny cite Eau de Paris et le BRGM sans leur prêter de licence ouverte ; la licence indiquée est celle des prélèvements DIS.
+- Le diagnostic d’une entrée liste ses sources, leur licence et leur page officielle dans `data_sources`. Il cite aussi l’API Géo (ODbL), qui fournit le nom et le centre des communes.
+- L’appareil d’un réseau d’eau potable renvoie vers le jeu du ministère : aucune page publique par réseau n’a été trouvée.
+
+**English.** Every entity whose value comes from a public source carries the standard `attribution` attribute (French only: Home Assistant does not translate it). User-entered values have none. Entry diagnostics list the sources, their licence and official page under `data_sources`.
 
 Les [preuves datées et requêtes reproductibles](API_CONTRACTS.md) distinguent les extraits réels des fixtures synthétiques. Les géométries administratives, limites d’aquifères et coordonnées du domicile ne sont pas redistribuées par le MVP.
 

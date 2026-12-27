@@ -14,6 +14,11 @@ from custom_components.hydrofrance.api.http import ApiResponseError, ApiUnavaila
 from custom_components.hydrofrance.api.piezometry import station_reference
 from custom_components.hydrofrance.api.udi import UDI_URL, NetworkLink
 from custom_components.hydrofrance.const import DOMAIN
+from custom_components.hydrofrance.data_sources import (
+    AQUIFER_ATTRIBUTION,
+    DIS_ATTRIBUTION,
+    DOCUMENTED_RESOURCE_ATTRIBUTION,
+)
 from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
 from custom_components.hydrofrance.sise_upstream import PLV_URL, UpstreamObservation
 from custom_components.hydrofrance.udi_flow import _create_piezometry_client
@@ -68,6 +73,7 @@ async def test_explicit_multiple_networks_and_reconfiguration(hass):
         second = registry.async_get_entity_id("sensor", DOMAIN, "udi:75056:075000222")
         assert first and second
         assert hass.states.get(first).attributes["source"] == UDI_URL
+        assert hass.states.get(first).attributes["attribution"] == DIS_ATTRIBUTION
 
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
@@ -250,6 +256,7 @@ async def test_resource_entity_provenance_and_stable_reconfigure(hass):
     assert state.state == "Voulzie · Calcaires de Champigny"
     assert state.attributes["dis_sample_date"] == "2026-01-27"
     assert state.attributes["dis_source"] == PLV_URL
+    assert state.attributes["attribution"] == DOCUMENTED_RESOURCE_ATTRIBUTION
     assert state.attributes["provenance"] == "dated_document"
     assert state.attributes["confidence"] == "documented"
     assert state.attributes["active_abstractions"] == "unknown"
@@ -295,6 +302,7 @@ async def test_declared_and_unknown_resource_states_and_diagnostics(hass):
     assert state.state == "unknown"
     assert state.attributes["provenance"] == "unknown"
     assert "source" not in state.attributes
+    assert state.attributes["attribution"] == DIS_ATTRIBUTION
 
     hass.config_entries.async_update_entry(entry, data={
         **entry.data,
@@ -307,6 +315,7 @@ async def test_declared_and_unknown_resource_states_and_diagnostics(hass):
     )
     state = hass.states.get(resource)
     assert state.state == "FIXTURE"
+    assert "attribution" not in state.attributes
     assert state.attributes["provenance"] == "user_declaration"
     assert state.attributes["confidence"] == "unknown"
     diagnostic = await async_get_config_entry_diagnostics(hass, entry)
@@ -373,6 +382,7 @@ async def test_bss_declaration_confirmation_accepted(hass):
     assert state.attributes["aquifer_status"] == "user_confirmed"
     assert list(state.attributes["aquifer_codes"]) == ["123AE05"]
     assert state.attributes["aquifer_source_station"] == "BSS001HMAP"
+    assert state.attributes["attribution"] == AQUIFER_ATTRIBUTION
     assert not {"latitude", "longitude", "x", "y"} & set(state.attributes)
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     diagnostic = await async_get_config_entry_diagnostics(hass, entry)

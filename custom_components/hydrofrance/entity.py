@@ -6,6 +6,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import PiezometryCoordinator
+from .data_sources import PIEZOMETRY_ATTRIBUTION
 
 
 def station_device_info(coordinator: PiezometryCoordinator) -> DeviceInfo:
@@ -26,6 +27,7 @@ def station_device_info(coordinator: PiezometryCoordinator) -> DeviceInfo:
 
 
 class StationEntity(CoordinatorEntity[PiezometryCoordinator]):
+    _attr_attribution = PIEZOMETRY_ATTRIBUTION
     _attr_has_entity_name = True
 
     def __init__(self, coordinator: PiezometryCoordinator, key: str):

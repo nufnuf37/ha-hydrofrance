@@ -20,6 +20,7 @@ from custom_components.hydrofrance.const import (
     CONF_SCAN_INTERVAL_MINUTES,
     CONF_STALE_HOURS,
 )
+from custom_components.hydrofrance.data_sources import PIEZOMETRY_ATTRIBUTION
 from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
 from custom_components.hydrofrance.models import GroundwaterObservation
 from custom_components.hydrofrance.polling import SharedPolling
@@ -114,6 +115,11 @@ async def test_setup_entities_and_unload(hass, with_metadata):
             entity_id = registry.async_get_entity_id(platform, DOMAIN, f"{STATION.bss_id}_{key}")
             assert entity_id
             assert hass.states.get(entity_id).state == expected
+            assert hass.states.get(entity_id).attributes["attribution"] == PIEZOMETRY_ATTRIBUTION
+        diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+        assert [item["source"] for item in diagnostics["data_sources"]] == [
+            "Hub’Eau Piézométrie – ADES (BRGM)",
+        ]
         timestamp_id = registry.async_get_entity_id("sensor", DOMAIN, f"{STATION.bss_id}_last_observation")
         attributes = hass.states.get(timestamp_id).attributes
         device = dr.async_get(hass).async_get(registry.async_get(timestamp_id).device_id)
@@ -727,7 +733,7 @@ async def test_two_entries_isolate_failure_and_recover(hass):
         assert failed["last_collection_attempt_at"] >= initial["last_collection_attempt_at"]
         assert failed["measured_at"] == initial["measured_at"]
         assert set(failed) == {
-            "source_available", "has_observation", "measured_at", "status",
+            "data_sources", "source_available", "has_observation", "measured_at", "status",
             "retrieved_at", "freshness", "measurement_age_seconds",
             "freshness_limit_hours", "collection_interval_minutes", "collection_status",
             "last_collection_attempt_at", "last_collection_success_at",
