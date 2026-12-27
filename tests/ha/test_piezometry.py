@@ -733,7 +733,7 @@ async def test_two_entries_isolate_failure_and_recover(hass):
         assert failed["last_collection_attempt_at"] >= initial["last_collection_attempt_at"]
         assert failed["measured_at"] == initial["measured_at"]
         assert set(failed) == {
-            "source_available", "has_observation", "measured_at", "status",
+            "data_sources", "source_available", "has_observation", "measured_at", "status",
             "retrieved_at", "freshness", "measurement_age_seconds",
             "freshness_limit_hours", "collection_interval_minutes", "collection_status",
             "last_collection_attempt_at", "last_collection_success_at",
