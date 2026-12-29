@@ -96,6 +96,7 @@
           "home": "Utiliser le domicile Home Assistant",
           "coordinates": "Saisir des coordonnées",
           "commune": "Rechercher une commune ou un code postal",
+          "aquifer": "Suivre la nappe de mon captage (code BDLISA confirmé)",
           "bss": "Saisir le code d’un point d’eau (BSS)",
           "udi": "Configurer les réseaux d’eau potable",
           "hydrometry": "Suivre une station de rivière (hauteur et débit)",
@@ -139,6 +140,28 @@
           "commune_code": "Commune",
           "radius_km": "Rayon de recherche (km)",
           "match_bdlisa": "Comparer les codes BDLISA au centre de la commune"
+        }
+      },
+      "aquifer": {
+        "title": "Nappe à suivre",
+        "description": "Choisissez une nappe que vous avez confirmée pour une ressource locale. HydroFrance demande à Hub’Eau les piézomètres qui portent exactement ce code BDLISA à moins de {radius} km du centre public de la commune (API Géo). La position du domicile n’est pas utilisée.",
+        "data": {
+          "aquifer": "Nappe (code BDLISA · code INSEE de la commune)"
+        }
+      },
+      "aquifer_station": {
+        "title": "Choisir une station de cette nappe",
+        "description": "Ces stations portent le code BDLISA confirmé et ont une mesure récente. Celles mesurées depuis moins de 24 heures viennent d’abord, puis les plus proches. Rien n’est présélectionné : une même nappe peut évoluer différemment d’un lieu à l’autre.",
+        "data": {
+          "bss_id": "Station (commune · distance · code du point d’eau · âge de la mesure · aquifères)"
+        }
+      },
+      "aquifer_none": {
+        "title": "Aucune station pour cette nappe",
+        "description": "Aucun piézomètre portant le code {code} n’a de mesure récente à moins de {radius} km. HydroFrance ne l’a pas remplacé par une autre nappe. Vous pouvez chercher par distance : ces stations mesurent peut-être une autre nappe.",
+        "menu_options": {
+          "aquifer": "Choisir une autre nappe",
+          "commune": "Chercher par distance autour d’une commune"
         }
       },
       "bss": {
@@ -352,6 +375,7 @@
       "already_configured": "Cette station est déjà configurée.",
       "not_supported": "Non pris en charge : les entrées HydroFrance se créent depuis le menu de configuration.",
       "reconfigure_successful": "Réseaux mis à jour.",
+      "no_confirmed_aquifer": "Aucune nappe n’est encore confirmée. Configurez les réseaux d’eau potable, choisissez de décrire les ressources, déclarez le code d’un point d’eau (BSS) pour une nappe locale ou un puits, puis confirmez sa nappe.",
       "reconfigure_station_options": "Utilisez les options du piézomètre."
     }
   },
@@ -559,6 +583,52 @@
       "river_height_change_24h": {"name": "Variation de hauteur sur 24 h"},
       "river_flow_change_24h": {"name": "Variation de débit sur 24 h"},
       "river_height_change_7d": {"name": "Variation de hauteur sur 7 jours"},
+      "river_flow_level": {
+        "name": "Niveau du débit pour la saison",
+        "state": {
+          "very_low": "Très bas",
+          "low": "Bas",
+          "moderately_low": "Modérément bas",
+          "normal": "Proche de la normale",
+          "moderately_high": "Modérément haut",
+          "high": "Haut",
+          "very_high": "Très haut"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Raison",
+            "state": {
+              "no_daily_discharge": "Aucun débit journalier publié",
+              "short_history": "Moins de 15 ans d’historique à cette saison",
+              "outdated": "Dernier débit journalier trop ancien"
+            }
+          },
+          "method": {
+            "name": "Méthode",
+            "state": {
+              "seasonal_percentile": "Comparaison à la même saison des années passées"
+            }
+          },
+          "percentile": {
+            "name": "Percentile"
+          },
+          "day": {
+            "name": "Jour"
+          },
+          "daily_mean_flow_m3s": {
+            "name": "Débit moyen journalier (m³/s)"
+          },
+          "reference_years": {
+            "name": "Années de référence"
+          },
+          "reference_first_year": {
+            "name": "Première année de référence"
+          },
+          "reference_last_year": {
+            "name": "Dernière année de référence"
+          }
+        }
+      },
       "river_zero_altitude": {"name": "Altitude du zéro de l’échelle", "state_attributes": {"altitude_system_code": {"name": "Code du système altimétrique"}}},
       "river_last_observation": {"name": "Dernière mesure de la rivière"},
       "quality_conclusion": {"name": "Conclusion officielle ARS"},
