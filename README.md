@@ -21,7 +21,7 @@ French public water data in Home Assistant: groundwater levels, rivers, drinking
 | Source | Entities |
 |---|---|
 | Groundwater (ADES piezometers) | Water table depth and altitude (NGF), 24 h / 7 d / 30 d trends, long-term statistics for history graphs |
-| Rivers (Hub'Eau hydrometry) | Water height and flow, 24 h and 7-day variations, gauge zero altitude |
+| Rivers (Hub'Eau hydrometry) | Water height and flow, 24 h and 7-day variations, seasonal discharge level (very low to very high for the time of year), gauge zero altitude |
 | Drinking water (SISE-Eaux) | Official ARS conclusion of the latest sanitary checks, microbiological and physico-chemical compliance of your distribution network |
 | Drought restrictions (VigiEau) | Whether watering, washing, filling a pool… is allowed, and the restriction level, for tap, surface and ground water |
 | Flood vigilance (Vigicrues) | Official vigilance level (green to red) of followed river sections |
