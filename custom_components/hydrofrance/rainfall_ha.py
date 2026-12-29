@@ -32,6 +32,7 @@ from homeassistant.helpers.update_coordinator import (
 
 from .api.http import ApiError, JsonClient, RateLimited
 from .api.meteofrance import HOST, ApiKeyRefused, MeteoFranceClient
+from .api.meteofrance_open import HOSTS, OpenRainClient
 from .const import DOMAIN, RAIN_SOURCE_METEOFRANCE
 from .data_sources import METEOFRANCE_ATTRIBUTION
 from .rainfall import (
@@ -60,6 +61,17 @@ def create_meteofrance_client(hass: HomeAssistant, api_key: str) -> MeteoFranceC
         # One attempt: an ordered file can only be delivered once.
         attempts=1, transport_errors=(aiohttp.ClientError,),
     ), api_key)
+
+
+def create_open_rain_client(hass: HomeAssistant) -> OpenRainClient:
+    return OpenRainClient(JsonClient(
+        async_get_clientsession(hass), allowed_hosts=HOSTS, transport_errors=(aiohttp.ClientError,),
+    ))
+
+
+def create_rain_client(hass: HomeAssistant, api_key: str | None) -> MeteoFranceClient | OpenRainClient:
+    """Direct access with the user's key, open data without one."""
+    return create_meteofrance_client(hass, api_key) if api_key else create_open_rain_client(hass)
 
 
 def rain_sensor_kind(state_class: Any, unit: Any) -> str | None:
@@ -163,7 +175,7 @@ class MeteoFranceRainCoordinator(RainCoordinator):
         super().__init__(hass, _LOGGER, config_entry=entry, name="HydroFrance rainfall",
                          update_interval=METEOFRANCE_INTERVAL)
         self._station: str = entry.data["station_id"]
-        self._client = create_meteofrance_client(hass, entry.data[CONF_API_KEY])
+        self._client = create_rain_client(hass, entry.data.get(CONF_API_KEY))
 
     async def _async_update_data(self) -> dict[str, RainTotal]:
         today = datetime.now(UTC).date()
