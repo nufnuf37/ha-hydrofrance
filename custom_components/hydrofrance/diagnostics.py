@@ -176,6 +176,7 @@ def _rainfall_diagnostics(entry):
     totals = coordinator.data if coordinator else None
     return {
         "source": entry.data.get("source"),
+        "has_api_key": bool(entry.data.get("api_key")),
         "source_available": coordinator.last_update_success if coordinator else None,
         "windows": {
             key: {"known": total.total_mm is not None, "reason": total.reason, "coverage": total.coverage}
