@@ -169,7 +169,8 @@
         "title": "Rainfall",
         "menu_options": {
           "rainfall_sensor": "My rain gauge in Home Assistant",
-          "rainfall_station": "A Météo-France station (free API key)"
+          "rainfall_open": "A Météo-France station, without a key (simplest)",
+          "rainfall_station": "A Météo-France station, with my free API key"
         }
       },
       "rainfall_sensor": {
@@ -179,9 +180,16 @@
           "entity_id": "Rain sensor"
         }
       },
+      "rainfall_open": {
+        "title": "Météo-France station without a key",
+        "description": "Nothing to sign up for: HydroFrance reads the daily rainfall that Météo-France publishes as open data on data.gouv.fr. The latest values are usually two or three days old, which is enough for 7, 30 and 90-day totals.\n\n**Why use a key?** With one, HydroFrance asks Météo-France directly, without going through data.gouv.fr: the latest days may arrive earlier. Values come from the same Météo-France database. You can add a key later with “Reconfigure”, without losing your history.\n\nThe town is sent to API Géo.",
+        "data": {
+          "query": "Town name or postal code"
+        }
+      },
       "rainfall_station": {
         "title": "Météo-France station",
-        "description": "This source is optional. Create a free account on portail-api.meteofrance.fr, subscribe to the “Données Climatologiques” API and generate a key of type “API Key”. The key is stored in Home Assistant and only sent to Météo-France. The town is sent to API Géo.",
+        "description": "With your key, HydroFrance asks Météo-France directly, without going through data.gouv.fr: the latest days may arrive earlier. Values come from the same Météo-France database as without a key.\n\nCreate a free account on portail-api.meteofrance.fr, subscribe to the “Données Climatologiques” API and generate a key of type “API Key”. It is stored in Home Assistant and only sent to Météo-France. The town is sent to API Géo.",
         "data": {
           "api_key": "Your Météo-France API key",
           "query": "Town name or postal code"
@@ -202,17 +210,17 @@
         }
       },
       "rainfall_key": {
-        "title": "Change the Météo-France key",
-        "description": "New key for {name}. Other stations that use the same key are updated too.",
+        "title": "Météo-France key",
+        "description": "Key for {name}. Enter one to ask Météo-France directly, or leave the field empty to use open data without a key. Entities and history are kept. Other stations that use the same key change too.",
         "data": {
-          "api_key": "Your Météo-France API key"
+          "api_key": "Your Météo-France API key (optional)"
         }
       },
       "reauth_confirm": {
         "title": "Météo-France refused the key",
-        "description": "The key used for {name} is wrong, expired or no longer subscribed to the “Données Climatologiques” API. Generate a new one on portail-api.meteofrance.fr. Other stations that use the same key are updated too.",
+        "description": "The key used for {name} is wrong, expired or no longer subscribed to the “Données Climatologiques” API. Enter a new one from portail-api.meteofrance.fr, or leave the field empty to go on without a key. Other stations that use the same key change too.",
         "data": {
-          "api_key": "Your Météo-France API key"
+          "api_key": "Your Météo-France API key (optional)"
         }
       },
       "bss": {
@@ -432,7 +440,7 @@
       "not_supported": "Not supported: HydroFrance entries are created from the setup menu.",
       "reconfigure_successful": "Networks updated.",
       "rainfall_sensor_fixed": "The rain sensor cannot be changed, so that two series are never mixed. Add another rainfall entry instead.",
-      "reauth_successful": "Key updated.",
+      "reauth_successful": "Access updated.",
       "no_confirmed_aquifer": "No aquifer is confirmed yet. Set up drinking water networks, choose to describe resources, declare a water point code (BSS) for a local aquifer or a well, then confirm its aquifer.",
       "reconfigure_station_options": "Use the groundwater station options."
     }
