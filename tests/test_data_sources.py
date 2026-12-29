@@ -14,7 +14,7 @@ SPEC.loader.exec_module(data_sources)
 class DataSourcesTests(unittest.TestCase):
     def test_every_source_has_a_licence_and_an_https_page(self):
         described = data_sources.data_sources(data_sources._SOURCES)
-        self.assertEqual(len(described), 7)
+        self.assertEqual(len(described), 8)
         for item in described:
             self.assertEqual(set(item), {"source", "licence", "url"})
             self.assertRegex(item["licence"], r"^(Licence Ouverte|ODbL)")
