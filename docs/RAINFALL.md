@@ -19,15 +19,26 @@ Le capteur doit dire ce qu'il mesure :
 
 ## Station Météo-France (facultatif)
 
-1. Créer un compte gratuit sur [portail-api.meteofrance.fr](https://portail-api.meteofrance.fr/).
+| | Sans clé | Avec clé |
+|---|---|---|
+| Inscription | aucune | compte gratuit Météo-France |
+| Chemin | données ouvertes, via data.gouv.fr | Météo-France directement |
+| Dernier jour | en général 2 à 3 jours plus tôt | peut arriver plus tôt (à mesurer) |
+| Valeurs | paramètre `RR` de la base climatologique | le même |
+| État | vérifié sur les données réelles | à vérifier avec une vraie clé |
+
+**À quoi sert la clé ?** À obtenir les derniers jours plus tôt et à ne pas dépendre de data.gouv.fr. Pour des cumuls sur 7, 30 ou 90 jours, l'accès sans clé suffit.
+
+Obtenir une clé :
+1. Créer un compte sur [portail-api.meteofrance.fr](https://portail-api.meteofrance.fr/).
 2. S'abonner à l'API « Données Climatologiques ».
 3. Générer une clé de type « API Key » (pas un jeton OAuth2, qui expire au bout d'une heure).
-4. Dans HydroFrance : Cumuls de pluie › Une station Météo-France. La clé n'est demandée qu'une fois pour toutes les stations.
 
-- La liste propose les 15 stations ouvertes les plus proches du centre public de la commune, **dans son département seulement**.
-- Pluie quotidienne : paramètre `RR`, de 6 h UTC à 6 h UTC le lendemain. Le jour publié est en général la veille.
-- Lecture toutes les 6 heures sur 95 jours, pour prendre en compte les corrections. Au-delà de 5 jours sans nouvelle valeur, les cumuls sont inconnus.
-- Changer la clé : menu « Reconfigurer » de l'entrée.
+La clé n'est demandée qu'une fois pour toutes les stations. Menu « Reconfigurer » de l'entrée : ajouter une clé, la changer, ou laisser le champ vide pour revenir à l'accès sans clé. L'entrée, ses entités et leur historique restent. Les stations qui partageaient la clé suivent.
+
+- La liste propose les 15 stations les plus proches du centre public de la commune, **dans son département seulement**.
+- Pluie quotidienne : paramètre `RR`, de 6 h UTC à 6 h UTC le lendemain.
+- Lecture toutes les 6 heures sur 95 jours, pour prendre en compte les corrections. Au-delà de 7 jours sans nouvelle valeur, les cumuls sont inconnus.
 
 ## États et attributs
 
@@ -38,4 +49,4 @@ Le capteur doit dire ce qu'il mesure :
 
 Une station proche ne mesure pas la pluie tombée chez vous, surtout en cas d'orage.
 
-**English.** Rainfall totals come either from a local rain sensor (Recorder hourly statistics: 24 h, 7, 30 and 90 days) or from a Météo-France station (daily values, own free API key, optional). The two are never merged. A total needs 90% of its window; otherwise it is unknown, with the coverage and the partial sum. Sensors whose meaning is ambiguous are refused.
+**English.** Rainfall totals come either from a local rain sensor (Recorder hourly statistics: 24 h, 7, 30 and 90 days) or from a Météo-France station (daily values; open data without a key, or directly with your own free API key, which may bring the latest days earlier). The two are never merged. A total needs 90% of its window; otherwise it is unknown, with the coverage and the partial sum. Sensors whose meaning is ambiguous are refused.
