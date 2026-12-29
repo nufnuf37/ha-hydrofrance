@@ -37,8 +37,9 @@ def _number(value: Any) -> float | None:
 
 
 def _station(row: dict[str, Any]) -> str:
+    # Text for departments 01 to 09, which keep their leading zero; a number elsewhere.
     value = row.get("NUM_POSTE")
-    identity = str(value).zfill(8) if type(value) is int else ""
+    identity = str(value) if type(value) in (int, str) else ""
     if not STATION_ID.fullmatch(identity):
         raise ApiResponseError("Invalid station identifier")
     return identity
@@ -118,8 +119,7 @@ class OpenRainClient:
             raise ValueError("Invalid period")
         days: dict[date, float] = {}
         for row in await self._rows(await self._table(station_department(station_id), end.year), {
-            # The column holds numbers: no leading zero.
-            "NUM_POSTE__exact": int(station_id),
+            "NUM_POSTE__exact": station_id,
             "AAAAMMJJ__greater": start.isoformat(), "AAAAMMJJ__less": end.isoformat(),
             "columns": "NUM_POSTE,AAAAMMJJ,RR",
         }):
