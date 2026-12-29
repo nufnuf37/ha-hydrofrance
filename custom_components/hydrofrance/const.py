@@ -15,6 +15,11 @@ MAX_STALE_HOURS = 168
 
 CONF_ADES_TRENDS = "ades_trends"
 
+# Rainfall totals, from a Home Assistant sensor or a Météo-France station (#11).
+RAINFALL_ENTRY_TYPE = "rainfall"
+RAIN_SOURCE_SENSOR = "ha_sensor"
+RAIN_SOURCE_METEOFRANCE = "meteofrance"
+
 HYDROMETRY_ENTRY_TYPE = "hydrometry"
 # Hub'Eau publishes river data every 5 minutes; one request per station.
 DEFAULT_HYDROMETRY_SCAN_INTERVAL_MINUTES = 30
