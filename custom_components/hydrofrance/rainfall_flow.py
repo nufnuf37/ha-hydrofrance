@@ -25,13 +25,14 @@ from homeassistant.helpers.selector import (
 from .api.geo import CommuneCentre, search_communes
 from .api.http import ApiError
 from .api.meteofrance import ApiKeyRefused, RainStation
+from .api.meteofrance_open import station_department
 from .const import (
     DOMAIN,
     RAIN_SOURCE_METEOFRANCE,
     RAIN_SOURCE_SENSOR,
     RAINFALL_ENTRY_TYPE,
 )
-from .rainfall_ha import create_meteofrance_client, rain_sensor_kind
+from .rainfall_ha import create_rain_client, rain_sensor_kind
 from .runtime import create_geo_client
 
 _LOGGER = logging.getLogger(__name__)
@@ -52,13 +53,14 @@ def is_meteofrance(entry) -> bool:
 
 
 class RainfallFlow(_Flow):
-    _rain_key: str = ""
+    # None: open data, no key.
+    _rain_key: str | None = None
     _rain_communes: dict[str, CommuneCentre]
     _rain_stations: dict[str, RainStation]
 
     async def async_step_rainfall(self, user_input=None):
         return self.async_show_menu(
-            step_id="rainfall", menu_options=["rainfall_sensor", "rainfall_station"],
+            step_id="rainfall", menu_options=["rainfall_sensor", "rainfall_open", "rainfall_station"],
         )
 
     # --- Local sensor ---------------------------------------------------------
@@ -103,35 +105,53 @@ class RainfallFlow(_Flow):
         """Key already given for another station, so it is typed only once."""
         return next((
             entry.data[CONF_API_KEY] for entry in self.hass.config_entries.async_entries(DOMAIN)
-            if is_meteofrance(entry)
+            if is_meteofrance(entry) and entry.data.get(CONF_API_KEY)
         ), None)
+
+    async def _async_search_rain_town(self, query: str) -> dict[str, str]:
+        """Errors to show; none when towns were found."""
+        try:
+            communes = await search_communes(create_geo_client(self.hass), query)
+        except ApiError:
+            return {"base": "geo_unavailable"}
+        except ValueError:
+            return {"query": "invalid_commune_query"}
+        self._rain_communes = {commune.code: commune for commune in communes}
+        return {} if communes else {"base": "no_communes"}
+
+    async def async_step_rainfall_open(self, user_input=None):
+        """Météo-France station through open data: nothing to sign up for."""
+        errors = {}
+        if user_input is not None:
+            self._rain_key = None
+            errors = await self._async_search_rain_town(user_input["query"])
+            if not errors:
+                return await self.async_step_rainfall_commune()
+        return self.async_show_form(
+            step_id="rainfall_open", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Required("query"): str}), user_input or {},
+            ),
+        )
 
     async def async_step_rainfall_station(self, user_input=None):
         errors = {}
         known = self._known_rain_key()
         if user_input is not None:
-            self._rain_key = user_input.get(CONF_API_KEY) or known or ""
-            try:
-                create_meteofrance_client(self.hass, self._rain_key)
-                communes = await search_communes(create_geo_client(self.hass), user_input["query"])
-            except ApiError:
-                errors["base"] = "geo_unavailable"
-            except ValueError:
-                # The same exception for both fields: tell them apart by the key.
-                errors = self._rain_input_error()
+            self._rain_key = (user_input.get(CONF_API_KEY) or known or "").strip()
+            if not self._valid_rain_key(self._rain_key):
+                errors[CONF_API_KEY] = "meteofrance_key_invalid"
             else:
-                if communes:
-                    self._rain_communes = {commune.code: commune for commune in communes}
+                errors = await self._async_search_rain_town(user_input["query"])
+                if not errors:
                     return await self.async_step_rainfall_commune()
-                errors["base"] = "no_communes"
         return self._show_rain_station_form(user_input, errors, known)
 
-    def _rain_input_error(self) -> dict[str, str]:
+    def _valid_rain_key(self, key: str) -> bool:
         try:
-            create_meteofrance_client(self.hass, self._rain_key)
+            return bool(key) and create_rain_client(self.hass, key) is not None
         except ValueError:
-            return {CONF_API_KEY: "meteofrance_key_invalid"}
-        return {"query": "invalid_commune_query"}
+            return False
 
     def _show_rain_station_form(self, user_input, errors, known):
         fields: dict[Any, Any] = {vol.Required("query"): str}
@@ -149,7 +169,7 @@ class RainfallFlow(_Flow):
         if user_input is not None:
             commune = self._rain_communes[user_input["commune_code"]]
             try:
-                stations = await create_meteofrance_client(self.hass, self._rain_key).rain_stations(
+                stations = await create_rain_client(self.hass, self._rain_key).rain_stations(
                     commune.department, commune.latitude, commune.longitude,
                 )
             except ApiKeyRefused:
@@ -183,7 +203,7 @@ class RainfallFlow(_Flow):
             end = datetime.now(UTC).date() - timedelta(days=1)
             try:
                 async with asyncio.timeout(CHECK_TIMEOUT):
-                    days = await create_meteofrance_client(self.hass, self._rain_key).daily_rain(
+                    days = await create_rain_client(self.hass, self._rain_key).daily_rain(
                         station.station_id, end - timedelta(days=CHECK_DAYS), end,
                     )
             except (ApiError, TimeoutError, ValueError) as exc:
@@ -194,7 +214,7 @@ class RainfallFlow(_Flow):
                     return self.async_create_entry(title=f"Pluie · {station.name}", data={
                         "entry_type": RAINFALL_ENTRY_TYPE, "source": RAIN_SOURCE_METEOFRANCE,
                         "station_id": station.station_id, "name": station.name,
-                        CONF_API_KEY: self._rain_key.strip(),
+                        **({CONF_API_KEY: self._rain_key} if self._rain_key else {}),
                     })
                 errors["base"] = "no_recent_rain_data"
         return self.async_show_form(
@@ -219,14 +239,16 @@ class RainfallFlow(_Flow):
         )
 
     async def _async_change_rain_key(self, step_id, entry, user_input):
+        """Add, replace or remove the key; the entry, its entities and history stay."""
         errors = {}
         if user_input is not None:
-            key = user_input[CONF_API_KEY].strip()
+            key = (user_input.get(CONF_API_KEY) or "").strip()
             try:
-                # The station list of its department: the smallest request that needs the key.
-                station = entry.data["station_id"]
-                department = station[:3] if station.startswith(("97", "98")) else station[:2]
-                await create_meteofrance_client(self.hass, key).rain_stations(department, 0, 0)
+                if key:
+                    # The station list of its department: the smallest request that needs the key.
+                    await create_rain_client(self.hass, key).rain_stations(
+                        station_department(entry.data["station_id"]), 0, 0,
+                    )
             except ApiKeyRefused:
                 errors[CONF_API_KEY] = "meteofrance_key_refused"
             except ValueError:
@@ -234,18 +256,23 @@ class RainfallFlow(_Flow):
             except ApiError:
                 errors["base"] = "cannot_connect"
             else:
-                old = entry.data[CONF_API_KEY]
+                old = entry.data.get(CONF_API_KEY)
                 for other in self.hass.config_entries.async_entries(DOMAIN):
                     # One key usually serves every station: change it everywhere.
-                    if (other.entry_id != entry.entry_id and is_meteofrance(other)
-                            and other.data[CONF_API_KEY] == old):
-                        self.hass.config_entries.async_update_entry(
-                            other, data={**other.data, CONF_API_KEY: key},
-                        )
+                    if (old and other.entry_id != entry.entry_id and is_meteofrance(other)
+                            and other.data.get(CONF_API_KEY) == old):
+                        self.hass.config_entries.async_update_entry(other, data=_with_key(other.data, key))
                         self.hass.config_entries.async_schedule_reload(other.entry_id)
-                return self.async_update_reload_and_abort(entry, data_updates={CONF_API_KEY: key})
+                return self.async_update_reload_and_abort(
+                    entry, data=_with_key(entry.data, key), reason="reauth_successful",
+                )
         return self.async_show_form(
             step_id=step_id, errors=errors,
-            data_schema=vol.Schema({vol.Required(CONF_API_KEY): _KEY_SELECTOR}),
+            data_schema=vol.Schema({vol.Optional(CONF_API_KEY): _KEY_SELECTOR}),
             description_placeholders={"name": entry.title},
         )
+
+
+def _with_key(data, key: str) -> dict[str, Any]:
+    result = {name: value for name, value in data.items() if name != CONF_API_KEY}
+    return {**result, CONF_API_KEY: key} if key else result
