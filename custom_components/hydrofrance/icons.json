@@ -27,6 +27,21 @@
       },
       "river_flow_level": {
         "default": "mdi:waves"
+      },
+      "rainfall_24h": {
+        "default": "mdi:weather-rainy"
+      },
+      "rainfall_day": {
+        "default": "mdi:weather-rainy"
+      },
+      "rainfall_7d": {
+        "default": "mdi:weather-rainy"
+      },
+      "rainfall_30d": {
+        "default": "mdi:weather-rainy"
+      },
+      "rainfall_90d": {
+        "default": "mdi:weather-rainy"
       }
     },
     "binary_sensor": {
