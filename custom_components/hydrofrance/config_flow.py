@@ -32,6 +32,7 @@ from .const import (
     MAX_STALE_HOURS,
     MIN_SCAN_INTERVAL_MINUTES,
     MIN_STALE_HOURS,
+    RAINFALL_ENTRY_TYPE,
     RESTRICTIONS_SUBENTRY_TYPE,
     VIGILANCE_SUBENTRY_TYPE,
 )
@@ -48,6 +49,7 @@ from .home_discovery import (
 from .hydrometry_flow import HydrometryOptionsFlow, RiverStationFlow
 from .location_flow import RestrictionsSubentryFlow
 from .my_home_flow import HOME_BUNDLE, MyHomeFlow
+from .rainfall_flow import RainfallFlow, is_meteofrance
 from .runtime import create_bdlisa_client, create_client, create_geo_client
 from .udi_flow import (
     UDI_ENTRY_TYPE,
@@ -60,7 +62,8 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class HydroFranceConfigFlow(
-    RiverStationFlow, DistributionNetworkFlow, MyHomeFlow, AquiferStationFlow, config_entries.ConfigFlow, domain=DOMAIN
+    RiverStationFlow, DistributionNetworkFlow, MyHomeFlow, AquiferStationFlow, RainfallFlow,
+    config_entries.ConfigFlow, domain=DOMAIN,
 ):
     VERSION = 1
 
@@ -76,8 +79,8 @@ class HydroFranceConfigFlow(
     @classmethod
     @callback
     def async_supports_options_flow(cls, config_entry) -> bool:
-        # A place has no option yet; its profiles are subentries (#54).
-        return config_entry.data.get("entry_type") != LOCATION_ENTRY_TYPE
+        # A place has no option yet; its profiles are subentries (#54). Rainfall has none either.
+        return config_entry.data.get("entry_type") not in (LOCATION_ENTRY_TYPE, RAINFALL_ENTRY_TYPE)
 
     @classmethod
     @callback
@@ -96,7 +99,7 @@ class HydroFranceConfigFlow(
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
             step_id="user",
-            menu_options=["my_home", "home", "coordinates", "commune", "aquifer", "bss", "udi", "hydrometry", "location"],
+            menu_options=["my_home", "home", "coordinates", "commune", "aquifer", "bss", "udi", "hydrometry", "rainfall", "location"],
         )
 
     async def async_step_import(self, import_data):
@@ -119,6 +122,10 @@ class HydroFranceConfigFlow(
         if entry_type == LOCATION_ENTRY_TYPE:
             # The commune is the identity of the place: add a new place instead.
             return self.async_abort(reason="location_identity_fixed")
+        if entry_type == RAINFALL_ENTRY_TYPE:
+            if is_meteofrance(self._get_reconfigure_entry()):
+                return await self.async_step_rainfall_key()
+            return self.async_abort(reason="rainfall_sensor_fixed")
         return self.async_abort(reason="reconfigure_station_options")
 
     async def async_step_home(self, user_input=None):

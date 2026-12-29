@@ -100,6 +100,7 @@
           "bss": "Enter a water point code (BSS)",
           "udi": "Set up drinking water networks",
           "hydrometry": "Monitor a river station (height and discharge)",
+          "rainfall": "Rainfall totals (rain gauge or Météo-France)",
           "location": "Follow a place: water restrictions (VigiEau) or flood vigilance (Vigicrues)"
         }
       },
@@ -162,6 +163,64 @@
         "menu_options": {
           "aquifer": "Choose another aquifer",
           "commune": "Search by distance around a town"
+        }
+      },
+      "rainfall": {
+        "title": "Rainfall",
+        "menu_options": {
+          "rainfall_sensor": "My rain gauge in Home Assistant",
+          "rainfall_open": "A Météo-France station, without a key (simplest)",
+          "rainfall_station": "A Météo-France station, with my free API key"
+        }
+      },
+      "rainfall_sensor": {
+        "title": "Rain gauge",
+        "description": "Choose a sensor that counts rainfall (total or total_increasing, in mm, cm or in) or gives its intensity (mm/h). Totals over 24 hours, 7, 30 and 90 days come from the statistics Home Assistant already keeps. Nothing leaves your installation.",
+        "data": {
+          "entity_id": "Rain sensor"
+        }
+      },
+      "rainfall_open": {
+        "title": "Météo-France station without a key",
+        "description": "Nothing to sign up for: HydroFrance reads the daily rainfall that Météo-France publishes as open data on data.gouv.fr. The latest values are usually two or three days old, which is enough for 7, 30 and 90-day totals.\n\n**Why use a key?** With one, HydroFrance asks Météo-France directly, without going through data.gouv.fr: the latest days may arrive earlier. Values come from the same Météo-France database. You can add a key later with “Reconfigure”, without losing your history.\n\nThe town is sent to API Géo.",
+        "data": {
+          "query": "Town name or postal code"
+        }
+      },
+      "rainfall_station": {
+        "title": "Météo-France station",
+        "description": "With your key, HydroFrance asks Météo-France directly, without going through data.gouv.fr: the latest days may arrive earlier. Values come from the same Météo-France database as without a key.\n\nCreate a free account on portail-api.meteofrance.fr, subscribe to the “Données Climatologiques” API and generate a key of type “API Key”. It is stored in Home Assistant and only sent to Météo-France. The town is sent to API Géo.",
+        "data": {
+          "api_key": "Your Météo-France API key",
+          "query": "Town name or postal code"
+        }
+      },
+      "rainfall_commune": {
+        "title": "Choose the town",
+        "description": "The rainfall stations of its department are requested from Météo-France, then sorted from the public town centre.",
+        "data": {
+          "commune_code": "Town"
+        }
+      },
+      "rainfall_choice": {
+        "title": "Choose a rainfall station",
+        "description": "Open stations of the department, nearest first. The last ten days are checked, which can take a minute. A nearby station does not measure the rain that fell on your garden.",
+        "data": {
+          "station_id": "Station"
+        }
+      },
+      "rainfall_key": {
+        "title": "Météo-France key",
+        "description": "Key for {name}. Enter one to ask Météo-France directly, or leave the field empty to use open data without a key. Entities and history are kept. Other stations that use the same key change too.",
+        "data": {
+          "api_key": "Your Météo-France API key (optional)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Météo-France refused the key",
+        "description": "The key used for {name} is wrong, expired or no longer subscribed to the “Données Climatologiques” API. Enter a new one from portail-api.meteofrance.fr, or leave the field empty to go on without a key. Other stations that use the same key change too.",
+        "data": {
+          "api_key": "Your Météo-France API key (optional)"
         }
       },
       "bss": {
@@ -317,6 +376,11 @@
       "my_home_partial": "{failed} of the selected entries could not be created. Add them from the setup menu."
     },
     "error": {
+      "rain_sensor_unavailable": "This sensor is unavailable. Try again when it has a value.",
+      "rain_sensor_unsupported": "This sensor does not say whether it is a counter or an intensity. Choose one with the state class total, total_increasing, or an intensity in mm/h.",
+      "meteofrance_key_invalid": "This does not look like an API key.",
+      "meteofrance_key_refused": "Météo-France refused this key: check that it is valid and subscribed to the “Données Climatologiques” API.",
+      "no_recent_rain_data": "This station published no rainfall over the last ten days. Choose another one.",
       "my_home_already_configured": "Already configured: it will not be created again.",
       "my_home_no_module": "Tick at least one module.",
       "my_home_several_towns": "The home location lies on several towns: add this module from the setup menu, where the town can be chosen.",
@@ -375,6 +439,8 @@
       "already_configured": "This station is already configured.",
       "not_supported": "Not supported: HydroFrance entries are created from the setup menu.",
       "reconfigure_successful": "Networks updated.",
+      "rainfall_sensor_fixed": "The rain sensor cannot be changed, so that two series are never mixed. Add another rainfall entry instead.",
+      "reauth_successful": "Access updated.",
       "no_confirmed_aquifer": "No aquifer is confirmed yet. Set up drinking water networks, choose to describe resources, declare a water point code (BSS) for a local aquifer or a well, then confirm its aquifer.",
       "reconfigure_station_options": "Use the groundwater station options."
     }
@@ -583,6 +649,131 @@
       "river_height_change_24h": {"name": "Height change over 24 h"},
       "river_flow_change_24h": {"name": "Discharge change over 24 h"},
       "river_height_change_7d": {"name": "Height change over 7 days"},
+      "rainfall_24h": {
+        "name": "Rainfall over 24 hours",
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "no_data": "No data",
+              "insufficient_coverage": "Less than 90% of the period is documented",
+              "outdated": "Latest published day too old"
+            }
+          },
+          "coverage_percent": {
+            "name": "Period covered (%)"
+          },
+          "partial_total_mm": {
+            "name": "Partial total (mm)"
+          },
+          "window_start": {
+            "name": "Start of the period"
+          },
+          "window_end": {
+            "name": "End of the period"
+          }
+        }
+      },
+      "rainfall_day": {
+        "name": "Rainfall on the last published day",
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "no_data": "No data",
+              "insufficient_coverage": "Less than 90% of the period is documented",
+              "outdated": "Latest published day too old"
+            }
+          },
+          "coverage_percent": {
+            "name": "Period covered (%)"
+          },
+          "partial_total_mm": {
+            "name": "Partial total (mm)"
+          },
+          "window_start": {
+            "name": "Start of the period"
+          },
+          "window_end": {
+            "name": "End of the period"
+          }
+        }
+      },
+      "rainfall_7d": {
+        "name": "Rainfall over 7 days",
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "no_data": "No data",
+              "insufficient_coverage": "Less than 90% of the period is documented",
+              "outdated": "Latest published day too old"
+            }
+          },
+          "coverage_percent": {
+            "name": "Period covered (%)"
+          },
+          "partial_total_mm": {
+            "name": "Partial total (mm)"
+          },
+          "window_start": {
+            "name": "Start of the period"
+          },
+          "window_end": {
+            "name": "End of the period"
+          }
+        }
+      },
+      "rainfall_30d": {
+        "name": "Rainfall over 30 days",
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "no_data": "No data",
+              "insufficient_coverage": "Less than 90% of the period is documented",
+              "outdated": "Latest published day too old"
+            }
+          },
+          "coverage_percent": {
+            "name": "Period covered (%)"
+          },
+          "partial_total_mm": {
+            "name": "Partial total (mm)"
+          },
+          "window_start": {
+            "name": "Start of the period"
+          },
+          "window_end": {
+            "name": "End of the period"
+          }
+        }
+      },
+      "rainfall_90d": {
+        "name": "Rainfall over 90 days",
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "no_data": "No data",
+              "insufficient_coverage": "Less than 90% of the period is documented",
+              "outdated": "Latest published day too old"
+            }
+          },
+          "coverage_percent": {
+            "name": "Period covered (%)"
+          },
+          "partial_total_mm": {
+            "name": "Partial total (mm)"
+          },
+          "window_start": {
+            "name": "Start of the period"
+          },
+          "window_end": {
+            "name": "End of the period"
+          }
+        }
+      },
       "river_flow_level": {
         "name": "Seasonal discharge level",
         "state": {

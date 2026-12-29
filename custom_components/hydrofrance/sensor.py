@@ -10,7 +10,12 @@ from homeassistant.const import UnitOfLength
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 
-from .const import DOMAIN, HYDROMETRY_ENTRY_TYPE, LOCATION_ENTRY_TYPE
+from .const import (
+    DOMAIN,
+    HYDROMETRY_ENTRY_TYPE,
+    LOCATION_ENTRY_TYPE,
+    RAINFALL_ENTRY_TYPE,
+)
 from .data_sources import (
     AQUIFER_ATTRIBUTION,
     DIS_ATTRIBUTION,
@@ -29,6 +34,11 @@ async def async_setup_entry(hass, entry, async_add_entities):
         from .hydrometry_ha import river_sensors
 
         async_add_entities(river_sensors(entry.runtime_data))
+        return
+    if entry.data.get("entry_type") == RAINFALL_ENTRY_TYPE:
+        from .rainfall_ha import rainfall_sensors
+
+        async_add_entities(rainfall_sensors(entry))
         return
     if entry.data.get("entry_type") == LOCATION_ENTRY_TYPE:
         from .restrictions_ha import restriction_sensors

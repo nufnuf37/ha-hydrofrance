@@ -38,6 +38,8 @@ Relevé dans le code le 18 décembre 2026 (listes `allowed_hosts` des clients HT
 | `tabular-api.data.gouv.fr` | réseaux d’une commune, prélèvements récents | configuration de l’eau potable, y compris « Mon domicile » | code INSEE, code de réseau |
 | `www.data.gouv.fr` | catalogue des archives qualité (DIS) | collecte qualité (toutes les 24 heures par défaut) | aucune coordonnée ni code de lieu |
 | `static.data.gouv.fr` | archives départementales DIS, lues par plages d’octets | collecte qualité | aucune coordonnée ; le fichier lu indique le département |
+| `www.data.gouv.fr`, `tabular-api.data.gouv.fr` | pluie quotidienne sans clé, facultative (#63) | configuration ; collecte toutes les 6 heures, seulement si une station est suivie sans clé | département, identifiant de station, dates |
+| `public-api.meteofrance.fr` | pluie quotidienne, facultative (#63) | configuration ; collecte toutes les 6 heures, seulement si une station est suivie avec une clé | clé API de l’utilisateur (en-tête), département, identifiant de station, dates |
 
 Liens seulement, jamais contactés par l’intégration : `regleau.s3.gra.perf.cloud.ovh.net` (arrêtés VigiEau), `vigieau.gouv.fr`, `ades.eaufrance.fr`, `www.hydro.eaufrance.fr`, `www.eaudeparis.fr`, `infoterre.brgm.fr`. Le navigateur de l’utilisateur les ouvre s’il clique dessus.
 
@@ -86,6 +88,17 @@ Les entrées créées sont celles des parcours détaillés : aucune coordonnée 
 | Centre public de la commune (boîte de 50 km) et code BDLISA confirmé | Hub’Eau | non |
 
 La position du domicile n’est pas utilisée.
+
+## Pluie (#61 à #65)
+
+| Donnée | Envoyée à | Enregistrée |
+|---|---|---|
+| Pluviomètre Home Assistant | personne : lecture locale des statistiques | identifiant du capteur |
+| Clé API Météo-France, seulement si l’utilisateur en donne une | public-api.meteofrance.fr, en en-tête seulement | oui, dans l'entrée de configuration de Home Assistant |
+| Nom de commune ou code postal | API Géo | non |
+| Département, puis identifiant de la station choisie | avec clé : public-api.meteofrance.fr ; sans clé : www.data.gouv.fr et tabular-api.data.gouv.fr | station : oui |
+
+La clé n'apparaît ni dans une URL, ni dans le journal, ni dans le diagnostic, ni dans un formulaire prérempli (tests `test_meteofrance.py`, `test_rainfall.py`). Comme tout secret d'intégration, Home Assistant la garde en clair dans son dossier de configuration et ses sauvegardes. Aucun appel à Météo-France sans entrée de ce type.
 
 ## Stations pseudonymisées / Pseudonymised stations
 

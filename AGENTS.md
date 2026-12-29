@@ -9,7 +9,7 @@ Ce fichier suffit pour commencer. Lire ensuite les documents utiles à la tâche
 | Source de données, client API | docs/DATA_SOURCES.md, docs/API_CONTRACTS.md, docs/api/ |
 | Parcours de configuration | docs/CONFIG_FLOW.md |
 | Entités, identifiants, modèle | docs/ENTITY_CATALOG.md, docs/DATA_MODEL.md |
-| Module précis | son guide : PIEZOMETRY_*, HYDROMETRY_HOME_ASSISTANT, UDI_*, DRINKING_WATER_HOME_ASSISTANT, RESTRICTIONS, VIGILANCE, NOTIFICATIONS, HISTORICAL_IMPORT |
+| Module précis | son guide : PIEZOMETRY_*, HYDROMETRY_HOME_ASSISTANT, UDI_*, DRINKING_WATER_HOME_ASSISTANT, RESTRICTIONS, VIGILANCE, NOTIFICATIONS, RAINFALL, HISTORICAL_IMPORT |
 | Tests, CI | docs/TESTING_STRATEGY.md, docs/HA_TEST_ENVIRONMENT.md |
 | Confidentialité, publication | docs/PRIVACY.md, CONTRIBUTING.md |
 

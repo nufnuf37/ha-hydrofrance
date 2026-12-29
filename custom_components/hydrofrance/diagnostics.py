@@ -4,6 +4,8 @@ from datetime import UTC, datetime
 from .const import (
     HYDROMETRY_ENTRY_TYPE,
     LOCATION_ENTRY_TYPE,
+    RAIN_SOURCE_METEOFRANCE,
+    RAINFALL_ENTRY_TYPE,
     RESTRICTIONS_SUBENTRY_TYPE,
     VIGILANCE_SUBENTRY_TYPE,
 )
@@ -20,6 +22,9 @@ def _source_keys(entry):
     entry_type = entry.data.get("entry_type")
     if entry_type == HYDROMETRY_ENTRY_TYPE:
         return ["hydrometry"]
+    if entry_type == RAINFALL_ENTRY_TYPE:
+        # A local rain gauge is not a public source.
+        return ["rainfall"] if entry.data.get("source") == RAIN_SOURCE_METEOFRANCE else []
     if entry_type == LOCATION_ENTRY_TYPE:
         kinds = {subentry.subentry_type for subentry in entry.subentries.values()}
         return [
@@ -39,6 +44,8 @@ def _source_keys(entry):
 def _entry_diagnostics(entry):
     if entry.data.get("entry_type") == HYDROMETRY_ENTRY_TYPE:
         return _hydrometry_diagnostics(entry)
+    if entry.data.get("entry_type") == RAINFALL_ENTRY_TYPE:
+        return _rainfall_diagnostics(entry)
     if entry.data.get("entry_type") == LOCATION_ENTRY_TYPE:
         return _location_diagnostics(entry)
     if entry.data.get("entry_type") == UDI_ENTRY_TYPE:
@@ -160,6 +167,21 @@ def _flow_level_diagnostics(coordinator):
         "reason": level.reason,
         "day": _iso(level.day),
         "reference_years": level.reference_years,
+    }
+
+
+def _rainfall_diagnostics(entry):
+    """No key, no station nor sensor name: only the source and the state of the totals."""
+    coordinator = getattr(entry, "runtime_data", None)
+    totals = coordinator.data if coordinator else None
+    return {
+        "source": entry.data.get("source"),
+        "has_api_key": bool(entry.data.get("api_key")),
+        "source_available": coordinator.last_update_success if coordinator else None,
+        "windows": {
+            key: {"known": total.total_mm is not None, "reason": total.reason, "coverage": total.coverage}
+            for key, total in (totals or {}).items()
+        },
     }
 
 

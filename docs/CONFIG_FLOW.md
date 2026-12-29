@@ -33,6 +33,10 @@ Le choix « Suivre la nappe de mon captage » (#240) part d’une nappe confirm�
 
 Le mode identifiant accepte les identifiants nationaux de forme `BSS001HMAP`. Il recherche la station exacte et ne requiert ni coordonnées ni rayon. La confirmation déclenche le contrôle de télémétrie habituel. Le code historique est récupéré auprès de Hub’Eau pour le repli de collecte.
 
+## Pluie (#62, #63)
+
+« Cumuls de pluie » propose un pluviomètre de Home Assistant (`rainfall_sensor`) ou une station Météo-France, sans clé (`rainfall_open`) ou avec (`rainfall_station`), puis commune et station. L’écran explique l’intérêt de la clé. Elle est demandée une fois ; une clé refusée ramène à sa saisie. Avant la création, dix jours de pluie sont lus sur la station choisie. Une clé expirée ouvre la réauthentification de Home Assistant, où l’on peut aussi continuer sans clé. « Reconfigurer » ajoute, change ou retire la clé sans toucher aux entités. Détails : [RAINFALL.md](RAINFALL.md).
+
 ## Parcours initial
 1. Ajouter HydroFrance dans Paramètres > Appareils et services. Choisir langue via HA, pas un réglage spécifique.
 2. Choisir domicile HA, coordonnées personnalisées ou commune (si les modules sélectionnés le permettent). Nom du lieu facultatif. Informer des services externes recevant les coordonnées. Valider latitude [-90,90], longitude [-180,180], commune et couverture.

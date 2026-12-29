@@ -26,11 +26,9 @@ M = state_class measurement si statistique pertinente ; T = total/total_increasi
 | river_flow_level | sensor | — | enum, 7 états (`very_low` à `very_high`) ; dernier débit moyen journalier comparé à la même saison sur 30 ans, lu toutes les 6 h ; inconnu avec `reason` si la référence compte moins de 15 années ou si le débit a plus de 4 jours (#242) |
 | river_zero_altitude | sensor | m | diagnostic ; altitude du zéro de l’échelle (`altitude_ref_alti_station`), indisponible si non publiée ; attribut `altitude_system_code` (#247) |
 | river_last_observation | sensor | — | timestamp, diagnostic ; code station, site et rivière en attributs (livré #50) |
-| rainfall_24h | sensor | mm | precipitation/M si compatible |
-| rainfall_7d | sensor | mm | precipitation/M |
-| rainfall_30d | sensor | mm | precipitation/M |
-| rainfall_90d | sensor | mm | precipitation/M |
-| rainfall_coverage | sensor | % | M facultatif |
+| rainfall_24h | sensor | mm | precipitation/M ; pluviomètre HA, jusqu’à la dernière heure pleine (#65) |
+| rainfall_day | sensor | mm | precipitation/M ; Météo-France, dernier jour publié (#65) |
+| rainfall_7d, rainfall_30d, rainfall_90d | sensor | mm | precipitation/M ; inconnu sous 90 % de couverture ; attributs `coverage_percent`, `partial_total_mm`, `reason`, `window_start`, `window_end`. Voir [RAINFALL.md](RAINFALL.md) (#65) |
 | last_observation | sensor | — | timestamp si instant connu |
 | observation_age | sensor | h | duration/— |
 | stale_data | binary_sensor | — | problem |

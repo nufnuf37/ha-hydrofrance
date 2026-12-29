@@ -100,6 +100,7 @@
           "bss": "Saisir le code d’un point d’eau (BSS)",
           "udi": "Configurer les réseaux d’eau potable",
           "hydrometry": "Suivre une station de rivière (hauteur et débit)",
+          "rainfall": "Cumuls de pluie (pluviomètre ou Météo-France)",
           "location": "Suivre un lieu : restrictions d’eau (VigiEau) ou vigilance crues (Vigicrues)"
         }
       },
@@ -162,6 +163,64 @@
         "menu_options": {
           "aquifer": "Choisir une autre nappe",
           "commune": "Chercher par distance autour d’une commune"
+        }
+      },
+      "rainfall": {
+        "title": "Pluie",
+        "menu_options": {
+          "rainfall_sensor": "Mon pluviomètre dans Home Assistant",
+          "rainfall_open": "Une station Météo-France, sans clé (le plus simple)",
+          "rainfall_station": "Une station Météo-France, avec ma clé API gratuite"
+        }
+      },
+      "rainfall_sensor": {
+        "title": "Pluviomètre",
+        "description": "Choisissez un capteur qui compte la pluie (total ou total_increasing, en mm, cm ou in) ou qui donne son intensité (mm/h). Les cumuls sur 24 heures, 7, 30 et 90 jours viennent des statistiques que Home Assistant garde déjà. Rien ne sort de votre installation.",
+        "data": {
+          "entity_id": "Capteur de pluie"
+        }
+      },
+      "rainfall_open": {
+        "title": "Station Météo-France sans clé",
+        "description": "Aucune inscription : HydroFrance lit les pluies quotidiennes que Météo-France publie en données ouvertes sur data.gouv.fr. Les dernières valeurs ont en général deux ou trois jours, ce qui suffit pour des cumuls sur 7, 30 et 90 jours.\n\n**À quoi sert une clé ?** Avec elle, HydroFrance interroge directement Météo-France, sans passer par data.gouv.fr : les derniers jours peuvent arriver plus tôt. Les valeurs viennent de la même base Météo-France. Vous pourrez ajouter une clé plus tard avec « Reconfigurer », sans perdre votre historique.\n\nLa commune est envoyée à API Géo.",
+        "data": {
+          "query": "Nom de commune ou code postal"
+        }
+      },
+      "rainfall_station": {
+        "title": "Station Météo-France",
+        "description": "Avec votre clé, HydroFrance interroge directement Météo-France, sans passer par data.gouv.fr : les derniers jours peuvent arriver plus tôt. Les valeurs viennent de la même base Météo-France que sans clé.\n\nCréez un compte gratuit sur portail-api.meteofrance.fr, abonnez-vous à l’API « Données Climatologiques » et générez une clé de type « API Key ». Elle est enregistrée dans Home Assistant et n’est envoyée qu’à Météo-France. La commune est envoyée à API Géo.",
+        "data": {
+          "api_key": "Votre clé API Météo-France",
+          "query": "Nom de commune ou code postal"
+        }
+      },
+      "rainfall_commune": {
+        "title": "Choisir la commune",
+        "description": "Les stations pluviométriques de son département sont demandées à Météo-France, puis triées depuis le centre public de la commune.",
+        "data": {
+          "commune_code": "Commune"
+        }
+      },
+      "rainfall_choice": {
+        "title": "Choisir une station de pluie",
+        "description": "Stations ouvertes du département, les plus proches d’abord. Les dix derniers jours sont vérifiés, ce qui peut prendre une minute. Une station proche ne mesure pas la pluie tombée dans votre jardin.",
+        "data": {
+          "station_id": "Station"
+        }
+      },
+      "rainfall_key": {
+        "title": "Clé Météo-France",
+        "description": "Clé pour {name}. Saisissez-en une pour interroger directement Météo-France, ou laissez le champ vide pour utiliser les données ouvertes, sans clé. Les entités et l’historique sont conservés. Les autres stations qui utilisent la même clé changent aussi.",
+        "data": {
+          "api_key": "Votre clé API Météo-France (facultative)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Clé refusée par Météo-France",
+        "description": "La clé utilisée pour {name} est fausse, expirée ou n’est plus abonnée à l’API « Données Climatologiques ». Saisissez-en une nouvelle depuis portail-api.meteofrance.fr, ou laissez le champ vide pour continuer sans clé. Les autres stations qui utilisent la même clé changent aussi.",
+        "data": {
+          "api_key": "Votre clé API Météo-France (facultative)"
         }
       },
       "bss": {
@@ -317,6 +376,11 @@
       "my_home_partial": "{failed} des entrées choisies n’ont pas pu être créées. Ajoutez-les depuis le menu de configuration."
     },
     "error": {
+      "rain_sensor_unavailable": "Ce capteur est indisponible. Réessayez quand il aura une valeur.",
+      "rain_sensor_unsupported": "Ce capteur ne dit pas s’il s’agit d’un compteur ou d’une intensité. Choisissez-en un de classe d’état total ou total_increasing, ou une intensité en mm/h.",
+      "meteofrance_key_invalid": "Ceci ne ressemble pas à une clé API.",
+      "meteofrance_key_refused": "Météo-France a refusé cette clé : vérifiez qu’elle est valide et abonnée à l’API « Données Climatologiques ».",
+      "no_recent_rain_data": "Cette station n’a publié aucune pluie sur les dix derniers jours. Choisissez-en une autre.",
       "my_home_already_configured": "Déjà configuré : ne sera pas recréé.",
       "my_home_no_module": "Cochez au moins un module.",
       "my_home_several_towns": "La position du domicile tombe sur plusieurs communes : ajoutez ce module depuis le menu de configuration, où la commune peut être choisie.",
@@ -375,6 +439,8 @@
       "already_configured": "Cette station est déjà configurée.",
       "not_supported": "Non pris en charge : les entrées HydroFrance se créent depuis le menu de configuration.",
       "reconfigure_successful": "Réseaux mis à jour.",
+      "rainfall_sensor_fixed": "Le capteur de pluie ne peut pas être changé, pour ne jamais mélanger deux séries. Ajoutez plutôt une autre entrée de pluie.",
+      "reauth_successful": "Accès mis à jour.",
       "no_confirmed_aquifer": "Aucune nappe n’est encore confirmée. Configurez les réseaux d’eau potable, choisissez de décrire les ressources, déclarez le code d’un point d’eau (BSS) pour une nappe locale ou un puits, puis confirmez sa nappe.",
       "reconfigure_station_options": "Utilisez les options du piézomètre."
     }
@@ -583,6 +649,131 @@
       "river_height_change_24h": {"name": "Variation de hauteur sur 24 h"},
       "river_flow_change_24h": {"name": "Variation de débit sur 24 h"},
       "river_height_change_7d": {"name": "Variation de hauteur sur 7 jours"},
+      "rainfall_24h": {
+        "name": "Pluie sur 24 heures",
+        "state_attributes": {
+          "reason": {
+            "name": "Raison",
+            "state": {
+              "no_data": "Aucune donnée",
+              "insufficient_coverage": "Moins de 90 % de la période est documentée",
+              "outdated": "Dernier jour publié trop ancien"
+            }
+          },
+          "coverage_percent": {
+            "name": "Période couverte (%)"
+          },
+          "partial_total_mm": {
+            "name": "Cumul partiel (mm)"
+          },
+          "window_start": {
+            "name": "Début de la période"
+          },
+          "window_end": {
+            "name": "Fin de la période"
+          }
+        }
+      },
+      "rainfall_day": {
+        "name": "Pluie du dernier jour publié",
+        "state_attributes": {
+          "reason": {
+            "name": "Raison",
+            "state": {
+              "no_data": "Aucune donnée",
+              "insufficient_coverage": "Moins de 90 % de la période est documentée",
+              "outdated": "Dernier jour publié trop ancien"
+            }
+          },
+          "coverage_percent": {
+            "name": "Période couverte (%)"
+          },
+          "partial_total_mm": {
+            "name": "Cumul partiel (mm)"
+          },
+          "window_start": {
+            "name": "Début de la période"
+          },
+          "window_end": {
+            "name": "Fin de la période"
+          }
+        }
+      },
+      "rainfall_7d": {
+        "name": "Pluie sur 7 jours",
+        "state_attributes": {
+          "reason": {
+            "name": "Raison",
+            "state": {
+              "no_data": "Aucune donnée",
+              "insufficient_coverage": "Moins de 90 % de la période est documentée",
+              "outdated": "Dernier jour publié trop ancien"
+            }
+          },
+          "coverage_percent": {
+            "name": "Période couverte (%)"
+          },
+          "partial_total_mm": {
+            "name": "Cumul partiel (mm)"
+          },
+          "window_start": {
+            "name": "Début de la période"
+          },
+          "window_end": {
+            "name": "Fin de la période"
+          }
+        }
+      },
+      "rainfall_30d": {
+        "name": "Pluie sur 30 jours",
+        "state_attributes": {
+          "reason": {
+            "name": "Raison",
+            "state": {
+              "no_data": "Aucune donnée",
+              "insufficient_coverage": "Moins de 90 % de la période est documentée",
+              "outdated": "Dernier jour publié trop ancien"
+            }
+          },
+          "coverage_percent": {
+            "name": "Période couverte (%)"
+          },
+          "partial_total_mm": {
+            "name": "Cumul partiel (mm)"
+          },
+          "window_start": {
+            "name": "Début de la période"
+          },
+          "window_end": {
+            "name": "Fin de la période"
+          }
+        }
+      },
+      "rainfall_90d": {
+        "name": "Pluie sur 90 jours",
+        "state_attributes": {
+          "reason": {
+            "name": "Raison",
+            "state": {
+              "no_data": "Aucune donnée",
+              "insufficient_coverage": "Moins de 90 % de la période est documentée",
+              "outdated": "Dernier jour publié trop ancien"
+            }
+          },
+          "coverage_percent": {
+            "name": "Période couverte (%)"
+          },
+          "partial_total_mm": {
+            "name": "Cumul partiel (mm)"
+          },
+          "window_start": {
+            "name": "Début de la période"
+          },
+          "window_end": {
+            "name": "Fin de la période"
+          }
+        }
+      },
       "river_flow_level": {
         "name": "Niveau du débit pour la saison",
         "state": {

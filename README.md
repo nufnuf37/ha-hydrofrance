@@ -1,6 +1,6 @@
 # HydroFrance for Home Assistant
 
-French public water data in Home Assistant: groundwater levels, rivers, drinking water quality, drought restrictions and flood vigilance. Everything comes from official open data ([Hub'Eau](https://hubeau.eaufrance.fr), [Vigicrues](https://www.vigicrues.gouv.fr), [VigiEau](https://vigieau.gouv.fr)); no account, no API key, no cloud of ours.
+French public water data in Home Assistant: groundwater levels, rivers, drinking water quality, drought restrictions and flood vigilance. Everything comes from official open data ([Hub'Eau](https://hubeau.eaufrance.fr), [Vigicrues](https://www.vigicrues.gouv.fr), [VigiEau](https://vigieau.gouv.fr)); no account, no API key required, no cloud of ours.
 
 *Les données publiques de l'eau en France dans Home Assistant : nappes, rivières, qualité de l'eau du robinet, restrictions sécheresse et vigilance crues. Voir [le résumé en français](#en-français).*
 
@@ -24,6 +24,7 @@ French public water data in Home Assistant: groundwater levels, rivers, drinking
 | Rivers (Hub'Eau hydrometry) | Water height and flow, 24 h and 7-day variations, seasonal discharge level (very low to very high for the time of year), gauge zero altitude |
 | Drinking water (SISE-Eaux) | Official ARS conclusion of the latest sanitary checks, microbiological and physico-chemical compliance of your distribution network |
 | Drought restrictions (VigiEau) | Whether watering, washing, filling a pool… is allowed, and the restriction level, for tap, surface and ground water |
+| Rainfall (your rain gauge, or a Météo-France station; a free API key is optional) | Totals over 24 h, 7, 30 and 90 days, with the share of the period actually covered |
 | Flood vigilance (Vigicrues) | Official vigilance level (green to red) of followed river sections |
 
 All setup is done in the UI (Settings › Devices & services › Add integration › HydroFrance). The first choice, *My home (recommended)*, sets up the usual modules around the Home Assistant home in one go: tick the modules, check one summary, and the same entries are created as with the detailed choices (pick a municipality, a station or a network), which stay available. Values are those published by the sources, rounded to their resolution, never estimated. Diagnostic entities (*Source unavailable*, *Stale data*, last collection) show when a source fails or stops updating.
@@ -48,7 +49,7 @@ Opt-in notification blueprints; nothing is sent unless you create an automation 
 
 ## Documentation
 
-[Entity catalogue](docs/ENTITY_CATALOG.md) · [Configuration flow](docs/CONFIG_FLOW.md) · [Restrictions](docs/RESTRICTIONS.md) · [Flood vigilance](docs/VIGILANCE.md) · [Privacy](docs/PRIVACY.md) · [Changelog](CHANGELOG.md)
+[Entity catalogue](docs/ENTITY_CATALOG.md) · [Configuration flow](docs/CONFIG_FLOW.md) · [Restrictions](docs/RESTRICTIONS.md) · [Flood vigilance](docs/VIGILANCE.md) · [Rainfall](docs/RAINFALL.md) · [Privacy](docs/PRIVACY.md) · [Changelog](CHANGELOG.md)
 
 ## Contributing and support
 
