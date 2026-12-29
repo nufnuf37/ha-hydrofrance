@@ -1,4 +1,6 @@
-# Preuves — Météo-France, Données Climatologiques (DPClim v1)
+# Preuves — Météo-France, pluie quotidienne
+
+# Accès avec clé (DPClim v1)
 
 Statut : `documentation_reviewed`. **Aucune réponse réelle de l'API n'a été lue : aucune clé n'était disponible le 29 décembre 2026.** Les tests utilisent des réponses simulées.
 
@@ -28,6 +30,24 @@ Base : `https://public-api.meteofrance.fr/public/DPClim/v1`.
 
 Toute différence donne une erreur explicite, jamais une valeur fausse.
 
-## Alternative relevée
+# Accès sans clé (données ouvertes)
 
-Le jeu ouvert ci-dessus publie les mêmes pluies quotidiennes sans clé, en un fichier compressé par département (environ 320 Ko pour 2025-2026). Il n'est pas utilisé : la décision du 19 décembre 2026 (#61) porte sur l'API avec clé.
+Statut : `live_verified`, lecture seule le 29 décembre 2026 vers 12 h 20 UTC. Jeu [Données climatologiques de base quotidiennes](https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-quotidiennes), Licence Ouverte 2.0.
+
+| Requête | Résultat |
+|---|---|
+| `www.data.gouv.fr/api/2/datasets/6569b51ae64326786e4e8e1a/resources/?q=QUOT_departement_37_periode` | 200, 15 Ko, 6 fichiers ; celui en cours est `…_periode_2025-2026_RR-T-Vent` |
+| `tabular-api.data.gouv.fr/api/resources/<id>/data/` avec `NUM_POSTE__exact`, `AAAAMMJJ__greater`, `AAAAMMJJ__less`, `columns` | 200, 96 jours en 7 Ko et 0,13 s ; les deux bornes sont incluses |
+| Même opération avec `AAAAMMJJ__exact=2026-12-20` | 16 stations du département avec nom, position et pluie |
+| `page_size=500` | 400 : 200 lignes au plus |
+| Station inconnue | 200, 0 ligne |
+
+- `RR` est en mm, `0` est un jour sec, `null` une valeur absente.
+- `NUM_POSTE` est un nombre : le zéro initial des départements 01 à 09 est perdu, l'adaptateur le remet.
+- Le nom du fichier porte ses deux années et changera chaque janvier : l'adaptateur cherche le fichier à chaque lecture. Changement réel non observé.
+- **Retard** : le 29 décembre, la table s'arrêtait au 26, le fichier source au 27. Une seule mesure.
+- Fichiers présents pour 01 à 95, 971 à 975 et 984 à 988 (985 pour Mayotte, 20 pour la Corse).
+
+## Choix entre les deux accès
+
+Décision du mainteneur du 29 décembre 2026 : proposer les deux et expliquer l'intérêt de la clé. À mesurer dès qu'une clé est disponible : l'avance réelle de l'accès direct.
