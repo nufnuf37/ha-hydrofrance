@@ -49,4 +49,67 @@ La clé n'est demandée qu'une fois pour toutes les stations. Menu « Reconfigur
 
 Une station proche ne mesure pas la pluie tombée chez vous, surtout en cas d'orage.
 
+## Cartes natives / Native cards
+
+Les identifiants dépendent du nom de votre capteur : les relever dans l'appareil « Pluie · … ». Ici, le pluviomètre s'appelle « Pluviomètre du jardin ».
+
+Entity IDs depend on your sensor's name: find them on the "Pluie · …" device page. Here the rain sensor is called "Pluviomètre du jardin".
+
+### Cumuls et part documentée / Totals and coverage
+
+```yaml
+type: entities
+title: Pluie au jardin
+show_header_toggle: false
+entities:
+  - entity: sensor.pluie_pluviometre_du_jardin_pluie_sur_24_heures
+    name: 24 heures
+  - entity: sensor.pluie_pluviometre_du_jardin_pluie_sur_7_jours
+    name: 7 jours
+  - entity: sensor.pluie_pluviometre_du_jardin_pluie_sur_30_jours
+    name: 30 jours
+  - entity: sensor.pluie_pluviometre_du_jardin_pluie_sur_90_jours
+    name: 90 jours
+  - type: attribute
+    entity: sensor.pluie_pluviometre_du_jardin_pluie_sur_90_jours
+    attribute: coverage_percent
+    name: Part documentée sur 90 jours
+    suffix: " %"
+```
+
+Avec un historique trop court, « 90 jours » reste inconnu et la dernière ligne montre pourquoi. / With too little history, "90 jours" stays unknown and the last row shows why.
+
+### Pluie par jour / Rain per day
+
+```yaml
+type: statistics-graph
+title: Pluie par jour
+chart_type: bar
+period: day
+days_to_show: 30
+stat_types:
+  - change
+entities:
+  - sensor.pluviometre_du_jardin
+```
+
+Cette carte lit **votre capteur**, pas un cumul HydroFrance : additionner des cumuls glissants compterait la même pluie plusieurs fois. Elle demande un compteur (`total` ou `total_increasing`) ; un capteur d'intensité n'a pas de statistique `change`. / This card reads **your own sensor**, not a HydroFrance total: adding rolling totals would count the same rain several times. It needs a counter; an intensity sensor has no `change` statistic.
+
+Pour comparer votre pluviomètre et une station Météo-France, placer les deux entrées côte à côte. Les périodes diffèrent : dernière heure pleine d'un côté, dernier jour publié de l'autre (`window_end`). / To compare your gauge with a Météo-France station, show both entries side by side. Their periods differ: last full hour versus last published day (`window_end`).
+
+Voir / See : [carte Entités](https://www.home-assistant.io/dashboards/entities/), [graphique de statistiques](https://www.home-assistant.io/dashboards/statistics-graph/).
+
+## Recette / Acceptance
+
+HA DEV, 29 décembre 2026, Home Assistant 2026.10.4, HydroFrance 0.8.0, avec un pluviomètre **simulé** et 40 jours d'historique injecté :
+
+- capteur ambigu, indisponible ou déjà ajouté : refusé ;
+- cumuls sur 24 h, 7 et 30 jours égaux au calcul séparé ; 90 jours inconnu, avec la couverture et la somme partielle ;
+- 2,0 mm en direct retrouvés à la fin de l'heure, malgré une remise à zéro, une coupure du capteur et un redémarrage ;
+- capteur renommé : cumuls conservés.
+
+Non vérifiés : un pluviomètre réel, un capteur d'intensité réel et le rendu des deux cartes ci-dessus.
+
+Tested on HA DEV on 29 December 2026 with a **simulated** gauge: refusals, totals, live rain through a reset, an outage and a restart, and renaming. Not tested: a real gauge, a real intensity sensor, and the rendering of the two cards above.
+
 **English.** Rainfall totals come either from a local rain sensor (Recorder hourly statistics: 24 h, 7, 30 and 90 days) or from a Météo-France station (daily values; open data without a key, or directly with your own free API key, which may bring the latest days earlier). The two are never merged. A total needs 90% of its window; otherwise it is unknown, with the coverage and the partial sum. Sensors whose meaning is ambiguous are refused.
