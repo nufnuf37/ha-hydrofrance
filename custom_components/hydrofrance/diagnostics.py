@@ -144,8 +144,23 @@ def _hydrometry_diagnostics(entry):
         "last_collection_attempt_at": _iso(collection.last_attempt_at) if collection else None,
         "last_collection_success_at": _iso(collection.last_success_at) if collection else None,
         "quantities": quantities,
+        "flow_level": _flow_level_diagnostics(coordinator.flow_level),
     })
     return result
+
+
+def _flow_level_diagnostics(coordinator):
+    level = coordinator.data if coordinator else None
+    if level is None:
+        return {"read": False}
+    return {
+        "read": True,
+        "source_available": coordinator.last_update_success,
+        "level": level.level,
+        "reason": level.reason,
+        "day": _iso(level.day),
+        "reference_years": level.reference_years,
+    }
 
 
 def _location_diagnostics(entry):
