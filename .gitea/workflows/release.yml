@@ -1,0 +1,70 @@
+name: Release
+# Lancement manuel seulement, avec l'accord du mainteneur. Procédure : docs/PRIVATE_DISTRIBUTION.md
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version à publier, sans « v » (exemple : 1.2.3)'
+        type: string
+        required: true
+      simulation:
+        description: 'Simulation : tout contrôler, sans créer le tag'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: hydrofrance  # label du seul runner ha-dev (pas le runner global)
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read  # lire le résultat de la CI du commit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # historique de main et tags
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Contrôler la version et construire le paquet
+        env:
+          # Par l'environnement, jamais dans la commande : pas d'injection.
+          VERSION: ${{ inputs.version }}
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: python scripts/release_check.py "$VERSION" --output release
+      - uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1 (v4+ refuse Gitea)
+        with:
+          name: hydrofrance-package
+          path: release/
+          retention-days: 30
+          if-no-files-found: error
+
+  tag:
+    needs: check
+    # Comparaison en texte : une valeur absente ou inattendue ne crée jamais de tag.
+    if: github.ref == 'refs/heads/main' && format('{0}', inputs.simulation) == 'false'
+    runs-on: hydrofrance  # label du seul runner ha-dev (pas le runner global)
+    timeout-minutes: 5
+    permissions:
+      code: write  # pousser le tag ; ni releases, ni tickets, ni paquets
+    steps:
+      # Le jeton reste disponible pour git push : ce job n'exécute aucun code du dépôt.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Créer le tag annoté
+        env:
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ github.sha }}
+          GIT_COMMITTER_NAME: HydroFrance release
+          GIT_COMMITTER_EMAIL: release@hydrofrance.invalid
+        run: |
+          set -eu
+          git tag -a "v$VERSION" -m "HydroFrance $VERSION" "$COMMIT"
+          test "$(git cat-file -t "refs/tags/v$VERSION")" = tag
+          # Sans --force : Gitea refuse si le tag existe déjà.
+          git push origin "refs/tags/v$VERSION"
