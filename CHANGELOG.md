@@ -1,5 +1,21 @@
 # Journal des changements
 
+## 0.8.0 — 2026-12-29
+
+### Nouveauté
+
+- Pluie : nouveau choix du menu, « Cumuls de pluie » (#61 à #65). Deux sources, jamais fusionnées :
+  - **votre pluviomètre** dans Home Assistant : cumuls sur 24 heures, 7, 30 et 90 jours, calculés depuis les statistiques que Home Assistant garde déjà. Le passé du capteur est donc disponible tout de suite, et rien ne sort de l'installation ;
+  - **une station Météo-France**, facultative : pluie du dernier jour publié, puis cumuls sur 7, 30 et 90 jours. Chaque utilisateur crée sa clé API gratuite. Elle n'est envoyée qu'à Météo-France, et n'apparaît ni dans le journal ni dans le diagnostic.
+- Un cumul n'est donné que si au moins 90 % de la période est documentée. Sinon il est inconnu, avec la raison, la part couverte et le cumul partiel en attributs. Un trou n'est jamais compté comme du temps sec.
+- Un capteur ambigu (hauteur en `measurement`) est refusé plutôt que deviné.
+- Clé refusée ou expirée : Home Assistant demande la nouvelle et met à jour toutes les stations qui l'utilisaient.
+- Aucune entité existante ne change, et il n'y a pas de migration.
+
+### Limite
+
+- Le client Météo-France est écrit d'après la spécification officielle et testé avec des réponses simulées. Il reste à vérifier avec une vraie clé.
+
 ## 0.7.0 — 2026-12-29
 
 ### Nouveauté
