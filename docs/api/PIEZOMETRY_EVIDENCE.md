@@ -69,3 +69,23 @@ Relevé de référence pour une future comparaison dans le temps. Toutes les lig
 Les relevés de qualification restent en lecture seule. La détection d’un écart ne déclenche aucune réécriture ou suppression Recorder.
 
 **English.** Hub’Eau documents a daily ADES refresh. The BRGM report describes change tracking in a separate ADES service. No change feed or deletion marker was identified in the public `chroniques` references reviewed. The first December 4 request timed out. A successful retry matched both station filters across all four pages (15 raw rows, 14 inside the UTC windows). The table records the baseline for a future comparison. Compare complete captures on identical UTC windows before applying quality filters. Recheck any changed or missing observation in a separate complete capture. API absence alone leaves the cause open.
+
+## Filtre par nappe / Aquifer filter (#240) — 29 décembre 2026
+
+Lecture seule vers 11 h UTC, `api_version` 1.5.0, opération `stations`.
+
+| Requête | Résultat |
+|---|---|
+| `code_bdlisa=123AE05` | 62 stations en 0,09 s, toutes avec `123AE05` dans `codes_bdlisa` |
+| `code_bdlisa=123AE05&bbox=0.0,46.9,1.3,47.8` | 20 stations : le filtre se combine avec l’emprise |
+| `code_bdlisa=121AB` | 4 stations qui portent `121AB` ; celles de `121AB01` n’y sont pas |
+| `code_bdlisa=123AE` ou `999ZZ99` | 0 station |
+| `code_bdlisa=123AE05,121AB07` | 0 station : une seule valeur par requête |
+| `codes_bdlisa=123AE05` (pluriel, le nom du champ) | 23 420 stations : **paramètre inconnu ignoré sans erreur** |
+
+- La correspondance est exacte, sans préfixe ni niveau supérieur. HydroFrance n’élargit pas à une autre entité BDLISA.
+- Un paramètre ignoré renverrait toute la France : l’adaptateur vérifie donc le code sur chaque ligne.
+- Beaucoup de stations n’ont aucun code (`codes_bdlisa` nul) : elles ne peuvent pas être proposées, même si elles mesurent cette nappe.
+- L’essai du 19 décembre 2026 avait expiré deux fois. Une expiration reste une erreur, jamais une liste vide.
+
+**English.** `code_bdlisa` matches one exact code and combines with `bbox`. Unknown parameters are silently ignored, so each row is checked again.
