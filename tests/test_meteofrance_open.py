@@ -55,7 +55,7 @@ class DailyRainTests(unittest.IsolatedAsyncioTestCase):
         url, params = http.get.await_args.args
         self.assertEqual(url, f"https://tabular-api.data.gouv.fr/api/resources/{CURRENT}/data/")
         self.assertEqual((params["NUM_POSTE__exact"], params["AAAAMMJJ__greater"], params["AAAAMMJJ__less"]),
-                         (37253001, "2026-12-20", "2026-12-24"))
+                         (STATION, "2026-12-20", "2026-12-24"))
 
     async def test_january_file_change_is_followed(self):
         new = "11111111-2222-3333-4444-555555555555"
@@ -64,14 +64,15 @@ class DailyRainTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(new, http.get.await_args.args[0])
 
     async def test_leading_zero_departments(self):
+        """Real shape of Ain: the identifier is text there, a number elsewhere."""
         first = {"data": [resource("2025-2026", CURRENT, "01")]}
-        api, http = client(first, table(rain("2026-12-20", 1, 1014002)))
+        api, http = client(first, table(rain("2026-12-20", 1, "01014002")))
         self.assertEqual(await api.daily_rain("01014002", START, END), {START: 1.0})
         self.assertEqual(http.get.await_args_list[0].args[1]["q"], "QUOT_departement_01_periode")
-        self.assertEqual(http.get.await_args.args[1]["NUM_POSTE__exact"], 1014002)
+        self.assertEqual(http.get.await_args.args[1]["NUM_POSTE__exact"], "01014002")
 
     async def test_doubtful_answers_are_refused(self):
-        for answer in (table(rain("2026-12-20", 1, 37000001)), table(rain("2026-12-19", 1)), table(rain("bad", 1)),
+        for answer in (table(rain("2026-12-20", 1, 37000001)), table(rain("2026-12-20", 1, "3725300")), table(rain("2026-12-19", 1)), table(rain("bad", 1)),
                        table(rain("2026-12-20", -1)), table(rain("2026-12-20", "1")), table(rain("2026-12-20", True)),
                        table(rain("2026-12-20", 1), rain("2026-12-20", 2)), table(rain("2026-12-20", 1), total=300),
                        table({"RR": 1}), {"data": []}, [], {"data": ["row"], "meta": {"total": 1}}):
