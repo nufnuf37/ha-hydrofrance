@@ -23,6 +23,7 @@ M = state_class measurement si statistique pertinente ; T = total/total_increasi
 | river_flow | sensor | m³/s | volume_flow_rate/M ; inconnu si la station ne publie pas de débit (livré #50) |
 | river_height_change_24h, river_flow_change_24h | sensor | m, m³/s | M ; écart au point le plus proche de 24 h avant (± 30 min), indisponible sans ce point ; attributs `reference_measured_at`, `covered_hours` (livré #50) |
 | river_height_change_7d | sensor | m | M ; écart au point le plus proche de 7 jours avant (± 30 min), une requête dédiée par nouvelle hauteur ; mêmes attributs que la variation sur 24 h (#247) |
+| river_flow_level | sensor | — | enum, 7 états (`very_low` à `very_high`) ; dernier débit moyen journalier comparé à la même saison sur 30 ans, lu toutes les 6 h ; inconnu avec `reason` si la référence compte moins de 15 années ou si le débit a plus de 4 jours (#242) |
 | river_zero_altitude | sensor | m | diagnostic ; altitude du zéro de l’échelle (`altitude_ref_alti_station`), indisponible si non publiée ; attribut `altitude_system_code` (#247) |
 | river_last_observation | sensor | — | timestamp, diagnostic ; code station, site et rivière en attributs (livré #50) |
 | rainfall_24h | sensor | mm | precipitation/M si compatible |
