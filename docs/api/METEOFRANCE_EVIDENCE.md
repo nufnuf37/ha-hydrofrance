@@ -43,7 +43,8 @@ Statut : `live_verified`, lecture seule le 29 décembre 2026 vers 12 h 20 UTC. J
 | Station inconnue | 200, 0 ligne |
 
 - `RR` est en mm, `0` est un jour sec, `null` une valeur absente.
-- `NUM_POSTE` est un nombre : le zéro initial des départements 01 à 09 est perdu, l'adaptateur le remet.
+- `NUM_POSTE` est un nombre, sauf pour les départements 01 à 09 où c'est un texte qui garde son zéro initial (vérifié sur 01, 02, 05 et 09). Le filtre attend ce zéro. L'adaptateur accepte les deux formes.
+- Mêmes requêtes lues pour 14 départements, dont la Corse, la Guadeloupe, la Guyane, La Réunion, Saint-Pierre-et-Miquelon, Mayotte et la Nouvelle-Calédonie.
 - Le nom du fichier porte ses deux années et changera chaque janvier : l'adaptateur cherche le fichier à chaque lecture. Changement réel non observé.
 - **Retard** : le 29 décembre, la table s'arrêtait au 26, le fichier source au 27. Une seule mesure.
 - Fichiers présents pour 01 à 95, 971 à 975 et 984 à 988 (985 pour Mayotte, 20 pour la Corse).
