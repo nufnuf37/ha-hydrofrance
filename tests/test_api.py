@@ -192,6 +192,25 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([s.bss_id for s in result], ["near", "second"])
         self.assertEqual(result[0].aquifer_codes, ("123AE05",))
 
+    async def test_discovery_by_aquifer_checks_every_row(self):
+        """Hub'Eau ignores unknown parameters: other aquifers may come back (#240)."""
+        http = AsyncMock()
+
+        def station(identity, codes):
+            return {"bss_id": identity, "code_bss": identity + "/P", "codes_bdlisa": codes,
+                    "geometry": {"type": "Point", "coordinates": [0.684, 47.394]}}
+
+        http.get.return_value = {"next": None, "data": [
+            station("exact", ["123AE05"]), station("several", ["121AB07", "123AE05"]),
+            station("other", ["121AB07"]), station("parent", ["123AE"]), station("none", None),
+        ]}
+        result = await PiezometryClient(http).discover(47.394, 0.684, 50, bdlisa_code="123AE05")
+        self.assertEqual([s.bss_id for s in result], ["exact", "several"])
+        self.assertEqual(http.get.await_args.args[1]["code_bdlisa"], "123AE05")
+
+        await PiezometryClient(http).discover(47.394, 0.684)
+        self.assertNotIn("code_bdlisa", http.get.await_args.args[1])
+
     async def test_pagination_bound(self):
         http = AsyncMock()
         http.get.return_value = {"data": [], "next": "ignored"}

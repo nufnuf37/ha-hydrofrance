@@ -26,6 +26,7 @@ Les identifiants d’entité ci-dessous sont ceux d’une instance configurée e
 | `river_height_change_24h` | `sensor.la_loire_a_tours_pont_mirabeau_variation_de_hauteur_sur_24_h` | Écart en m avec la mesure la plus proche de 24 h plus tôt, à 30 min près. |
 | `river_flow_change_24h` | `sensor.la_loire_a_tours_pont_mirabeau_variation_de_debit_sur_24_h` | Écart en m³/s, calculé selon la même règle. |
 | `river_height_change_7d` | `sensor.la_loire_a_tours_pont_mirabeau_variation_de_hauteur_sur_7_jours` | Écart en m avec la mesure la plus proche de 7 jours plus tôt, à 30 min près (#247). |
+| `river_flow_level` | `sensor.la_loire_a_tours_pont_mirabeau_niveau_du_debit_pour_la_saison` | Niveau du débit pour la saison, de « très bas » à « très haut » (#242). Voir ci-dessous. |
 | `river_zero_altitude` | `sensor.la_loire_a_tours_pont_mirabeau_altitude_du_zero_de_lechelle` | Altitude en m du zéro de l’échelle, d’où partent les hauteurs (diagnostic). Indisponible si la station ne la publie pas. |
 | `river_last_observation` | `sensor.la_loire_a_tours_pont_mirabeau_derniere_mesure_de_la_riviere` | Date de la dernière mesure (diagnostic), avec le code de la station, le code du site et la rivière. |
 | `source_unavailable` | `binary_sensor.la_loire_a_tours_pont_mirabeau_source_indisponible` | Problème : la dernière collecte a échoué. |
@@ -48,6 +49,28 @@ Une hauteur négative n’est pas une erreur : l’échelle est posée au-dessus
 - Hauteur, débit, variations sur 24 h et variation sur 7 jours ont la classe d’état `measurement` : Recorder compile des statistiques horaires (moyenne, minimum, maximum).
 
 Le diagnostic téléchargeable de l’entrée contient le code de la station, le code du site, la rivière, les options, l’état de collecte et, pour chaque grandeur, sa disponibilité, sa date et sa fraîcheur. Il ne contient aucune coordonnée.
+
+## Niveau du débit pour la saison / Seasonal discharge level
+
+Un débit de 12 m³/s ne dit pas si la rivière est basse ou haute pour la saison. Depuis 0.7.0 (#242), l’entité `river_flow_level` situe le dernier **débit moyen journalier** publié (`QmnJ`) parmi ceux de la même station, 15 jours avant et après la même date, sur les 30 années précédentes.
+
+| État | Fréquence de non-dépassement |
+|---|---|
+| Très bas | moins de 10 % |
+| Bas | 10 à 20 % |
+| Modérément bas | 20 à 40 % |
+| Proche de la normale | 40 à 60 % |
+| Modérément haut | 60 à 80 % |
+| Haut | 80 à 90 % |
+| Très haut | plus de 90 % |
+
+- Méthode retenue : la comparaison par percentiles saisonniers, une valeur journalière à des valeurs journalières. Le débit instantané n’est pas utilisé, car il n’est pas comparable à une moyenne sur un jour. L’état décrit donc en général la veille.
+- Une année compte si au moins 20 des 31 jours sont publiés. Il faut au moins 15 années. Sinon l’état est inconnu, avec l’attribut `reason` : `no_daily_discharge`, `short_history` ou `outdated` (dernier débit de plus de 4 jours).
+- Attributs : `method`, `day`, `daily_mean_flow_m3s`, `percentile`, `reference_years`, `reference_first_year`, `reference_last_year`.
+- Toutes les valeurs publiées sont gardées, y compris celles qualifiées « douteuses » : les écarter ferait surtout disparaître des crues.
+- **Ce n’est pas** un indice officiel, un seuil d’arrêté sécheresse ni une vigilance crues. « Très haut » peut n’être qu’un débit d’hiver soutenu. Pour les crues, consulter [Vigicrues](https://www.vigicrues.gouv.fr/).
+
+**English.** The seasonal level ranks the latest published daily mean discharge among the daily means of the same station, 15 days either side of the same date, over the previous 30 years. At least 15 reference years are required; otherwise the state is unknown with a reason. It is descriptive: not an official index, drought threshold or flood warning.
 
 ## Options
 

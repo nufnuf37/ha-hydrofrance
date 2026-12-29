@@ -18,6 +18,7 @@ from .api.bdlisa import fetch_bdlisa_log
 from .api.geo import CommuneCentre, search_communes
 from .api.http import ApiError
 from .api.piezometry import Station, StationReference
+from .aquifer_flow import AquiferStationFlow
 from .const import (
     CONF_ADES_TRENDS,
     CONF_SCAN_INTERVAL_MINUTES,
@@ -59,7 +60,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class HydroFranceConfigFlow(
-    RiverStationFlow, DistributionNetworkFlow, MyHomeFlow, config_entries.ConfigFlow, domain=DOMAIN
+    RiverStationFlow, DistributionNetworkFlow, MyHomeFlow, AquiferStationFlow, config_entries.ConfigFlow, domain=DOMAIN
 ):
     VERSION = 1
 
@@ -95,7 +96,7 @@ class HydroFranceConfigFlow(
     async def async_step_user(self, user_input=None):
         return self.async_show_menu(
             step_id="user",
-            menu_options=["my_home", "home", "coordinates", "commune", "bss", "udi", "hydrometry", "location"],
+            menu_options=["my_home", "home", "coordinates", "commune", "aquifer", "bss", "udi", "hydrometry", "location"],
         )
 
     async def async_step_import(self, import_data):

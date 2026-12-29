@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from ..models import HydrometricObservation, HydrometricReading
@@ -22,6 +22,10 @@ VARIATION_TOLERANCE = timedelta(minutes=30)
 WEEK = timedelta(days=7)
 # Readings around one past instant: a one-hour span, even at a 1-minute step.
 REFERENCE_MAX_ROWS = 150
+# Daily means over about 31 years: 11,400 rows, 1 MB with these fields only.
+DAILY_MAX_ROWS = 12_000
+DAILY_MAX_SPAN = timedelta(days=32 * 366)
+DAILY_FIELDS = "code_station,date_obs_elab,resultat_obs_elab"
 # Source units: H in millimetres, Q in litres per second.
 _SI_FACTOR = {"H": 0.001, "Q": 0.001}
 STATION_CODE = re.compile(r"^[A-Z0-9]{10}$")
@@ -265,6 +269,43 @@ class HydrometryClient:
                 reading = max(previous, reading, key=_label_rank)
             readings[reading.measured_at] = reading
         return reference_near(list(readings.values()), target)
+
+    async def daily_flows(self, code: str, start: date, end: date) -> dict[date, float]:
+        """Published daily mean discharges (QmnJ) in m³/s, both dates included (#242).
+
+        A day without a value is absent, and so is a day published twice with
+        different values: neither is ever replaced.
+        """
+        code = normalize_station_code(code)
+        if not (type(start) is date and type(end) is date
+                and timedelta(0) <= end - start <= DAILY_MAX_SPAN):
+            raise ValueError("Invalid daily discharge period")
+        payload = await self._http.get(BASE + "/obs_elab", {
+            "code_entite": code, "grandeur_hydro_elab": "QmnJ",
+            "date_debut_obs_elab": start.isoformat(), "date_fin_obs_elab": end.isoformat(),
+            "size": DAILY_MAX_ROWS, "fields": DAILY_FIELDS, "format": "json",
+        })
+        records = rows(payload)
+        if payload.get("next"):
+            raise ApiResponseError("Incomplete daily discharge series")
+        daily: dict[date, float] = {}
+        conflicts: set[date] = set()
+        for raw in records:
+            if raw.get("code_station") != code:
+                raise ApiResponseError("Upstream returned another station")
+            value = number(raw.get("resultat_obs_elab"))
+            try:
+                day = date.fromisoformat(raw["date_obs_elab"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ApiResponseError("Invalid daily discharge date") from exc
+            if not start <= day <= end:
+                raise ApiResponseError("Daily discharge outside the requested period")
+            if value is None:
+                continue
+            value *= _SI_FACTOR["Q"]
+            if daily.setdefault(day, value) != value:
+                conflicts.add(day)
+        return {day: value for day, value in daily.items() if day not in conflicts}
 
     async def discover(
         self, lat: float, lon: float, radius_km: float = 20, *,

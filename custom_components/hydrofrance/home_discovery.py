@@ -40,6 +40,8 @@ from .vigilance_sections import Candidate, rank_candidates, search_box
 _LOGGER = logging.getLogger(__name__)
 
 MAX_PROBES = 24
+# Stations of a confirmed aquifer are looked for farther than nearby ones (#240).
+AQUIFER_RADIUS_KM = 50
 DISCOVERY_TIMEOUT = 90
 MAX_HYDROMETRY_PROBES = 24
 HYDROMETRY_DISCOVERY_TIMEOUT = 90
@@ -57,7 +59,9 @@ def deadline_in(seconds: float) -> float:
 
 
 class PiezometrySearchClient(Protocol):
-    async def discover(self, latitude: float, longitude: float, radius_km: int) -> list[Station]: ...
+    async def discover(
+        self, latitude: float, longitude: float, radius_km: int, *, bdlisa_code: str | None = None,
+    ) -> list[Station]: ...
 
     async def latest(self, bss_id: str, code_bss: str) -> GroundwaterObservation | None: ...
 
@@ -76,6 +80,7 @@ class Found[T]:
 
     items: dict[str, T] = field(default_factory=dict)
     labels: dict[str, str] = field(default_factory=dict)
+    age_hours: dict[str, float] = field(default_factory=dict)
     error: str | None = None
 
 
@@ -93,6 +98,7 @@ class EntrySpec:
 async def find_groundwater_stations(
     client: PiezometrySearchClient, latitude: float, longitude: float, radius_km: int,
     local_codes: frozenset[str] = frozenset(), *, deadline: float | None = None,
+    bdlisa_code: str | None = None,
 ) -> Found[Station | StationReference]:
     """Nearby piezometers with a fresh depth or level, aquifer matches first.
 
@@ -107,7 +113,10 @@ async def find_groundwater_stations(
     checked = empty = stale = 0
     try:
         async with asyncio.timeout_at(deadline if deadline is not None else deadline_in(DISCOVERY_TIMEOUT)):
-            stations = await client.discover(latitude, longitude, radius_km)
+            stations = await (
+                client.discover(latitude, longitude, radius_km) if bdlisa_code is None
+                else client.discover(latitude, longitude, radius_km, bdlisa_code=bdlisa_code)
+            )
             ranked = sorted(
                 stations,
                 key=lambda station: (
@@ -137,6 +146,9 @@ async def find_groundwater_stations(
                     stale += 1
                     continue
                 found.items[station.bss_id] = station
+                found.age_hours[station.bss_id] = (
+                    datetime.now(UTC) - observation.measured_at
+                ).total_seconds() / 3600
                 found.labels[station.bss_id] = groundwater_label(station, observation, local_codes)
     except TimeoutError:
         _LOGGER.debug("Discovery time budget expired; usable stations: %d", len(found.items))
@@ -153,6 +165,26 @@ async def find_groundwater_stations(
         found.error = "cannot_connect" if failed else (
             "no_stations" if not stations else "no_recent_stations"
         )
+    return found
+
+
+async def find_aquifer_stations(
+    client: PiezometrySearchClient, latitude: float, longitude: float, bdlisa_code: str,
+    *, radius_km: int = AQUIFER_RADIUS_KM, deadline: float | None = None,
+) -> Found[Station | StationReference]:
+    """Fresh piezometers of one confirmed aquifer, measured today first, then by distance (#240)."""
+    found = await find_groundwater_stations(
+        client, latitude, longitude, radius_km, deadline=deadline, bdlisa_code=bdlisa_code,
+    )
+
+    def rank(bss_id: str) -> tuple[int, float, str]:
+        station = found.items[bss_id]
+        distance = station.distance_km if isinstance(station, Station) else 0.0
+        return int(found.age_hours[bss_id] // 24), distance, bss_id
+
+    order = sorted(found.items, key=rank)
+    found.items = {key: found.items[key] for key in order}
+    found.labels = {key: found.labels[key] for key in order}
     return found
 
 

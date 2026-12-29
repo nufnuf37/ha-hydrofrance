@@ -60,6 +60,16 @@ Toutes les réponses JSON utilisent l’enveloppe `count`, `first`, `prev`, `nex
 
 Decision: one bounded request per station (`grandeur_hydro=H,Q`, 26-hour window, descending) feeds both the latest values and the 24-hour change. H and Q keep separate timestamps. Default polling 30 minutes.
 
+## Débits journaliers `obs_elab` (#242) — 29 décembre 2026
+
+Lecture seule vers 11 h UTC, `api_version` 2.1.0, station publique K683002001.
+
+- `grandeur_hydro_elab=QmnJ` sans dates : HTTP 200 en 2,2 s, 12 666 débits moyens journaliers du 2 septembre 1985 au 28 décembre 2026, en l/s. Le débit de la veille est donc publié le lendemain.
+- `fields` réduit les colonnes ; `size=20000` est accepté. Avec statut et qualification, la réponse pèse 1,28 Mo. L’adaptateur ne demande que la station, la date et le débit.
+- Statuts observés : 16 « Donnée validée » (11 600), 12 (963), 8 « Donnée corrigée » (92), 4 (9). Deux lignes n’ont pas de statut. Une même date peut donc être révisée ensuite, d’où la relecture mensuelle.
+- Adaptateur : `daily_flows`, une requête bornée par dates et par 12 000 lignes ; une page suivante est une erreur, une valeur absente reste absente, un jour publié deux fois avec des valeurs différentes est écarté.
+- Non qualifié : statistiques officielles de l’Hydroportail (module, QMNA5) et seuils d’arrêtés sécheresse par station. Non utilisés.
+
 ## Limites / Limits
 
 - Une seule campagne, depuis un poste ; pas de mesure de quota ni de comportement en cas de 429 ou de timeout.

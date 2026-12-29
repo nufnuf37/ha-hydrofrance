@@ -26,6 +26,13 @@ CLIENT = "custom_components.hydrofrance.hydrometry_ha.create_hydrometry_client"
 POLLING = "custom_components.hydrofrance.hydrometry_ha.SharedPolling"
 
 
+def hydrometry_client():
+    """A provider without daily discharges: the seasonal level has its own tests."""
+    client = AsyncMock()
+    client.daily_flows.return_value = {}
+    return client
+
+
 def reading(value, age=timedelta(minutes=10), status="Brute"):
     return HydrometricReading(value, datetime.now(UTC) - age, "Non qualifiée", status, "Mesurée")
 
@@ -57,7 +64,7 @@ def entity_id(hass, code, platform, key):
 
 
 async def test_entities_values_attribution_and_device(hass):
-    client = AsyncMock()
+    client = hydrometry_client()
     client.latest.side_effect = lambda code: observation(code)
     # Sentinel private values must never reach diagnostics.
     loire = entry("K490003010", "La Loire à Tours - Pont Mirabeau",
@@ -100,7 +107,7 @@ async def test_entities_values_attribution_and_device(hass):
 
 
 async def test_missing_discharge_and_reference_stay_unknown(hass):
-    client = AsyncMock()
+    client = hydrometry_client()
     client.latest.side_effect = lambda code: observation(code, flow=None, with_reference=False)
     choisille = entry("K493000201", "La Choisille à Fondettes", river="la Choisille")
     choisille.add_to_hass(hass)
@@ -115,7 +122,7 @@ async def test_missing_discharge_and_reference_stay_unknown(hass):
 
 
 async def test_stale_quantity_is_unavailable(hass):
-    client = AsyncMock()
+    client = hydrometry_client()
     client.latest.side_effect = lambda code: observation(code, age=timedelta(hours=8))
     cher = entry("K671091001", "Le Cher à Tours", river="le Cher")
     cher.add_to_hass(hass)
@@ -137,7 +144,7 @@ async def test_height_and_discharge_freshness_are_independent(hass):
     now = datetime.now(UTC)
     day = timedelta(hours=24)
     old, recent = timedelta(hours=8), timedelta(minutes=10)
-    client = AsyncMock()
+    client = hydrometry_client()
     client.latest.return_value = HydrometricObservation(
         "K490003010", now, reading(1.144, old), reading(196.0, recent),
         reading(1.0, old + day), reading(180.0, recent + day),
@@ -163,7 +170,7 @@ async def test_height_and_discharge_freshness_are_independent(hass):
 async def test_long_outage_turns_cached_data_stale(hass, freezer):
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-    client = AsyncMock()
+    client = hydrometry_client()
     calls = []
 
     def latest(code):
@@ -204,7 +211,7 @@ async def test_long_outage_turns_cached_data_stale(hass, freezer):
 
 async def test_two_stations_outage_recovery_and_stable_ids(hass):
     clock = 0.0
-    client = AsyncMock()
+    client = hydrometry_client()
     client.latest.side_effect = [
         observation("K490003010"), observation("K671091001", height=0.567, flow=26.2),
         ApiUnavailable("Simulated outage lat=47.39 token=fake"), observation("K490003010", height=1.2),
@@ -261,7 +268,7 @@ async def test_two_stations_outage_recovery_and_stable_ids(hass):
 
 
 async def test_first_refresh_failure_retries_and_releases_runtime(hass):
-    client = AsyncMock()
+    client = hydrometry_client()
     client.latest.side_effect = ApiUnavailable()
     loire = entry("K490003010", "La Loire à Tours")
     loire.add_to_hass(hass)
@@ -296,12 +303,12 @@ async def test_river_and_groundwater_entries_coexist(hass):
     from custom_components.hydrofrance.models import GroundwaterObservation
 
     now = datetime.now(UTC)
-    groundwater_client = AsyncMock()
+    groundwater_client = hydrometry_client()
     groundwater_client.latest.return_value = GroundwaterObservation(
         "BSS999TEST", "09999X0999/P", now - timedelta(hours=1), now, 24.153, 61.407,
     )
     groundwater_client.station_by_id.return_value = None
-    river_client = AsyncMock()
+    river_client = hydrometry_client()
     river_client.latest.side_effect = lambda code: observation(code)
     piezometer = MockConfigEntry(domain=DOMAIN, unique_id="BSS999TEST", data={
         "bss_id": "BSS999TEST", "code_bss": "09999X0999/P",
@@ -355,7 +362,7 @@ async def setup_example_river(hass, client):
 
 
 async def test_gauge_zero_week_change_and_rounding(hass):
-    client = AsyncMock()
+    client = hydrometry_client()
     client.latest.side_effect = example_observation
     client.station_by_code.return_value = example_station()
 
@@ -394,7 +401,7 @@ async def test_gauge_zero_week_change_and_rounding(hass):
 
 
 async def test_existing_unique_ids_are_kept(hass):
-    client = AsyncMock()
+    client = hydrometry_client()
     client.latest.side_effect = example_observation
     client.station_by_code.return_value = example_station()
     client.reference_at.return_value = None
@@ -406,12 +413,14 @@ async def test_existing_unique_ids_are_kept(hass):
         "river_height", "river_flow", "river_height_change_24h", "river_flow_change_24h",
         "river_last_observation", "source_unavailable", "stale_data",
     )}
-    added = {f"hydrometry:{RIVER}:{key}" for key in ("river_height_change_7d", "river_zero_altitude")}
+    added = {f"hydrometry:{RIVER}:{key}" for key in (
+        "river_height_change_7d", "river_zero_altitude", "river_flow_level",
+    )}
     assert unique_ids == before | added
 
 
 async def test_week_and_station_failures_only_affect_their_entities(hass):
-    client = AsyncMock()
+    client = hydrometry_client()
     client.latest.side_effect = example_observation
     client.station_by_code.side_effect = ApiUnavailable()
     client.reference_at.side_effect = ApiUnavailable()
@@ -430,7 +439,7 @@ async def test_week_and_station_failures_only_affect_their_entities(hass):
 
 
 async def test_station_without_published_altitude(hass):
-    client = AsyncMock()
+    client = hydrometry_client()
     client.latest.side_effect = example_observation
     client.station_by_code.return_value = example_station(altitude=None, code=None)
     client.reference_at.return_value = None
@@ -444,7 +453,7 @@ async def test_station_without_published_altitude(hass):
 
 async def test_week_reference_is_not_requested_again_after_a_failure(hass):
     """One request per new height; after a failure, a new try only after 30 min."""
-    client = AsyncMock()
+    client = hydrometry_client()
     client.latest.side_effect = example_observation
     client.station_by_code.return_value = example_station()
     client.reference_at.side_effect = ApiUnavailable()
@@ -483,7 +492,7 @@ async def test_week_reference_is_not_requested_again_after_a_failure(hass):
 @pytest.mark.registry_defaults
 async def test_river_collection_diagnostics_are_disabled_by_default(hass):
     """#246 lot B: source and freshness problems start disabled; dates and zero stay enabled."""
-    client = AsyncMock()
+    client = hydrometry_client()
     client.latest.side_effect = example_observation
     client.station_by_code.return_value = example_station()
     client.reference_at.return_value = None
@@ -498,7 +507,7 @@ async def test_river_collection_diagnostics_are_disabled_by_default(hass):
 
 async def test_unchanged_height_and_flow_show_a_positive_zero(hass):
     """#255: a change rounding to zero reads 0.0; before, round(-0.0004, 3) showed -0.0."""
-    client = AsyncMock()
+    client = hydrometry_client()
     # The 24-hour references of observation() are 1.0 m and 180.0 m³/s.
     client.latest.side_effect = lambda code: observation(code, height=0.9996, flow=179.9996)
     loire = entry("K490003010", "La Loire à Tours - Pont Mirabeau")

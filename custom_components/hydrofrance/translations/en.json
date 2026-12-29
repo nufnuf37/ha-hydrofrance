@@ -96,6 +96,7 @@
           "home": "Use the Home Assistant home location",
           "coordinates": "Enter coordinates",
           "commune": "Search by town or postal code",
+          "aquifer": "Follow the aquifer of my catchment (confirmed BDLISA code)",
           "bss": "Enter a water point code (BSS)",
           "udi": "Set up drinking water networks",
           "hydrometry": "Monitor a river station (height and discharge)",
@@ -139,6 +140,28 @@
           "commune_code": "Town",
           "radius_km": "Search radius (km)",
           "match_bdlisa": "Compare BDLISA codes at the town centre"
+        }
+      },
+      "aquifer": {
+        "title": "Aquifer to follow",
+        "description": "Choose an aquifer you confirmed for a local resource. Hub’Eau is asked for the piezometers that list exactly this BDLISA code within {radius} km of the public town centre (API Géo). The home location is not used.",
+        "data": {
+          "aquifer": "Aquifer (BDLISA code · town INSEE code)"
+        }
+      },
+      "aquifer_station": {
+        "title": "Choose a station of this aquifer",
+        "description": "These stations list the confirmed BDLISA code and have a recent measurement. Those measured in the last 24 hours come first, then the nearest. Nothing is selected for you: the same aquifer can behave differently from one place to another.",
+        "data": {
+          "bss_id": "Station (town · distance · water point code · measurement age · aquifers)"
+        }
+      },
+      "aquifer_none": {
+        "title": "No station for this aquifer",
+        "description": "No piezometer listing the code {code} has a recent measurement within {radius} km. HydroFrance did not replace it with another aquifer. You can search by distance instead: those stations may measure a different aquifer.",
+        "menu_options": {
+          "aquifer": "Choose another aquifer",
+          "commune": "Search by distance around a town"
         }
       },
       "bss": {
@@ -352,6 +375,7 @@
       "already_configured": "This station is already configured.",
       "not_supported": "Not supported: HydroFrance entries are created from the setup menu.",
       "reconfigure_successful": "Networks updated.",
+      "no_confirmed_aquifer": "No aquifer is confirmed yet. Set up drinking water networks, choose to describe resources, declare a water point code (BSS) for a local aquifer or a well, then confirm its aquifer.",
       "reconfigure_station_options": "Use the groundwater station options."
     }
   },
@@ -559,6 +583,52 @@
       "river_height_change_24h": {"name": "Height change over 24 h"},
       "river_flow_change_24h": {"name": "Discharge change over 24 h"},
       "river_height_change_7d": {"name": "Height change over 7 days"},
+      "river_flow_level": {
+        "name": "Seasonal discharge level",
+        "state": {
+          "very_low": "Very low",
+          "low": "Low",
+          "moderately_low": "Moderately low",
+          "normal": "Around normal",
+          "moderately_high": "Moderately high",
+          "high": "High",
+          "very_high": "Very high"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "no_daily_discharge": "No daily discharge published",
+              "short_history": "Less than 15 years of history at this season",
+              "outdated": "Latest daily discharge too old"
+            }
+          },
+          "method": {
+            "name": "Method",
+            "state": {
+              "seasonal_percentile": "Comparison with the same season of past years"
+            }
+          },
+          "percentile": {
+            "name": "Percentile"
+          },
+          "day": {
+            "name": "Day"
+          },
+          "daily_mean_flow_m3s": {
+            "name": "Daily mean discharge (m³/s)"
+          },
+          "reference_years": {
+            "name": "Reference years"
+          },
+          "reference_first_year": {
+            "name": "First reference year"
+          },
+          "reference_last_year": {
+            "name": "Last reference year"
+          }
+        }
+      },
       "river_zero_altitude": {"name": "Gauge zero altitude", "state_attributes": {"altitude_system_code": {"name": "Altitude system code"}}},
       "river_last_observation": {"name": "Last river measurement"},
       "quality_conclusion": {"name": "Official ARS conclusion"},

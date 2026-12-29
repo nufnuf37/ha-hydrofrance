@@ -1,5 +1,16 @@
 # Journal des changements
 
+## 0.7.0 — 2026-12-29
+
+### Nouveauté
+
+- Rivières : nouvelle entité « Niveau du débit pour la saison », en 7 niveaux, de « très bas » à « très haut » (#242). Elle compare le dernier débit moyen journalier publié aux débits journaliers de la même station à la même période (15 jours avant et après) sur les 30 dernières années.
+  - Il faut au moins 15 années de référence. Sinon, l'état est inconnu et l'attribut `reason` dit pourquoi : pas de débit journalier, historique trop court ou dernier débit de plus de 4 jours.
+  - C'est une description statistique : ni indice officiel, ni seuil de sécheresse, ni vigilance crues.
+  - Première lecture d'environ 1 Mo par station, en arrière-plan, relue une fois par mois ; ensuite une petite requête toutes les 6 heures.
+- Nappes : nouveau choix du menu, « Suivre la nappe de mon captage » (#240). Il propose les piézomètres qui portent exactement le code BDLISA confirmé dans les réseaux d'eau potable, à moins de 50 km du centre public de la commune. Les stations mesurées depuis moins de 24 heures viennent d'abord, puis les plus proches. Aucune n'est présélectionnée. S'il n'y en a pas, le parcours le dit et propose la recherche par distance.
+- Aucun identifiant d'entité ne change, et il n'y a pas de migration. Chaque station de rivière déjà suivie gagne une entité.
+
 ## 0.6.9 — 2026-12-27
 
 ### Nouveauté

@@ -24,6 +24,9 @@
       },
       "river_last_observation": {
         "default": "mdi:clock-outline"
+      },
+      "river_flow_level": {
+        "default": "mdi:waves"
       }
     },
     "binary_sensor": {

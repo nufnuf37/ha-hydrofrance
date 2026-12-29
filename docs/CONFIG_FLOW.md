@@ -29,6 +29,8 @@ Le formulaire propose le domicile configuré dans Home Assistant et la saisie ma
 
 Dans le mode commune, l’option BDLISA est désactivée par défaut. Si elle est cochée, seul le centre public fourni par API Géo est envoyé au service Eaufrance. Parmi les stations à mesure récente, les codes locaux partagés sont indiqués et ces stations apparaissent d’abord, puis le classement utilise la distance. Si BDLISA est indisponible ou vide, le choix Hub’Eau reste disponible par distance. Les parcours domicile, coordonnées et identifiant BSS n’utilisent pas BDLISA. Une concordance de codes ne prouve pas l’aquifère capté ni l’origine de l’eau potable.
 
+Le choix « Suivre la nappe de mon captage » (#240) part d’une nappe confirmée dans une entrée de réseaux d’eau potable (`aquifer_status = user_confirmed`). HydroFrance demande à Hub’Eau les piézomètres qui portent exactement ce code BDLISA à moins de 50 km du centre public de la commune, puis vérifie leur télémétrie. Les stations mesurées depuis moins de 24 heures viennent d’abord, puis les plus proches ; aucune n’est présélectionnée. Sans station récente, l’étape `aquifer_none` le dit et propose une autre nappe ou la recherche par distance, qui n’est jamais lancée d’elle-même. Sans nappe confirmée, le parcours s’arrête et explique comment en confirmer une.
+
 Le mode identifiant accepte les identifiants nationaux de forme `BSS001HMAP`. Il recherche la station exacte et ne requiert ni coordonnées ni rayon. La confirmation déclenche le contrôle de télémétrie habituel. Le code historique est récupéré auprès de Hub’Eau pour le repli de collecte.
 
 ## Parcours initial
