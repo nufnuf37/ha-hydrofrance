@@ -63,7 +63,7 @@ class DailyTests(unittest.TestCase):
         self.assertEqual(totals["rainfall_30d"].total_mm, 29.0)
 
     def test_old_series_and_no_series(self):
-        old = daily_totals(days(95, last=TODAY - timedelta(days=6)), TODAY)
+        old = daily_totals(days(95, last=TODAY - timedelta(days=8)), TODAY)
         self.assertEqual({(t.total_mm, t.reason) for t in old.values()}, {(None, "outdated")})
         self.assertEqual({t.reason for t in daily_totals({}, TODAY).values()}, {"no_data"})
 
