@@ -35,7 +35,7 @@ Le mode identifiant accepte les identifiants nationaux de forme `BSS001HMAP`. Il
 
 ## Pluie (#62, #63)
 
-« Cumuls de pluie » propose un pluviomètre de Home Assistant (`rainfall_sensor`) ou une station Météo-France (`rainfall_station`, puis commune et station). La clé API est demandée une fois ; une clé refusée ramène à sa saisie. Avant la création, dix jours de pluie sont lus sur la station choisie. Une clé expirée ouvre la réauthentification de Home Assistant. Détails : [RAINFALL.md](RAINFALL.md).
+« Cumuls de pluie » propose un pluviomètre de Home Assistant (`rainfall_sensor`) ou une station Météo-France, sans clé (`rainfall_open`) ou avec (`rainfall_station`), puis commune et station. L’écran explique l’intérêt de la clé. Elle est demandée une fois ; une clé refusée ramène à sa saisie. Avant la création, dix jours de pluie sont lus sur la station choisie. Une clé expirée ouvre la réauthentification de Home Assistant, où l’on peut aussi continuer sans clé. « Reconfigurer » ajoute, change ou retire la clé sans toucher aux entités. Détails : [RAINFALL.md](RAINFALL.md).
 
 ## Parcours initial
 1. Ajouter HydroFrance dans Paramètres > Appareils et services. Choisir langue via HA, pas un réglage spécifique.
