@@ -17,6 +17,7 @@ DIS_ATTRIBUTION = "Ministère chargé de la santé – SISE-Eaux (DIS), Licence 
 # The two cited documents are not open data: they are credited without a licence.
 DOCUMENTED_RESOURCE_ATTRIBUTION = f"Eau de Paris et BRGM (documents cités) ; {DIS_ATTRIBUTION}"
 AQUIFER_ATTRIBUTION = "Codes aquifères : BDLISA (BRGM, OFB) via Hub’Eau – ADES, Licence Ouverte Etalab"
+METEOFRANCE_ATTRIBUTION = "Météo-France – Données climatologiques, Licence Ouverte 2.0"
 
 _SOURCES = {
     "piezometry": ("Hub’Eau Piézométrie – ADES (BRGM)", "Licence Ouverte Etalab", _HUBEAU_TERMS),
@@ -38,6 +39,9 @@ _SOURCES = {
     ),
     "vigilance": (
         "Vigicrues – Service central Vigicrues", "Licence Ouverte 2.0", "https://www.vigicrues.gouv.fr/",
+    ),
+    "rainfall": (
+        "Météo-France – Données climatologiques", "Licence Ouverte 2.0", "https://portail-api.meteofrance.fr/",
     ),
 }
 
