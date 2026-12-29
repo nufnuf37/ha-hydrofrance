@@ -135,8 +135,8 @@ class JsonClient:
 
     Every request names HydroFrance in its User-Agent (#239), so providers can
     recognise and contact the integration. The header is set per request and
-    replaces the shared session's generic one for these requests only; no caller
-    passes headers of its own. ``user_agent`` exists for tests: production code
+    replaces the shared session's generic one for these requests only. Only
+    ``fetch`` takes headers, for a key chosen by the user. ``user_agent`` exists for tests: production code
     keeps the default, a public constant without any installation data.
     """
 
@@ -177,6 +177,24 @@ class JsonClient:
         self, url: str, params: Mapping[str, str | int | float] | None,
         accepted: tuple[str, ...], codec: str,
     ) -> bytes:
+        return (await self._fetch(url, params, accepted, codec, (200, 206), {}))[1]
+
+    async def fetch(
+        self, url: str, params: Mapping[str, str | int | float] | None = None, *,
+        accepted: tuple[str, ...], statuses: tuple[int, ...], headers: Mapping[str, str],
+    ) -> tuple[int, bytes]:
+        """Status and body, for a provider that needs a key or other statuses (#63).
+
+        Same host list, bounds and no redirects: the headers never leave the
+        approved hosts. They are not part of any error message.
+        """
+        return await self._fetch(url, params, accepted, "expected", statuses, headers)
+
+    async def _fetch(
+        self, url: str, params: Mapping[str, str | int | float] | None,
+        accepted: tuple[str, ...], codec: str, statuses: tuple[int, ...],
+        extra_headers: Mapping[str, str],
+    ) -> tuple[int, bytes]:
         self._validate_url(url)
         retryable: tuple[type[BaseException], ...] = (
             TimeoutError, OSError, ApiUnavailable, *self._transport_errors,
@@ -184,16 +202,20 @@ class JsonClient:
         for attempt in range(self._attempts):
             try:
                 async with asyncio.timeout(self._timeout):
-                    headers = {"Accept": ", ".join(accepted), "User-Agent": self._user_agent}
+                    headers = {
+                        "Accept": ", ".join(accepted), **extra_headers, "User-Agent": self._user_agent,
+                    }
                     async with self._session.get(url, params=params, allow_redirects=False,
                                                  headers=headers) as response:
                         if response.status == 429:
                             raise RateLimited(retry_delay(response.headers.get("Retry-After")))
                         if response.status >= 500 or response.status == 408:
                             raise ApiUnavailable("Transient upstream HTTP error")
-                        if response.status not in (200, 206):
+                        if response.status not in statuses:
                             raise ApiResponseError(
                                 f"Unexpected HTTP status {response.status}", status=response.status)
+                        if response.status == 204:
+                            return 204, b""
                         media = response.headers.get("Content-Type", "").split(";")[0].strip().lower()
                         if media not in accepted and not media.endswith(f"+{codec}"):
                             raise ApiResponseError(f"Expected {codec.upper()} response")
@@ -202,7 +224,7 @@ class JsonClient:
                             body.extend(chunk)
                             if len(body) > self._max_bytes:
                                 raise ApiResponseError("Response exceeds size limit")
-                        return bytes(body)
+                        return response.status, bytes(body)
             except RateLimited:
                 # The coordinator must honor Retry-After; no immediate retry storm.
                 raise
