@@ -16,8 +16,8 @@ HOURLY_WINDOWS = {"rainfall_24h": 24, **{key: 24 * days for key, days in WINDOW_
 DAILY_WINDOWS = {"rainfall_day": 1, **WINDOW_DAYS}
 MAX_HOURS = max(HOURLY_WINDOWS.values())
 MAX_DAYS = max(DAILY_WINDOWS.values())
-# Daily climatological values usually appear the next day.
-MAX_DAILY_AGE = timedelta(days=5)
+# Daily values appear after one to three days, depending on the access.
+MAX_DAILY_AGE = timedelta(days=7)
 
 
 @dataclass(frozen=True, slots=True)
