@@ -2,10 +2,25 @@
 
 Depuis décembre 2026, le dépôt est public sur [GitHub](https://github.com/nufnuf37/ha-hydrofrance) et s’installe par HACS (voir le [README](../README.md)). Ce document décrit l’installation par copie d’une version taguée, utilisée par le mainteneur. La première version installée en production est `v0.5.0` (voir le [journal des changements](../CHANGELOG.md)).
 
+## Créer une version
+
+Le workflow manuel `Release` (`.gitea/workflows/release.yml`) contrôle un commit de `main`, construit le paquet, puis crée le tag annoté. Il ne crée pas de release et n’installe rien. Chaque lancement qui crée un tag demande l’accord explicite du mainteneur.
+
+1. Fusionner la PR qui porte la version (`manifest.json`, `CHANGELOG.md`, tests) et attendre la fin de la CI de `main`.
+2. Gitea → Actions → Release → lancer sur `main`, avec la version sans « v ». La case « Simulation » est cochée par défaut : tout est contrôlé, aucun tag n’est créé.
+3. Lire le journal, puis télécharger l’artefact `hydrofrance-package` : le zip et son empreinte SHA-256, gardés 30 jours.
+4. Relancer avec la case décochée pour créer le tag `vX.Y.Z`.
+
+Le lancement est refusé si une de ces conditions manque : branche `main` ; version au format `X.Y.Z`, identique dans `manifest.json` et dans la première section datée du CHANGELOG ; tag inexistant ; workflows `scaffold`, `ha-tests` et `validate` verts sur ce commit exact ; paquet complet, limité aux fichiers attendus, sans adresse de réseau privé, adresse e-mail ni clé privée repérée.
+
+- Si un run de CI a été annulé par une fusion plus récente, le relancer sur ce commit, ou publier depuis le dernier commit de `main`.
+- La recherche de données privées repère des formes connues. Elle ne remplace pas la relecture.
+- Le tag est ensuite copié sur le miroir GitHub, donc public. **Ne jamais le déplacer ni le réutiliser** : en cas d’erreur, publier une version corrective. Pour revenir à la version précédente sur une installation, voir « Mise à jour et retour arrière ».
+
 ## Installation privée d’une version
 
 1. Depuis un clone authentifié, récupérer le tag et vérifier son commit : `git fetch origin tag v0.5.0`, puis `git rev-parse v0.5.0^{commit}`, à comparer au commit dont la CI est verte.
-2. Produire l’archive : `git archive --format=zip -o hydrofrance-v0.5.0.zip v0.5.0 custom_components/hydrofrance blueprints/automation/hydrofrance`. Elle ne contient que les fichiers suivis : ni volume Home Assistant, ni configuration locale, ni cache. Contrôler son contenu avec `python -m zipfile -l hydrofrance-v0.5.0.zip`.
+2. Produire l’archive : `TZ=UTC git archive --format=zip -0 -o hydrofrance-v0.5.0.zip v0.5.0 custom_components/hydrofrance blueprints/automation/hydrofrance`. Avec `TZ=UTC` et `-0` (sans compression), le même commit redonne la même empreinte SHA-256 que le workflow, pour les versions qu’il a créées. Elle ne contient que les fichiers suivis : ni volume Home Assistant, ni configuration locale, ni cache. Contrôler son contenu avec `python -m zipfile -l hydrofrance-v0.5.0.zip`.
 3. Première installation : extraire l’archive dans le dossier de configuration de Home Assistant (`custom_components/hydrofrance/` et `blueprints/automation/hydrofrance/`).
 4. Si ce dossier de configuration est versionné, y suivre ces deux répertoires (et seulement eux sous `custom_components/`) ; noter le tag et le SHA d’origine dans le message de commit.
 5. Redémarrer Home Assistant (un composant n’est chargé qu’au démarrage), puis ajouter l’intégration dans Paramètres → Appareils et services. Les blueprints apparaissent dans Paramètres → Automatisations → Blueprints.
