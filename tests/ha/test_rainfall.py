@@ -10,11 +10,19 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hydrofrance.api.geo import CommuneCentre
 from custom_components.hydrofrance.api.http import ApiUnavailable, RateLimited
-from custom_components.hydrofrance.api.meteofrance import ApiKeyRefused, RainStation
+from custom_components.hydrofrance.api.meteofrance import (
+    ApiKeyRefused,
+    MeteoFranceClient,
+    RainStation,
+)
+from custom_components.hydrofrance.api.meteofrance_open import OpenRainClient
 from custom_components.hydrofrance.const import DOMAIN
 from custom_components.hydrofrance.data_sources import METEOFRANCE_ATTRIBUTION
 from custom_components.hydrofrance.diagnostics import async_get_config_entry_diagnostics
-from custom_components.hydrofrance.rainfall_ha import rain_sensor_kind
+from custom_components.hydrofrance.rainfall_ha import (
+    create_rain_client,
+    rain_sensor_kind,
+)
 
 KEY = "synthetic-key-for-tests-only"
 NEW_KEY = "another-synthetic-key-for-tests"
@@ -43,7 +51,8 @@ def meteofrance(**methods):
 
 def station_entry(station="37000001", key=KEY):
     return MockConfigEntry(domain=DOMAIN, unique_id=f"rainfall:meteofrance:{station}", title="Pluie · Exemple", data={
-        "entry_type": "rainfall", "source": "meteofrance", "station_id": station, "name": "Exemple", "api_key": key,
+        "entry_type": "rainfall", "source": "meteofrance", "station_id": station, "name": "Exemple",
+        **({"api_key": key} if key else {}),
     })
 
 
@@ -55,7 +64,7 @@ def total(hass, entry, key):
 async def setup_station(hass, client, entry=None):
     entry = entry or station_entry()
     entry.add_to_hass(hass)
-    with patch(f"{RUNTIME}.create_meteofrance_client", return_value=client):
+    with patch(f"{RUNTIME}.create_rain_client", return_value=client):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done(wait_background_tasks=True)
     return entry
@@ -78,7 +87,9 @@ async def menu(hass, step):
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "rainfall"})
-    assert result["menu_options"] == ["rainfall_sensor", "rainfall_station"]
+    assert result["menu_options"] == [
+        "rainfall_sensor", "rainfall_open", "rainfall_station",
+    ]
     return await flow.async_configure(result["flow_id"], {"next_step_id": step})
 
 
@@ -132,9 +143,9 @@ async def test_unusable_gauge(hass, attributes, state, error):
     assert result["errors"] == {"entity_id": error}
 
 
-async def choose_station(hass, client, station_input):
+async def choose_station(hass, client, station_input, step="rainfall_station"):
     flow = hass.config_entries.flow
-    result = await menu(hass, "rainfall_station")
+    result = await menu(hass, step)
     result = await flow.async_configure(result["flow_id"], station_input)
     assert result["step_id"] == "rainfall_commune"
     result = await flow.async_configure(result["flow_id"], {"commune_code": "37261"})
@@ -145,8 +156,8 @@ async def choose_station(hass, client, station_input):
 
 async def test_station_setup_and_key_reuse(hass):
     client = meteofrance()
-    with patch(f"{FLOW}.create_meteofrance_client", return_value=client) as create, patch(
-        f"{RUNTIME}.create_meteofrance_client", return_value=client,
+    with patch(f"{FLOW}.create_rain_client", return_value=client) as create, patch(
+        f"{RUNTIME}.create_rain_client", return_value=client,
     ), patch(f"{FLOW}.search_communes", AsyncMock(return_value=[TOURS])):
         result = await choose_station(hass, client, {"api_key": KEY, "query": "Tours"})
         await hass.async_block_till_done(wait_background_tasks=True)
@@ -165,9 +176,39 @@ async def test_station_setup_and_key_reuse(hass):
         assert create.call_args.args[1] == KEY
 
 
+async def test_station_without_a_key(hass):
+    client = meteofrance()
+    # A keyed station already exists: the open choice must not borrow its key.
+    station_entry("37000009").add_to_hass(hass)
+    with patch(f"{FLOW}.create_rain_client", return_value=client) as create, patch(
+        f"{RUNTIME}.create_rain_client", return_value=client,
+    ) as runtime, patch(f"{FLOW}.search_communes", AsyncMock(return_value=[TOURS])):
+        result = await choose_station(hass, client, {"query": "Tours"}, "rainfall_open")
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert "api_key" not in result["data"]
+    assert {call.args[1] for call in create.call_args_list} == {None}
+    assert None in {call.args[1] for call in runtime.call_args_list}
+    entry = result["result"]
+    assert float(total(hass, entry, "rainfall_7d").state) == 7.0
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["has_api_key"] is False
+
+
+async def test_the_access_decides_which_provider_is_asked(hass):
+    assert isinstance(create_rain_client(hass, None), OpenRainClient)
+    assert isinstance(create_rain_client(hass, KEY), MeteoFranceClient)
+
+
+async def test_town_errors_without_a_key(hass):
+    result = await menu(hass, "rainfall_open")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"query": "1"})
+    assert result["step_id"] == "rainfall_open" and result["errors"] == {"query": "invalid_commune_query"}
+
+
 async def test_refused_key_is_asked_again_and_never_shown(hass):
     client = meteofrance(rain_stations=ApiKeyRefused("refused"))
-    with patch(f"{FLOW}.create_meteofrance_client", return_value=client), patch(
+    with patch(f"{FLOW}.create_rain_client", return_value=client), patch(
         f"{FLOW}.search_communes", AsyncMock(return_value=[TOURS]),
     ):
         result = await choose_station(hass, client, {"api_key": KEY, "query": "Tours"})
@@ -190,7 +231,7 @@ async def test_malformed_key_and_query(hass):
 ])
 async def test_station_without_usable_data(hass, effect, error):
     client = meteofrance(daily_rain=effect)
-    with patch(f"{FLOW}.create_meteofrance_client", return_value=client), patch(
+    with patch(f"{FLOW}.create_rain_client", return_value=client), patch(
         f"{FLOW}.search_communes", AsyncMock(return_value=[TOURS]),
     ):
         result = await choose_station(hass, client, {"api_key": KEY, "query": "Tours"})
@@ -221,8 +262,8 @@ async def test_expired_key_starts_reauth_and_updates_every_station(hass):
     flows = hass.config_entries.flow.async_progress()
     assert [(flow["step_id"], flow["context"]["source"]) for flow in flows] == [("reauth_confirm", "reauth")]
     client = meteofrance(rain_stations=ApiKeyRefused("refused"))
-    with patch(f"{FLOW}.create_meteofrance_client", return_value=client), patch(
-        f"{RUNTIME}.create_meteofrance_client", return_value=client,
+    with patch(f"{FLOW}.create_rain_client", return_value=client), patch(
+        f"{RUNTIME}.create_rain_client", return_value=client,
     ):
         configure = hass.config_entries.flow.async_configure
         result = await configure(flows[0]["flow_id"], {"api_key": NEW_KEY})
@@ -234,10 +275,42 @@ async def test_expired_key_starts_reauth_and_updates_every_station(hass):
     assert [e.data["api_key"] for e in (entry, other, unrelated)] == [NEW_KEY, NEW_KEY, "a-key-of-someone-else-here"]
 
 
-async def test_reconfigure(hass):
-    entry = await setup_station(hass, meteofrance())
-    result = await entry.start_reconfigure_flow(hass)
-    assert result["step_id"] == "rainfall_key"
+async def reconfigure(hass, entry, user_input, client=None):
+    client = client or meteofrance()
+    with patch(f"{FLOW}.create_rain_client", return_value=client), patch(
+        f"{RUNTIME}.create_rain_client", return_value=client,
+    ):
+        result = await entry.start_reconfigure_flow(hass)
+        assert result["step_id"] == "rainfall_key"
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    return result
+
+
+async def test_key_added_then_removed_keeps_the_entities(hass):
+    entry = await setup_station(hass, meteofrance(), station_entry(key=None))
+    before = {(e.entity_id, e.unique_id) for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)}
+    result = await reconfigure(hass, entry, {"api_key": KEY})
+    assert result["reason"] == "reauth_successful" and entry.data["api_key"] == KEY
+
+    # Without the key, the stations that shared it follow; keyless ones are left alone.
+    other = station_entry("37000002")
+    other.add_to_hass(hass)
+    result = await reconfigure(hass, entry, {})
+    assert result["reason"] == "reauth_successful"
+    assert "api_key" not in entry.data and "api_key" not in other.data
+    after = {(e.entity_id, e.unique_id) for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)}
+    assert before == after and len(after) == 4
+
+
+async def test_refused_new_key_changes_nothing(hass):
+    entry = await setup_station(hass, meteofrance(), station_entry(key=None))
+    result = await reconfigure(hass, entry, {"api_key": KEY}, meteofrance(rain_stations=ApiKeyRefused("refused")))
+    assert result["errors"] == {"api_key": "meteofrance_key_refused"}
+    assert "api_key" not in entry.data
+
+
+async def test_local_gauge_cannot_be_reconfigured(hass):
     gauge = MockConfigEntry(domain=DOMAIN, unique_id="rainfall:ha_sensor:x", data={
         "entry_type": "rainfall", "source": "ha_sensor", "entity_id": "sensor.gauge", "registry_id": None,
     })
