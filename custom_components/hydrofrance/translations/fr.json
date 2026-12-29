@@ -169,7 +169,8 @@
         "title": "Pluie",
         "menu_options": {
           "rainfall_sensor": "Mon pluviomètre dans Home Assistant",
-          "rainfall_station": "Une station Météo-France (clé API gratuite)"
+          "rainfall_open": "Une station Météo-France, sans clé (le plus simple)",
+          "rainfall_station": "Une station Météo-France, avec ma clé API gratuite"
         }
       },
       "rainfall_sensor": {
@@ -179,9 +180,16 @@
           "entity_id": "Capteur de pluie"
         }
       },
+      "rainfall_open": {
+        "title": "Station Météo-France sans clé",
+        "description": "Aucune inscription : HydroFrance lit les pluies quotidiennes que Météo-France publie en données ouvertes sur data.gouv.fr. Les dernières valeurs ont en général deux ou trois jours, ce qui suffit pour des cumuls sur 7, 30 et 90 jours.\n\n**À quoi sert une clé ?** Avec elle, HydroFrance interroge directement Météo-France, sans passer par data.gouv.fr : les derniers jours peuvent arriver plus tôt. Les valeurs viennent de la même base Météo-France. Vous pourrez ajouter une clé plus tard avec « Reconfigurer », sans perdre votre historique.\n\nLa commune est envoyée à API Géo.",
+        "data": {
+          "query": "Nom de commune ou code postal"
+        }
+      },
       "rainfall_station": {
         "title": "Station Météo-France",
-        "description": "Cette source est facultative. Créez un compte gratuit sur portail-api.meteofrance.fr, abonnez-vous à l’API « Données Climatologiques » et générez une clé de type « API Key ». La clé est enregistrée dans Home Assistant et n’est envoyée qu’à Météo-France. La commune est envoyée à API Géo.",
+        "description": "Avec votre clé, HydroFrance interroge directement Météo-France, sans passer par data.gouv.fr : les derniers jours peuvent arriver plus tôt. Les valeurs viennent de la même base Météo-France que sans clé.\n\nCréez un compte gratuit sur portail-api.meteofrance.fr, abonnez-vous à l’API « Données Climatologiques » et générez une clé de type « API Key ». Elle est enregistrée dans Home Assistant et n’est envoyée qu’à Météo-France. La commune est envoyée à API Géo.",
         "data": {
           "api_key": "Votre clé API Météo-France",
           "query": "Nom de commune ou code postal"
@@ -202,17 +210,17 @@
         }
       },
       "rainfall_key": {
-        "title": "Changer la clé Météo-France",
-        "description": "Nouvelle clé pour {name}. Les autres stations qui utilisent la même clé sont mises à jour aussi.",
+        "title": "Clé Météo-France",
+        "description": "Clé pour {name}. Saisissez-en une pour interroger directement Météo-France, ou laissez le champ vide pour utiliser les données ouvertes, sans clé. Les entités et l’historique sont conservés. Les autres stations qui utilisent la même clé changent aussi.",
         "data": {
-          "api_key": "Votre clé API Météo-France"
+          "api_key": "Votre clé API Météo-France (facultative)"
         }
       },
       "reauth_confirm": {
         "title": "Clé refusée par Météo-France",
-        "description": "La clé utilisée pour {name} est fausse, expirée ou n’est plus abonnée à l’API « Données Climatologiques ». Générez-en une nouvelle sur portail-api.meteofrance.fr. Les autres stations qui utilisent la même clé sont mises à jour aussi.",
+        "description": "La clé utilisée pour {name} est fausse, expirée ou n’est plus abonnée à l’API « Données Climatologiques ». Saisissez-en une nouvelle depuis portail-api.meteofrance.fr, ou laissez le champ vide pour continuer sans clé. Les autres stations qui utilisent la même clé changent aussi.",
         "data": {
-          "api_key": "Votre clé API Météo-France"
+          "api_key": "Votre clé API Météo-France (facultative)"
         }
       },
       "bss": {
@@ -432,7 +440,7 @@
       "not_supported": "Non pris en charge : les entrées HydroFrance se créent depuis le menu de configuration.",
       "reconfigure_successful": "Réseaux mis à jour.",
       "rainfall_sensor_fixed": "Le capteur de pluie ne peut pas être changé, pour ne jamais mélanger deux séries. Ajoutez plutôt une autre entrée de pluie.",
-      "reauth_successful": "Clé mise à jour.",
+      "reauth_successful": "Accès mis à jour.",
       "no_confirmed_aquifer": "Aucune nappe n’est encore confirmée. Configurez les réseaux d’eau potable, choisissez de décrire les ressources, déclarez le code d’un point d’eau (BSS) pour une nappe locale ou un puits, puis confirmez sa nappe.",
       "reconfigure_station_options": "Utilisez les options du piézomètre."
     }
