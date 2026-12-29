@@ -78,6 +78,15 @@ Aucune position du domicile n’est utilisée. Les journaux ne contiennent que d
 
 Les entrées créées sont celles des parcours détaillés : aucune coordonnée du domicile, ni distance, ni libellé de recherche. Les journaux ne contiennent que des types d’exception, des issues VigiEau et des comptes, jamais un code ni une position (test natif `test_my_home_flow.py`).
 
+## Nappe du captage (#240)
+
+| Donnée | Envoyée à | Enregistrée |
+|---|---|---|
+| Code INSEE de la commune de l’entrée d’eau potable | API Géo, pour son centre public | déjà dans cette entrée |
+| Centre public de la commune (boîte de 50 km) et code BDLISA confirmé | Hub’Eau | non |
+
+La position du domicile n’est pas utilisée.
+
 ## Stations pseudonymisées / Pseudonymised stations
 
 La commune et les stations du mainteneur sont remplacées par des pseudonymes dans les tests et la documentation : Ville-Exemple (`99123`), les stations de rivière `Z990000001` et `Z990000101`, le piézomètre `BSS999TEST` et sa commune Commune-Exemple. Les valeurs mesurées des fixtures sont réelles ; codes, noms, communes et coordonnées ne le sont pas.
