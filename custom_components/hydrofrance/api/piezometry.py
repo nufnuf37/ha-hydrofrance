@@ -226,7 +226,12 @@ class PiezometryClient:
         raise ApiResponseError("History pagination limit reached")
 
     async def discover(self, lat: float, lon: float, radius_km: float = 20,
-                       max_pages: int = 10) -> list[Station]:
+                       max_pages: int = 10, *, bdlisa_code: str | None = None) -> list[Station]:
+        """Stations within a radius; with a BDLISA code, only those listing exactly that code.
+
+        Hub'Eau ignores unknown parameters without an error, so the aquifer
+        filter (``code_bdlisa``) is always checked again on each row (#240).
+        """
         if not (-89 <= lat <= 89 and -180 <= lon <= 180 and 1 <= radius_km <= 100
                 and 1 <= max_pages <= 20):
             raise ValueError("Invalid search bounds")
@@ -235,10 +240,11 @@ class PiezometryClient:
         if lat-dy < -90 or lat+dy > 90 or lon-dx < -180 or lon+dx > 180:
             raise ValueError("Search crosses unsupported geographic boundary")
         bbox = ",".join(str(round(v, 6)) for v in (lon-dx, lat-dy, lon+dx, lat+dy))
+        aquifer = {} if bdlisa_code is None else {"code_bdlisa": bdlisa_code}
         found: dict[str, Station] = {}
         for page in range(1, max_pages + 1):
             payload = await self._http.get(BASE + "/stations", {
-                "bbox": bbox, "size": 100, "page": page, "format": "json",
+                "bbox": bbox, "size": 100, "page": page, "format": "json", **aquifer,
             })
             for row in rows(payload):
                 try:
@@ -252,6 +258,8 @@ class PiezometryClient:
                     distance = distance_km(lat, lon, y, x)
                     if distance <= radius_km:
                         reference = station_reference(row)
+                        if bdlisa_code is not None and bdlisa_code not in reference.aquifer_codes:
+                            continue
                         reference_date = row.get("date_fin_mesure")
                         found[reference.bss_id] = Station(
                             reference.bss_id, reference.code_bss, x, y, reference.aquifer_codes,
