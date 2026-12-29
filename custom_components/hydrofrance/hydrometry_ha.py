@@ -5,6 +5,7 @@ import logging
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
@@ -35,6 +36,8 @@ from .const import (
     DEFAULT_HYDROMETRY_STALE_HOURS,
     DOMAIN,
 )
+from .flow_level import LEVELS, MAX_AGE, FlowLevel
+from .flow_level_ha import FlowLevelCoordinator
 from .freshness_ha import track_freshness
 from .hydrometry_flow import create_hydrometry_client
 from .models import HydrometricObservation, HydrometricReading
@@ -73,6 +76,8 @@ class HydrometryCoordinator(DataUpdateCoordinator[PollResult[HydrometricObservat
         self.polling = polling
         self.collection_result: PollResult[HydrometricObservation] | None = None
         self.client = client
+        # Seasonal discharge level, collected on its own (#242).
+        self.flow_level: FlowLevelCoordinator | None = None
         # Gauge zero (station reference), read once and retried on failure.
         self.zero_altitude_m: float | None = None
         self.altitude_system_code: int | None = None
@@ -188,9 +193,14 @@ async def setup_hydrometry_entry(hass: HomeAssistant, entry: ConfigEntry) -> boo
         coordinator = HydrometryCoordinator(hass, entry, runtime.polling, runtime.client)
         entry.runtime_data = coordinator
         await coordinator.async_config_entry_first_refresh()
+        coordinator.flow_level = FlowLevelCoordinator(hass, entry, runtime.client)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         entry.async_on_unload(entry.add_update_listener(_async_options_updated))
         track_freshness(hass, entry, coordinator)
+        # About 1 MB on the first read: never delays the start of the entry.
+        entry.async_create_background_task(
+            hass, coordinator.flow_level.async_refresh(), "hydrofrance river level",
+        )
     except BaseException:
         if coordinator is not None:
             await coordinator.async_shutdown()
@@ -208,11 +218,11 @@ async def unload_hydrometry_entry(hass: HomeAssistant, entry: ConfigEntry) -> bo
     return True
 
 
-class RiverEntity(CoordinatorEntity[HydrometryCoordinator]):
+class RiverEntity(CoordinatorEntity[Any]):
     _attr_has_entity_name = True
     _attr_attribution = ATTRIBUTION
 
-    def __init__(self, coordinator: HydrometryCoordinator, key: str):
+    def __init__(self, coordinator: HydrometryCoordinator | FlowLevelCoordinator, key: str):
         super().__init__(coordinator)
         entry = coordinator.config_entry
         if entry is None:
@@ -328,6 +338,48 @@ class RiverWeekChangeSensor(RiverChangeSensor):
         return (latest, reference) if latest and reference else None
 
 
+class RiverFlowLevelSensor(RiverEntity, SensorEntity):
+    """Latest daily mean discharge against the same season of past years (#242)."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = list(LEVELS)
+
+    def _level(self) -> FlowLevel | None:
+        level: FlowLevel | None = self.coordinator.data
+        if level is None or level.day is None or level.level is None:
+            return level
+        # A long outage must not leave an old class on display.
+        if datetime.now(UTC).date() - level.day > MAX_AGE:
+            return FlowLevel(None, "outdated", level.day, level.flow_m3s)
+        return level
+
+    @property
+    def available(self):
+        return self.coordinator.data is not None
+
+    @property
+    def native_value(self):
+        level = self._level()
+        return level.level if level else None
+
+    @property
+    def extra_state_attributes(self):
+        level = self._level()
+        if level is None:
+            return None
+        attributes = {
+            "method": "seasonal_percentile",
+            "reason": level.reason,
+            "day": level.day.isoformat() if level.day else None,
+            "daily_mean_flow_m3s": level.flow_m3s,
+            "percentile": level.percentile,
+            "reference_years": level.reference_years,
+            "reference_first_year": level.first_year,
+            "reference_last_year": level.last_year,
+        }
+        return {key: value for key, value in attributes.items() if value is not None}
+
+
 class RiverZeroAltitudeSensor(RiverEntity, SensorEntity):
     """Altitude of the gauge zero, from which heights are measured (#247)."""
 
@@ -406,6 +458,8 @@ def river_sensors(coordinator: HydrometryCoordinator) -> list[SensorEntity]:
         RiverChangeSensor(coordinator, "river_height_change_24h", "height"),
         RiverChangeSensor(coordinator, "river_flow_change_24h", "flow"),
         RiverWeekChangeSensor(coordinator, "river_height_change_7d", "height"),
+        *([RiverFlowLevelSensor(coordinator.flow_level, "river_flow_level")]
+          if coordinator.flow_level is not None else []),
         RiverZeroAltitudeSensor(coordinator, "river_zero_altitude"),
         RiverObservationDateSensor(coordinator, "river_last_observation"),
     ]
