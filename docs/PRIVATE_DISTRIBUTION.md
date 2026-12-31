@@ -4,7 +4,7 @@ Depuis décembre 2026, le dépôt est public sur [GitHub](https://github.com/nuf
 
 ## Créer une version
 
-Le workflow manuel `Release` (`.gitea/workflows/release.yml`) contrôle un commit de `main`, construit le paquet, puis crée le tag annoté. Il ne crée pas de release et n’installe rien. Chaque lancement qui crée un tag demande l’accord explicite du mainteneur.
+Le workflow manuel `Release` (`.gitea/workflows/release.yml`) contrôle un commit de `main`, construit le paquet, puis crée le tag annoté. Il ne crée pas de release (voir la section suivante) et n’installe rien. Chaque lancement qui crée un tag demande l’accord explicite du mainteneur.
 
 1. Fusionner la PR qui porte la version (`manifest.json`, `CHANGELOG.md`, tests) et attendre la fin de la CI de `main`.
 2. Gitea → Actions → Release → lancer sur `main`, avec la version sans « v ». La case « Simulation » est cochée par défaut : tout est contrôlé, aucun tag n’est créé.
@@ -16,6 +16,19 @@ Le lancement est refusé si une de ces conditions manque : branche `main` ; vers
 - Si un run de CI a été annulé par une fusion plus récente, le relancer sur ce commit, ou publier depuis le dernier commit de `main`.
 - La recherche de données privées repère des formes connues. Elle ne remplace pas la relecture.
 - Le tag est ensuite copié sur le miroir GitHub, donc public. **Ne jamais le déplacer ni le réutiliser** : en cas d’erreur, publier une version corrective. Pour revenir à la version précédente sur une installation, voir « Mise à jour et retour arrière ».
+
+## Publier la release sur GitHub
+
+Le miroir copie les commits et les tags, pas les releases. Or HACS propose aux utilisateurs la dernière release : sans elle, ils restent sur la version précédente. Le workflow manuel `GitHub release` (`.gitea/workflows/github-release.yml`) crée la release d’un tag existant. Chaque publication demande l’accord explicite du mainteneur.
+
+1. Créer le tag (section précédente) et attendre sa copie par le miroir.
+2. Gitea → Actions → GitHub release → lancer sur `main`, avec la version sans « v ». En simulation (par défaut), les contrôles sont faits et les notes affichées, sans rien publier ni utiliser le jeton GitHub.
+3. Relire les notes, puis relancer avec la case décochée.
+
+- Le lancement est refusé si une de ces conditions manque : tag présent sur `main` et identique sur GitHub ; version identique dans `manifest.json` et le CHANGELOG du tag ; CI verte sur le commit du tag ; release inexistante et plus récente que la dernière publiée.
+- Les notes viennent du CHANGELOG du tag. Elles reprennent aussi les versions jamais publiées depuis la dernière release. Les numéros de tickets Gitea entre parenthèses sont retirés : sur GitHub, ils désigneraient d’autres tickets.
+- Jeton : secret Gitea Actions `MIRROR_RELEASE_TOKEN` du dépôt. C’est un jeton GitHub à granularité fine, limité au dépôt `ha-hydrofrance`, avec le seul droit *Contents: Read and write* et une date d’expiration. Ce droit permet aussi de pousser du code : ne pas le réutiliser ailleurs, et le révoquer au moindre doute.
+- Pour corriger des notes publiées, modifier la release sur GitHub. Ne pas supprimer ni déplacer le tag.
 
 ## Installation privée d’une version
 
