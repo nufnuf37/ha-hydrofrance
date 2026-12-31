@@ -1,0 +1,66 @@
+name: GitHub release
+# Lancement manuel seulement, avec l'accord du mainteneur, après le workflow Release.
+# Procédure : docs/PRIVATE_DISTRIBUTION.md
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version déjà taguée, sans « v » (exemple : 1.2.3)'
+        type: string
+        required: true
+      simulation:
+        description: 'Simulation : tout contrôler et afficher les notes, sans publier'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: github-release
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: hydrofrance  # label du seul runner ha-dev (pas le runner global)
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read  # lire le résultat de la CI du commit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # historique de main et tags
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Contrôler le tag et afficher les notes
+        env:
+          # Par l'environnement, jamais dans la commande : pas d'injection.
+          VERSION: ${{ inputs.version }}
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: python scripts/github_release.py "$VERSION"
+
+  publish:
+    needs: check
+    # Comparaison en texte : une valeur absente ou inattendue ne publie jamais.
+    if: github.ref == 'refs/heads/main' && format('{0}', inputs.simulation) == 'false'
+    runs-on: hydrofrance  # label du seul runner ha-dev (pas le runner global)
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Refaire les contrôles, puis créer la release GitHub
+        env:
+          VERSION: ${{ inputs.version }}
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          # Jeton GitHub limité à ce dépôt, donné à cette seule étape.
+          MIRROR_RELEASE_TOKEN: ${{ secrets.MIRROR_RELEASE_TOKEN }}
+        run: python scripts/github_release.py "$VERSION" --publish

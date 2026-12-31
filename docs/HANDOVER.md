@@ -15,7 +15,7 @@ Pour tout agent IA ou développeur qui reprend le projet. Ce document décrit la
 - Contenu d’une PR, version, conditions de fusion : voir [AGENTS.md](../AGENTS.md#reprise-et-continuité).
 - L’agent fait lui-même les recherches, modifications et tests accessibles. En cas de CI rouge : lire les journaux, corriger, relancer, vérifier.
 - Fusion, tag, release, installation en production : accord explicite du mainteneur à chaque fois.
-- Une version se crée avec le workflow manuel `Release`, en simulation d’abord : voir [PRIVATE_DISTRIBUTION.md](PRIVATE_DISTRIBUTION.md#créer-une-version). Ne pas créer de tag à la main.
+- Une version se crée avec le workflow manuel `Release`, en simulation d’abord : voir [PRIVATE_DISTRIBUTION.md](PRIVATE_DISTRIBUTION.md#créer-une-version). Ne pas créer de tag à la main. La release GitHub, que le miroir ne copie pas, se crée ensuite avec le workflow manuel `GitHub release`.
 - Ne fermer un ticket que sur critères remplis, preuve jointe. Ne jamais inventer un résultat.
 
 ## Validation
